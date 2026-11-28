@@ -2609,9 +2609,9 @@
           ]
         },
         {
-          "url": "https://inventree.org/use/education.html",
-          "label": "Distribution and pricing qualification",
-          "checked_at": "2026-11-15",
+          "url": "https://inventree.org/about/",
+          "label": "Official open-source licensing overview",
+          "checked_at": "2026-11-28",
           "supports": [
             "pricing"
           ]
@@ -2690,6 +2690,14 @@
           "final_url": "https://inventree.org/use/education.html",
           "bytes": 14789,
           "sha256": "4f8b5a1f0efe1bccb879bdf80d58bcf6c75514d9a08cb6ca570df38bcdc14f64"
+        },
+        {
+          "url": "https://inventree.org/about/",
+          "reviewed_at": "2026-11-28",
+          "status": 200,
+          "final_url": "https://inventree.org/about/",
+          "bytes": 40571,
+          "sha256": "a50d93261507cfeec678b61abdc1b2939cede71cf87e4661034b0ee2cc83d84c"
         }
       ]
     },
