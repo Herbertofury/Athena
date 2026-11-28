@@ -496,7 +496,7 @@
     },
     {
       "path": "workspaces/software/catalog.json",
-      "sha256": "d05392a5dc1bab5969e921a29864a84fc2692c9a5c59ae1bc9a5bc20f422f348"
+      "sha256": "ca911af40e3623785ce41189b80164f8cc632d18ff67b0735f16b314cb96dc1b"
     },
     {
       "path": "workspaces/software/index.mjs",
