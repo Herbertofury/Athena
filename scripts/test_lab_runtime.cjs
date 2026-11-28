@@ -1,15 +1,95 @@
 // Actual loopback Rust + Chromium acceptance. Fresh synthetic database only; no provider requests.
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),http=require('node:http'),net=require('node:net'),{spawn,spawnSync}=require('node:child_process'),{chromium}=require('playwright');
-const binary=path.resolve(process.env.ATHENA_LAB_BINARY||'engineering/apps/atlas-lab/target/debug/atlas-lab'),pkg=path.resolve(process.env.ATHENA_RUNTIME_PACKAGE||'public'),out=path.resolve(process.env.ATHENA_LAB_TEST_OUTPUT||'lab-runtime-results'),origin='http://127.0.0.1:41379';
-const hash=b=>crypto.createHash('sha256').update(b).digest('hex'),report={kind:'Actual Rust engine and Chromium with generated local fixtures',started:new Date().toISOString(),checks:[],errors:[],cspViolations:[],outsideRequests:[],limitations:['Generated snapshots, not live provider collection','Controlled restart persistence, not power-loss certification','No Windows acceptance','External media disabled in privileged local engine mode']};let proc,browser,page,serverLog;
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),http=require('node:http'),net=require('node:net'),{spawn,spawnSync}=require('node:child_process'),{chromium}=require('playwright');
+const target=require('./lab-runtime-target.cjs').labRuntimeTarget(process.env,process.platform,process.cwd());
+const {binary,pkg,portable,python,launcher,expected}=target;
+const out=path.resolve(process.env.ATHENA_LAB_TEST_OUTPUT||'lab-runtime-results'),origin='http://127.0.0.1:41379';
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const report={kind:'Actual Rust engine and Chromium with generated local fixtures',platform:process.platform,
+ portableLauncher:Boolean(portable),started:new Date().toISOString(),checks:[],errors:[],cspViolations:[],outsideRequests:[],
+ limitations:['Generated snapshots, not live provider collection','Controlled restart persistence, not power-loss certification',
+  process.platform==='win32'?'Hosted Windows fixture, not owner device or installer acceptance':'No Windows acceptance',
+  'External media disabled in privileged local engine mode']};
+let proc,departed,procError,browser,page,serverLog,temporary,journal,database,originalFoundry,ownsOutput=false;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function request(route,{method='GET',headers={},body}={}){return new Promise((resolve,reject)=>{const req=http.request(origin+route,{method,headers,timeout:15000},res=>{const chunks=[];let bytes=0;res.on('data',b=>{bytes+=b.length;if(bytes>20*1024*1024){req.destroy(Error('Response budget'));return;}chunks.push(b)});res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));});req.on('error',reject);req.on('timeout',()=>req.destroy(Error('Request deadline')));if(body)req.write(body);req.end();});}
 async function check(name,fn){report.currentCheck=name;await fn();report.checks.push({name,result:'pass'});}
-async function stop(){if(!proc)return;const own=proc;proc=null;if(own.exitCode!==null)return;own.kill('SIGINT');await Promise.race([new Promise(r=>own.once('exit',r)),wait(5000).then(()=>{if(own.exitCode===null)own.kill('SIGKILL');})]);}
-async function start(){proc=spawn(binary,['serve-athena',path.join(out,'fixture.sqlite'),pkg],{stdio:['ignore',serverLog,serverLog]});for(let i=0;i<100;i++){if(proc.exitCode!==null)throw Error('Server exited before ready');try{const r=await request('/api/runtime');if(r.status===200)return JSON.parse(r.body);}catch{}await wait(50);}throw Error('Server readiness deadline');}
-async function verifyFinalDatabase(){await check('Final SQLite integrity and exact job count',async()=>{await stop();const integrity=spawnSync('python3',['-c','import sqlite3,sys,pathlib; c=sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+"?mode=ro",uri=True); print(c.execute("pragma integrity_check").fetchone()[0]); print(c.execute("select count(*) from jobs").fetchone()[0]); c.close()',path.join(out,'fixture.sqlite')],{encoding:'utf8'});assert.equal(integrity.status,0);assert.equal(integrity.stdout.trim(),'ok\n1');report.integrity=integrity.stdout.trim();});}
-(async()=>{fs.mkdirSync(out,{recursive:false});serverLog=fs.openSync(path.join(out,'server.log'),'a');report.binarySHA256=hash(fs.readFileSync(binary));report.harnessSHA256=hash(fs.readFileSync(__filename));report.packageSHA256=hash(fs.readFileSync(path.join(pkg,'athena-runtime-manifest.json')));
- await new Promise((resolve,reject)=>{const socket=net.createServer();socket.once('error',reject);socket.listen(41379,'127.0.0.1',()=>socket.close(resolve));});
+const occupied=()=>new Promise((resolve,reject)=>{
+ const peer=net.connect(41379,'127.0.0.1');
+ peer.setTimeout(1000);
+ peer.once('connect',()=>{peer.destroy();resolve(true);});
+ peer.once('error',error=>error.code==='ECONNREFUSED'?resolve(false):reject(error));
+ peer.once('timeout',()=>{peer.destroy();reject(Error('Listener-close probe timed out'));});
+});
+async function stop(){
+ if(!proc)return;
+ const own=proc;
+ if(own.pid&&own.exitCode===null&&own.signalCode===null)own.kill(target.stopSignal);
+ let timer;
+ try{
+  await Promise.race([departed,new Promise((_,reject)=>{timer=setTimeout(()=>{
+   if(own.pid&&own.exitCode===null&&own.signalCode===null)own.kill('SIGKILL');
+   reject(Error('Owned Lab process did not exit before deadline'));
+  },10000);})]);
+ }finally{clearTimeout(timer);}
+ for(let i=0;i<100;i++){
+  if(!await occupied()){proc=null;return;}
+  await wait(50);
+ }
+ throw Error('Listener survived owned Lab process termination');
+}
+async function start(){
+ if(await occupied())throw Error('Lab loopback port is already in use');
+ const [command,args]=target.start(journal,database);
+ proc=spawn(command,args,{cwd:temporary||process.cwd(),stdio:['ignore','pipe',serverLog],windowsHide:true});
+ procError=null;
+ departed=new Promise(resolve=>{proc.once('close',resolve);});
+ proc.once('error',error=>{procError=error;});
+ let ready=false,buffer='';
+ proc.stdout.on('data',chunk=>{
+  fs.writeSync(serverLog,chunk);
+  if(!ready){
+   buffer=(buffer+chunk.toString('utf8')).slice(-4096);
+   ready=buffer.includes('Athena Lab local interface: '+origin+'.');
+  }
+ });
+ for(let i=0;i<240;i++){
+  if(procError)throw procError;
+  if(proc.exitCode!==null||proc.signalCode!==null)throw Error('Owned Lab process exited before ready');
+  if(ready){const r=await request('/api/runtime');if(r.status===200)return JSON.parse(r.body);}
+  await wait(50);
+ }
+ throw Error('Owned Lab process readiness deadline');
+}
+async function verifyFinalDatabase(){
+ await check('Final SQLite integrity and exact job count',async()=>{
+  await stop();
+  const integrity=spawnSync(python,['-c','import sqlite3,sys,pathlib; c=sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+"?mode=ro",uri=True); print(c.execute("pragma integrity_check").fetchone()[0]); print(c.execute("select count(*) from jobs").fetchone()[0]); c.close()',journal],{encoding:'utf8',timeout:15000});
+  assert.equal(integrity.status,0,integrity.stderr);
+  assert.equal(integrity.stdout.trim().replaceAll('\r\n','\n'),'ok\n1');report.integrity='ok\n1';
+  if(portable)assert.equal(hash(fs.readFileSync(database)),originalFoundry,'Lab checks must not change the separate Foundry fixture');
+ });
+}
+(async()=>{
+ fs.mkdirSync(out,{recursive:false});ownsOutput=true;serverLog=fs.openSync(path.join(out,'server.log'),'a');
+ report.binarySHA256=hash(fs.readFileSync(binary));report.harnessSHA256=hash(fs.readFileSync(__filename));
+ report.packageSHA256=hash(fs.readFileSync(path.join(pkg,'athena-runtime-manifest.json')));
+ if(portable){
+  temporary=fs.mkdtempSync(path.join(os.tmpdir(),'athena atlas synthetic '));
+  database=path.join(temporary,'foundry.sqlite');
+  const command=(args,timeout)=>spawnSync(python,['-B',launcher,...args],{encoding:'utf8',cwd:temporary,timeout,windowsHide:true});
+  await check('Extracted unified package verified and fresh Foundry fixture initialized outside checkout',async()=>{
+   const manifest=JSON.parse(fs.readFileSync(path.join(portable,'native-package.json')));
+   assert.equal(manifest.profile,'unified');assert.equal(manifest.database_included,false);
+   assert.equal(manifest.engine,path.basename(binary));
+   assert.equal(manifest.platform,process.platform==='win32'?'windows':'linux');
+   if(expected)assert.equal(report.binarySHA256,hash(fs.readFileSync(expected)),'Packaged engine does not match current build');
+   const verified=command(['--verify-only'],20000);assert.equal(verified.status,0,verified.stderr);
+   const created=command(['--create-database',database],60000);assert.equal(created.status,0,created.stderr);
+   const receipt=JSON.parse(created.stdout);assert.equal(receipt.schema,15);assert.equal(receipt.integrity,'ok');
+   originalFoundry=hash(fs.readFileSync(database));
+  });
+ }
+ journal=path.join(temporary||out,'fixture.sqlite');
  const project=' {"id":"SHARED01","slug":"generated","title":"Generated project","description":"Synthetic browser fixture, not provider evidence","project_type":"mod","versions":[],"unknown":18446744073709551617,"markup":"<script>inert</script> 雪"} ';
  const earlier='9007199254740993',later='9007199254740995',missing='9007199254740994';
  const latest=project.replace('Generated project','Newer generated project');
@@ -29,14 +109,14 @@ async function verifyFinalDatabase(){await check('Final SQLite integrity and exa
   assert.deepEqual(older.entries.map(row=>row.generation),['2','1']);assert.equal(older.next_before,null);
 
  }
- const seed=spawnSync('python3',['-c',`import sqlite3,sys\nc=sqlite3.connect(sys.argv[1]);c.execute('CREATE TABLE snapshots(generation INTEGER PRIMARY KEY,provider TEXT NOT NULL,canonical_id TEXT NOT NULL,observed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,payload TEXT NOT NULL)');c.executemany("INSERT INTO snapshots(generation,provider,canonical_id,payload) VALUES(?,'modrinth-project-raw','SHARED01',?)",[(int(sys.argv[2]),sys.argv[3]),(int(sys.argv[4]),sys.argv[5])] + [(i,sys.argv[3]) for i in range(1,13)]);c.commit();c.close()`,path.join(out,'fixture.sqlite'),earlier,project,later,latest],{encoding:'utf8'});assert.equal(seed.status,0,seed.stderr);
+ const seed=spawnSync(python,['-c',`import sqlite3,sys\nc=sqlite3.connect(sys.argv[1]);c.execute('CREATE TABLE snapshots(generation INTEGER PRIMARY KEY,provider TEXT NOT NULL,canonical_id TEXT NOT NULL,observed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,payload TEXT NOT NULL)');c.executemany("INSERT INTO snapshots(generation,provider,canonical_id,payload) VALUES(?,'modrinth-project-raw','SHARED01',?)",[(int(sys.argv[2]),sys.argv[3]),(int(sys.argv[4]),sys.argv[5])] + [(i,sys.argv[3]) for i in range(1,13)]);c.commit();c.close()`,journal,earlier,project,later,latest],{encoding:'utf8',timeout:15000});assert.equal(seed.status,0,seed.stderr);
  const seedBase=9007199254740993n,oldCursor=String(seedBase+2n),nearest=String(seedBase+21n);
  function seedLearningBrowseFixtures(){
   // This script's disposable fixture only; no library import or additional job.
-  const seeded=spawnSync('python3',['-c',`import sqlite3,sys
+  const seeded=spawnSync(python,['-c',`import sqlite3,sys
 c=sqlite3.connect(sys.argv[1]); base=int(sys.argv[2])
 c.executemany("INSERT INTO experiments(id,recorded_at,candidate,baseline,evidence,decision) VALUES(?,?,?,?,?,?)",[(base+i,'2026-11-22', 'Older-only lab fixture' if i==0 else 'AA first-page fixture' if i==3 else 'ZZ browse fixture '+str(i),'Synthetic baseline','{}','unproven') for i in range(22)])
-c.commit();c.close()`,path.join(out,'fixture.sqlite'),String(seedBase)],{encoding:'utf8'});
+c.commit();c.close()`,journal,String(seedBase)],{encoding:'utf8'});
   assert.equal(seeded.status,0,seeded.stderr);
  }
  async function verifyLearningPageReceipts(){
@@ -198,4 +278,11 @@ c.commit();c.close()`,path.join(out,'fixture.sqlite'),String(seedBase)],{encodin
   }finally{page.off('request',observe);}
  });
  assert.deepEqual(await page.evaluate(()=>window.__athenaCSP),[]);assert.deepEqual(report.cspViolations,[]);assert.deepEqual(report.errors,[]);assert.deepEqual(report.outsideRequests,[]);await verifyFinalDatabase();report.result='pass';
-})().catch(async error=>{report.result='failed';report.failure=error.stack;process.exitCode=1;if(page){try{report.failureView=await page.evaluate(()=>({hash:location.hash,status:document.querySelector('.workspace-status')?.textContent,content:document.querySelector('.workspace-container')?.shadowRoot?.innerHTML?.slice(-20000),csp:window.__athenaCSP}));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});}catch{}}}).finally(async()=>{await browser?.close();await stop();if(serverLog!==undefined)fs.closeSync(serverLog);report.finished=new Date().toISOString();if(fs.existsSync(out))fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));});
+})().catch(async error=>{report.result='failed';report.failure=error.stack;process.exitCode=1;if(page){try{report.failureView=await page.evaluate(()=>({hash:location.hash,status:document.querySelector('.workspace-status')?.textContent,content:document.querySelector('.workspace-container')?.shadowRoot?.innerHTML?.slice(-20000),csp:window.__athenaCSP}));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});}catch{}}}).finally(async()=>{
+ try{await browser?.close();}catch(error){report.result='failed';report.browserCloseFailure=String(error);process.exitCode=1;}
+ try{await stop();if(temporary)fs.rmSync(temporary,{recursive:true,force:true,maxRetries:3,retryDelay:100});}
+ catch(error){report.result='failed';report.cleanupFailure=String(error);process.exitCode=1;}
+ if(serverLog!==undefined)fs.closeSync(serverLog);report.finished=new Date().toISOString();
+ if(ownsOutput)fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
+ console.log(JSON.stringify(report,null,2));
+});
