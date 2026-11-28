@@ -21,6 +21,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut raw = std::env::args_os();
     raw.next();
     let cmd = raw.next();
+    if cmd.as_deref()
+        == Some(std::ffi::OsStr::new(
+            atlas_lab::constellation_codex_stdio::PEER_COMMAND,
+        ))
+    {
+        let mode = raw
+            .next()
+            .and_then(|value| value.into_string().ok())
+            .ok_or("Invalid synthetic peer mode")?;
+        if raw.next().is_some() {
+            return Err("Invalid synthetic peer mode".into());
+        }
+        atlas_lab::constellation_codex_stdio::synthetic_peer(&mode)?;
+        return Ok(());
+    }
+    if cmd.as_deref() == Some(std::ffi::OsStr::new("verify-constellation-codex-stdio")) {
+        if raw.next().is_some() {
+            return Err(
+                "Usage: atlas-lab verify-constellation-codex-stdio (built-in synthetic child only)"
+                    .into(),
+            );
+        }
+        let fixture = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?
+            .block_on(atlas_lab::constellation_codex_stdio::verify())?;
+        println!("{}", serde_json::to_string_pretty(&fixture)?);
+        return Ok(());
+    }
     if cmd.as_deref() == Some(std::ffi::OsStr::new("verify-continuity-artifact-backup")) {
         let (path, fingerprint) = local_review_args(
             raw,
@@ -236,7 +265,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if args.len() != 3 || args[1] != "dedup-lab" {
         eprintln!(
-            "Usage: atlas-lab show-experiment EXISTING.sqlite POSITIVE_ID\n       atlas-lab verify-continuity-artifact-backup ARCHIVE.athart [--include-fingerprint]\n       atlas-lab review-constellation-v7 EXPORT.json[.gz] [--include-fingerprint]\n       atlas-lab verify-constellation-chat-selection\n       atlas-lab verify-constellation-codex-projection\n       atlas-lab serve-athena OUTPUT.sqlite VERIFIED_PACKAGE_DIRECTORY\n       atlas-lab review-upstream OUTPUT.sqlite rustsec|hls|serde-json\n       atlas-lab collect-modrinth-versions OUTPUT.sqlite CANONICAL_VERSION_ID...\n       atlas-lab serve OUTPUT.sqlite\n       atlas-lab serve-candidate OUTPUT.sqlite (isolated validated-raw overview)\n       atlas-lab storage-lab NEW_DIRECTORY\n       atlas-lab collect-modrinth-batch OUTPUT.sqlite CANONICAL_ID...\n       atlas-lab modrinth-project ID_OR_SLUG\n       atlas-lab collect-modrinth ID_OR_SLUG OUTPUT.sqlite\n       atlas-lab collect-modrinth-raw ID_OR_SLUG OUTPUT.sqlite (complete received public JSON)\n       atlas-lab dedup-lab OUTPUT.sqlite\nRuns a built-in generated-workload experiment only. No downloads or deployment."
+            "Usage: atlas-lab show-experiment EXISTING.sqlite POSITIVE_ID\n       atlas-lab verify-continuity-artifact-backup ARCHIVE.athart [--include-fingerprint]\n       atlas-lab review-constellation-v7 EXPORT.json[.gz] [--include-fingerprint]\n       atlas-lab verify-constellation-chat-selection\n       atlas-lab verify-constellation-codex-projection\n       atlas-lab verify-constellation-codex-stdio\n       atlas-lab serve-athena OUTPUT.sqlite VERIFIED_PACKAGE_DIRECTORY\n       atlas-lab review-upstream OUTPUT.sqlite rustsec|hls|serde-json\n       atlas-lab collect-modrinth-versions OUTPUT.sqlite CANONICAL_VERSION_ID...\n       atlas-lab serve OUTPUT.sqlite\n       atlas-lab serve-candidate OUTPUT.sqlite (isolated validated-raw overview)\n       atlas-lab storage-lab NEW_DIRECTORY\n       atlas-lab collect-modrinth-batch OUTPUT.sqlite CANONICAL_ID...\n       atlas-lab modrinth-project ID_OR_SLUG\n       atlas-lab collect-modrinth ID_OR_SLUG OUTPUT.sqlite\n       atlas-lab collect-modrinth-raw ID_OR_SLUG OUTPUT.sqlite (complete received public JSON)\n       atlas-lab dedup-lab OUTPUT.sqlite\nRuns a built-in generated-workload experiment only. No downloads or deployment."
         );
         std::process::exit(2);
     }

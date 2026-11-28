@@ -40,6 +40,17 @@ def verify(package):
         "transport_or_account_tested": False,
     })
 
+    verify_fixture(engine, "verify-constellation-codex-stdio", {
+        "evidence": "synthetic-child-stdio-only",
+        "scoped_paginated_metadata": True,
+        "missing_account_is_unavailable": True,
+        "deadlines_and_frame_bounds": True,
+        "notifications_distinguished_from_requests": True,
+        "late_reply_refused": True,
+        "child_exit_and_cleanup_verified": True,
+        "live_codex_account_or_device_tested": False,
+    })
+
 
 def verify_fixture(engine, entry, expected):
     command = [str(engine), entry]
@@ -65,4 +76,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: test_constellation_chat_selection_package.py EXTRACTED_PACKAGE")
     verify(sys.argv[1])
-    print("PASS: packaged synthetic Constellation exact-chat and Codex projection proofs; no provider or device acceptance.")
+    print("PASS: packaged synthetic Constellation exact-chat, Codex projection and stdio proofs; no provider or device acceptance.")
