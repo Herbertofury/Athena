@@ -1,7 +1,10 @@
 //! Read-only Codex protocol exercise through a package-owned synthetic child.
 //! There is no public arbitrary-binary, account, or transport selection.
 use crate::{
-    constellation_chat_selection::{SourceId, SourceKind, SourceSnapshot},
+    constellation_chat_selection::{
+        ChatMetadata, SelectionError, SourceId, SourceKind, SourceSnapshot,
+    },
+    constellation_codex_exact_read::{NAMESPACE as READ_NAMESPACE, PendingRead, ReadError},
     constellation_codex_projection::{ProjectedList, ProjectionError, ScopedListSupport},
 };
 use serde::{Deserialize, Deserializer, de::IgnoredAny};
@@ -38,6 +41,7 @@ enum Error {
     TooManyNotices,
     UnexpectedReply,
     Projection(ProjectionError),
+    ExactRead(ReadError),
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +54,12 @@ enum Case {
     LateReply,
     EarlyExit,
     TooManyNotices,
+    ReadWrongThread,
+    ReadWrongReply,
+    ReadTurns,
+    ReadChangedConnection,
+    ReadStaleSnapshot,
+    ReadRejected,
 }
 
 impl Case {
@@ -63,6 +73,12 @@ impl Case {
             Self::LateReply => "late-reply",
             Self::EarlyExit => "early-exit",
             Self::TooManyNotices => "too-many-notices",
+            Self::ReadWrongThread => "read-wrong-thread",
+            Self::ReadWrongReply => "read-wrong-reply",
+            Self::ReadTurns => "read-turns",
+            Self::ReadChangedConnection => "read-changed-connection",
+            Self::ReadStaleSnapshot => "read-stale-snapshot",
+            Self::ReadRejected => "read-rejected",
         }
     }
 
@@ -76,6 +92,12 @@ impl Case {
             Self::LateReply,
             Self::EarlyExit,
             Self::TooManyNotices,
+            Self::ReadWrongThread,
+            Self::ReadWrongReply,
+            Self::ReadTurns,
+            Self::ReadChangedConnection,
+            Self::ReadStaleSnapshot,
+            Self::ReadRejected,
         ]
         .into_iter()
         .find(|case| case.name() == value)
@@ -193,7 +215,7 @@ fn source() -> SourceId {
     .expect("fixed synthetic identity")
 }
 
-async fn observe(wire: &mut Wire) -> Result<SourceSnapshot, Error> {
+async fn observe(wire: &mut Wire, case: Case) -> Result<SourceSnapshot, Error> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Initialized {
@@ -252,8 +274,49 @@ async fn observe(wire: &mut Wire) -> Result<SourceSnapshot, Error> {
             .map_err(Error::Projection)?;
     }
     // A fixed local timeline is fine for this fixture; it is not real freshness.
-    list.finish(&source, GENERATION, 10, 20)
-        .map_err(Error::Projection)
+    let snapshot = list
+        .finish(&source, GENERATION, 10, 20)
+        .map_err(Error::Projection)?;
+    let chosen = snapshot
+        .select_by_id(&source, "fixture-b", 11)
+        .map_err(|error| Error::ExactRead(ReadError::Selection(error)))?;
+    let (pending, request) = PendingRead::issue(&chosen, &source, GENERATION, &snapshot, 11)
+        .map_err(Error::ExactRead)?;
+    wire.send(&request).await?;
+    let response = wire.response().await?;
+    let refreshed;
+    let current = if matches!(case, Case::ReadStaleSnapshot) {
+        // Simulate the shell replacing its observation while the read is in flight.
+        // Keeping even identical rows and timestamps does not preserve a selection.
+        refreshed = SourceSnapshot::observed(
+            source.clone(),
+            10,
+            20,
+            [
+                ChatMetadata {
+                    id: "fixture-a".into(),
+                    title: "Same title".into(),
+                },
+                ChatMetadata {
+                    id: "fixture-b".into(),
+                    title: "Same title".into(),
+                },
+            ],
+        )
+        .map_err(|_| Error::Frame)?;
+        &refreshed
+    } else {
+        &snapshot
+    };
+    let current_generation = if matches!(case, Case::ReadChangedConnection) {
+        GENERATION + 1
+    } else {
+        GENERATION
+    };
+    pending
+        .accept(&source, current_generation, current, 12, &response)
+        .map_err(Error::ExactRead)?;
+    Ok(snapshot)
 }
 
 struct Outcome {
@@ -281,7 +344,7 @@ async fn run_case(executable: &std::path::Path, case: Case) -> Result<Outcome, E
     } else {
         WORK
     };
-    let projection = timeout(work, observe(&mut wire))
+    let projection = timeout(work, observe(&mut wire, case))
         .await
         .unwrap_or(Err(Error::Deadline));
     drop(wire); // EOF to a well-behaved child, and stop retaining any pipe data.
@@ -341,6 +404,30 @@ pub async fn verify() -> Result<Value, &'static str> {
         ),
         (Case::EarlyExit, Error::Exit),
         (Case::TooManyNotices, Error::TooManyNotices),
+        (
+            Case::ReadWrongThread,
+            Error::ExactRead(ReadError::WrongThread),
+        ),
+        (
+            Case::ReadWrongReply,
+            Error::ExactRead(ReadError::Projection(ProjectionError::UnexpectedReply)),
+        ),
+        (
+            Case::ReadTurns,
+            Error::ExactRead(ReadError::Projection(ProjectionError::InvalidFrame)),
+        ),
+        (
+            Case::ReadChangedConnection,
+            Error::ExactRead(ReadError::Projection(ProjectionError::WrongOrigin)),
+        ),
+        (
+            Case::ReadStaleSnapshot,
+            Error::ExactRead(ReadError::Selection(SelectionError::Stale)),
+        ),
+        (
+            Case::ReadRejected,
+            Error::ExactRead(ReadError::Projection(ProjectionError::ProviderRejected)),
+        ),
     ] {
         let outcome = run(case)
             .await
@@ -360,6 +447,9 @@ pub async fn verify() -> Result<Value, &'static str> {
         "deadlines_and_frame_bounds":true,
         "notifications_distinguished_from_requests":true,
         "late_reply_refused":true,
+        "exact_selected_thread_read":true,
+        "turns_and_noncorrelated_read_refused":true,
+        "read_revalidates_snapshot_and_connection":true,
         "child_exit_and_cleanup_verified":true,
         "live_codex_account_or_device_tested":false
     }))
@@ -478,6 +568,45 @@ pub fn synthetic_peer(value: &str) -> io::Result<()> {
             &next
         };
         peer_write(&mut out, reply(id, "fixture-b", None))?;
+        if !matches!(case, Case::LateReply) {
+            let read = expect(&mut input, "thread/read")?;
+            if !read["id"]
+                .as_str()
+                .is_some_and(|id| id.starts_with(READ_NAMESPACE))
+                || read["params"] != json!({"threadId":"fixture-b","includeTurns":false})
+            {
+                return Err(io::Error::other("Synthetic read scope mismatch"));
+            }
+            let requested_id = if matches!(case, Case::ReadWrongReply) {
+                &next
+            } else {
+                &read["id"]
+            };
+            if matches!(case, Case::ReadRejected) {
+                peer_write(
+                    &mut out,
+                    json!({"id":requested_id,"error":{"code":-32602,"message":"fixture-private-error"}}),
+                )?;
+            } else {
+                let thread = if matches!(case, Case::ReadWrongThread) {
+                    "fixture-a"
+                } else {
+                    "fixture-b"
+                };
+                let turns = if matches!(case, Case::ReadTurns) {
+                    json!([{"marker":"fixture-private-turn"}])
+                } else {
+                    json!([])
+                };
+                peer_write(
+                    &mut out,
+                    json!({
+                        "id":requested_id,"result":{"thread":{"id":thread,"source":"appServer","ephemeral":false,
+                            "name":"Same title","turns":turns,"preview":"fixture-private-preview","cwd":"fixture-private-path"}}
+                    }),
+                )?;
+            }
+        }
     }
     if peer_read(&mut input)?.is_some() {
         return Err(io::Error::other("Unexpected synthetic operation"));
