@@ -60,19 +60,19 @@
     }
   },
   "after": {
-    "applications": 1073,
-    "new_applications": 968,
+    "applications": 1074,
+    "new_applications": 969,
     "preserved_pc_records": 105,
     "preserved_cleanup_records": 66,
     "baseline_categories": 42,
-    "categories": 374,
+    "categories": 375,
     "families": 10,
-    "source_urls": 4368,
+    "source_urls": 4373,
     "alternative_links": 2476,
     "unresolved_alternative_mentions": 73,
     "legacy_records_enriched": 68,
-    "use_cases": 1959,
-    "decision_guides": 203,
+    "use_cases": 1960,
+    "decision_guides": 204,
     "capability_assertions": 9,
     "applications_with_documented_capabilities": 9,
     "measured_comparisons": 1,
@@ -81,7 +81,7 @@
     "preserved_cleanup_unranked": 3,
     "preserved_cleanup_excluded": 1,
     "by_family": {
-      "ai": 28,
+      "ai": 29,
       "creative": 142,
       "development": 185,
       "files": 65,
@@ -95,25 +95,25 @@
     "by_platform": {
       "Bootable": 7,
       "FreeBSD": 58,
-      "Linux": 820,
+      "Linux": 821,
       "Web": 110,
-      "Windows": 897,
-      "macOS": 752
+      "Windows": 898,
+      "macOS": 753
     },
     "by_maintenance": {
-      "active": 651,
+      "active": 652,
       "discontinued": 2,
       "unverified": 420
     },
     "by_license": {
       "mixed": 49,
-      "open-source": 827,
+      "open-source": 828,
       "proprietary": 151,
       "source-available": 17,
       "unknown": 29
     },
     "by_pricing": {
-      "free": 597,
+      "free": 598,
       "freemium": 118,
       "mixed": 51,
       "paid": 35,
@@ -301,6 +301,7 @@
     "linux-audit",
     "linuxcnc",
     "liquibase",
+    "llmfit",
     "log4om",
     "ludusavi",
     "mafft",
@@ -463,6 +464,7 @@
   "preserved_application_count": 736,
   "added_category_ids": [
     "ai/data-labeling",
+    "ai/local-model-sizing",
     "creative/2d-animation",
     "creative/acoustic-measurement",
     "creative/animation-lip-sync",
@@ -1047,5 +1049,5 @@
     "science/surface-analysis",
     "science/systems-simulation"
   ],
-  "current_singleton_categories": 102
+  "current_singleton_categories": 103
 }
