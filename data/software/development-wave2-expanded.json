@@ -2613,7 +2613,7 @@
       "license": "MIT",
       "license_kind": "open-source",
       "pricing_model": "free",
-      "pricing_notes": "The official education page states the MIT software is free; hosting and implementation remain separate.",
+      "pricing_notes": "The MIT-licensed software is available without a license fee for self-hosting; hosting and implementation costs are separate.",
       "platforms": [
         "Web"
       ],
@@ -2693,9 +2693,9 @@
           ]
         },
         {
-          "url": "https://inventree.org/use/education.html",
-          "label": "Distribution and pricing qualification",
-          "checked_at": "2026-11-15",
+          "url": "https://inventree.org/about/",
+          "label": "Official open-source licensing overview",
+          "checked_at": "2026-11-28",
           "supports": [
             "pricing"
           ]
