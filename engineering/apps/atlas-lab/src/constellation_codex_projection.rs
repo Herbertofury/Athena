@@ -3,19 +3,30 @@
 use super::constellation_chat_selection::{ChatMetadata, SourceId, SourceSnapshot};
 use serde::{Deserialize, Deserializer, de::IgnoredAny};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::{
+    collections::BTreeSet,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 const MAX_PAGE: usize = 50;
 const MAX_PAGES: usize = 8;
 const MAX_FRAME: usize = 512 * 1024;
 const MAX_CURSOR: usize = 4096;
 const SOURCE_KINDS: [&str; 3] = ["cli", "vscode", "appServer"];
+// This prefix is reserved for this projection on a future shared connection.
+// Allocate from one process-wide sequence, not the per-observation page count.
+const REQUEST_NAMESPACE: &str = "athena:constellation:thread-list:";
+static NEXT_REQUEST: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ProjectionError {
     UnsupportedScope,
     WrongOrigin,
     AlreadyComplete,
+    RequestOutstanding,
+    NoRequestOutstanding,
+    UnexpectedReply,
+    RequestIdExhausted,
     InvalidFrame,
     ProviderRejected,
     InvalidRow,
@@ -27,7 +38,7 @@ pub enum ProjectionError {
 
 #[derive(Deserialize)]
 struct ListReply {
-    id: u64,
+    id: String,
     result: Option<ListPage>,
     #[serde(default, deserialize_with = "field_present")]
     error: bool,
@@ -86,6 +97,7 @@ pub struct ProjectedList {
     ids: BTreeSet<String>,
     rows: Vec<ChatMetadata>,
     pages: usize,
+    pending_request: Option<String>,
     complete: bool,
 }
 impl ProjectedList {
@@ -99,6 +111,7 @@ impl ProjectedList {
             ids: BTreeSet::new(),
             rows: Vec::new(),
             pages: 0,
+            pending_request: None,
             complete: false,
         }
     }
@@ -110,8 +123,9 @@ impl ProjectedList {
         Ok(())
     }
 
+    /// Issue one request. A second issue cannot overwrite the pending ID.
     pub fn next_request(
-        &self,
+        &mut self,
         origin: &SourceId,
         generation: u64,
     ) -> Result<Value, ProjectionError> {
@@ -119,8 +133,19 @@ impl ProjectedList {
         if self.complete {
             return Err(ProjectionError::AlreadyComplete);
         }
-        Ok(json!({
-            "id": self.pages + 1,
+        if self.pending_request.is_some() {
+            return Err(ProjectionError::RequestOutstanding);
+        }
+        // Relaxed ordering is sufficient: uniqueness is determined solely by
+        // this atomic counter, not by synchronization with other state.
+        let sequence = NEXT_REQUEST
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+                value.checked_add(1)
+            })
+            .map_err(|_| ProjectionError::RequestIdExhausted)?;
+        let id = format!("{REQUEST_NAMESPACE}{sequence}");
+        let request = json!({
+            "id": id,
             "method": "thread/list",
             "params": {
                 "currentAccountOnly": self.support.current_account_only,
@@ -132,7 +157,9 @@ impl ProjectedList {
                 "limit": MAX_PAGE,
                 "cursor": self.cursor
             }
-        }))
+        });
+        self.pending_request = Some(id);
+        Ok(request)
     }
 
     /// Consume the state so errors cannot leave a partially admitted page or
@@ -147,6 +174,10 @@ impl ProjectedList {
         if self.complete {
             return Err(ProjectionError::AlreadyComplete);
         }
+        let expected = self
+            .pending_request
+            .take()
+            .ok_or(ProjectionError::NoRequestOutstanding)?;
         if frame.len() > MAX_FRAME {
             return Err(ProjectionError::LimitExceeded);
         }
@@ -154,8 +185,8 @@ impl ProjectedList {
         // unrelated values (including previews, history and local paths).
         let rpc: ListReply =
             serde_json::from_slice(frame).map_err(|_| ProjectionError::InvalidFrame)?;
-        if rpc.id != (self.pages + 1) as u64 {
-            return Err(ProjectionError::InvalidFrame);
+        if rpc.id != expected {
+            return Err(ProjectionError::UnexpectedReply);
         }
         if rpc.error {
             return Err(ProjectionError::ProviderRejected);
@@ -238,21 +269,56 @@ pub fn verify_synthetic_projection() -> Result<Value, ProjectionError> {
         "device",
     )
     .ok_or(ProjectionError::InvalidFrame)?;
-    let scoped = ScopedListSupport::from_generated_protocol(true, true)?;
-    let list = ProjectedList::new(owner.clone(), 2, scoped);
+    let new_list = || {
+        ScopedListSupport::from_generated_protocol(true, true)
+            .map(|support| ProjectedList::new(owner.clone(), 2, support))
+    };
+    let mut abandoned = new_list()?;
+    let old_request = abandoned.next_request(&owner, 2)?;
+    let old_id = &old_request["id"];
+    drop(abandoned);
+    let mut list = new_list()?;
     let first = list.next_request(&owner, 2)?;
     let row = |id: &str| json!({"id":id,"source":"appServer","name":"same title","preview":"fixture-private"});
-    let frame = |id, thread, cursor: Option<&str>| {
+    let frame = |id: &Value, thread, cursor: Option<&str>| {
         serde_json::to_vec(&json!({"id":id,"result":{"data":[row(thread)],"nextCursor":cursor}}))
             .map_err(|_| ProjectionError::InvalidFrame)
     };
     let scope =
         first["params"]["currentAccountOnly"] == true && first["params"]["useStateDbOnly"] == true;
-    let list = list.accept(&owner, 2, &frame(1, "chat-a", Some("opaque-fixture"))?)?;
+    let refused_second_issue =
+        list.next_request(&owner, 2).err() == Some(ProjectionError::RequestOutstanding);
+    let first_id = &first["id"];
+    let mut list = list.accept(
+        &owner,
+        2,
+        &frame(first_id, "chat-a", Some("opaque-fixture"))?,
+    )?;
     let switched = list.next_request(&other, 2).err() == Some(ProjectionError::WrongOrigin);
     let next = list.next_request(&owner, 2)?;
-    let linked = next["params"]["cursor"] == "opaque-fixture" && next["id"] == 2;
-    let list = list.accept(&owner, 2, &frame(2, "chat-b", None)?)?;
+    let next_id = &next["id"];
+    let linked = next["params"]["cursor"] == "opaque-fixture" && first_id != next_id;
+    let list = list.accept(&owner, 2, &frame(next_id, "chat-b", None)?)?;
+
+    let unsolicited = new_list()?
+        .accept(&owner, 2, &frame(old_id, "late", None)?)
+        .err()
+        == Some(ProjectionError::NoRequestOutstanding);
+    let mut replacement = new_list()?;
+    let replacement_request = replacement.next_request(&owner, 2)?;
+    let late_reply = replacement
+        .accept(&owner, 2, &frame(old_id, "late", None)?)
+        .err()
+        == Some(ProjectionError::UnexpectedReply);
+    let correlated = refused_second_issue
+        && unsolicited
+        && late_reply
+        && [old_id, first_id, next_id, &replacement_request["id"]]
+            .into_iter()
+            .all(|id| {
+                id.as_str()
+                    .is_some_and(|text| text.starts_with(REQUEST_NAMESPACE))
+            });
     let snapshot = list.finish(&owner, 2, 10, 20)?;
     let handle = snapshot
         .select_by_id(&owner, "chat-b", 11)
@@ -260,13 +326,20 @@ pub fn verify_synthetic_projection() -> Result<Value, ProjectionError> {
     let row = snapshot
         .resolve(&handle, 11)
         .map_err(|_| ProjectionError::InvalidRow)?;
-    if !(scope && switched && linked && row.id == "chat-b" && row.title == "same title") {
+    if !(scope
+        && switched
+        && linked
+        && correlated
+        && row.id == "chat-b"
+        && row.title == "same title")
+    {
         return Err(ProjectionError::InvalidFrame);
     }
     Ok(json!({
         "evidence": "synthetic-local-only",
         "scoped_index_filters": scope,
         "cursor_binds_source": switched && linked,
+        "same_connection_replies_correlated": correlated,
         "exact_id_selected": true,
         "transport_or_account_tested": false
     }))
