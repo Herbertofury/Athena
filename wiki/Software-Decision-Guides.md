@@ -1874,6 +1874,18 @@ Choose by the exact visual problem and supported game/API. Review multiplayer an
 | Presentation, HDR and pacing controls | [Special K](https://www.special-k.info/) | A game modification framework exposes HDR, display and frame-pacing adjustments. | Per-game compatibility and stable/experimental differences matter; no general speed gain is promised. |
 | Post-processing shaders | [ReShade](https://github.com/crosire/reshade) | A shader injector supports a customizable post-processing pipeline. | Game/API compatibility and online restrictions still apply. |
 
+## Choose local language models that fit your PC
+
+Size the shortlist first. Then confirm a specific build, backend, model, quantization and context through measured results. Estimates and hardware compatibility are separate.
+
+[Compare these choices in Athena](https://herbertofury.github.io/Athena/#software?task=size-then-benchmark-local-language-models)
+
+| Fit | Tool | Why choose it | Tradeoff |
+| --- | --- | --- | --- |
+| Estimate fit without installing a model | [llmfit](https://github.com/AlexsJones/llmfit) | Inspect the detected hardware and use the JSON recommendation output to compare model and quantization candidates. The upstream CLI documents explicit memory overrides if detection is incomplete. | Predicted fit and speed do not prove runtime support, speed, quality or data portability. |
+| Measure a compatible GGUF on your hardware | [llama.cpp](https://github.com/ggml-org/llama.cpp) | Use the same backend, context and quantization you plan to keep, then compare measured performance under those settings. | A result for one device or configuration does not transfer to a different GPU, driver or workload. |
+| Try a managed local runtime | [Ollama](https://ollama.com/) | Use the actual local runtime for a short representative workload when model management is more useful than fine-grained configuration. | Check model terms, cloud settings, memory, and supported acceleration separately. |
+
 ## Prepare installation and recovery USB media
 
 Choose by the machine preparing the drive, the image type and whether one drive must hold several installers. These are documented workflow fits; no firmware compatibility or write-speed comparison was performed.

@@ -2,7 +2,7 @@
 
 [Catalog](Software-Catalog) · [Decision guides](Software-Decision-Guides) · [Method](Software-Methodology)
 
-Reviewed 2026-11-16. The integrated catalog contains **1073 applications in 374 categories**. It is a substantial expansion, not a claim of complete software coverage. 102 categories currently contain one application and need stronger comparison sets.
+Reviewed 2026-11-16. The integrated catalog contains **1074 applications in 375 categories**. It is a substantial expansion, not a claim of complete software coverage. 103 categories currently contain one application and need stronger comparison sets.
 
 ## Evidence that remains open
 
@@ -168,6 +168,7 @@ These are useful starting points but do not yet support a broad within-category 
 | Data application frameworks | [SQLPage](https://sql-page.com/) |
 | Data publishing | [Datasette](https://datasette.io/) |
 | Document question answering | [AnythingLLM](https://anythingllm.com/) |
+| Local model hardware sizing | [llmfit](https://github.com/AlexsJones/llmfit) |
 | Amateur radio digital voice | [FreeDV](https://freedv.org/) |
 | Astronomical image analysis | [AstroImageJ](https://astroimagej.com/) |
 | Breadboard and circuit documentation | [Fritzing](https://fritzing.org/) |
