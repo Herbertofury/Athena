@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-28",
+  "applications": [
+    {
+      "id": "llmfit",
+      "name": "llmfit",
+      "family": "ai",
+      "category": "local-model-sizing",
+      "aliases": [
+        "LLM Fit"
+      ],
+      "summary": "Checks the hardware you have or describe, then shortlists local language models and quantizations for further testing.",
+      "official_url": "https://github.com/AlexsJones/llmfit",
+      "repository_url": "https://github.com/AlexsJones/llmfit",
+      "download_url": "https://github.com/AlexsJones/llmfit/releases/tag/v1.1.21",
+      "platforms": [
+        "Windows",
+        "macOS",
+        "Linux"
+      ],
+      "license": "MIT",
+      "license_kind": "open-source",
+      "pricing_model": "free",
+      "platform_notes": "Upstream documents Windows x86-64, macOS Apple Silicon and Intel, and Linux x86-64 and ARM64. Confirm the archive and backend for your device; no Web-only distribution is assumed.",
+      "pricing_notes": "The application is free. Model weights, runtimes and hosted resources have separate terms and possible costs.",
+      "features": [
+        "CPU, GPU, VRAM and RAM detection",
+        "Explicit hardware overrides",
+        "Model and quantization fit ranking",
+        "Machine-readable recommendation output",
+        "Optional live benchmark through a running compatible provider"
+      ],
+      "strengths": [
+        "Separate an inexpensive hardware fit estimate from a measured run before committing to a model or downloading weights."
+      ],
+      "limitations": [
+        "Estimated throughput is not a benchmark. Driver support, backend, quantization, concurrent allocation and context length can change fit and speed. Check the exact runtime on your device.",
+        "The upstream benchmark guide documents data in a user configuration location. A portable binary is not proof that application data stays beside it.",
+        "Skip model downloads, server mode and benchmark sharing when all you need is a local initial shortlist."
+      ],
+      "use_cases": [
+        "Shortlist models for a known RAM and VRAM budget, check fit with a specific runtime in mind, and compare with actual throughput after selecting a model."
+      ],
+      "tags": [
+        "local-ai",
+        "hardware-fit",
+        "vram",
+        "quantization",
+        "cli",
+        "benchmark"
+      ],
+      "alternatives": [],
+      "recommendation": {
+        "pick_for": "Size a shortlist before downloading models or changing hardware.",
+        "compare_when": "If a compatible model is already running, use a measured benchmark; use Ollama or llama.cpp to run models rather than treating a sizing result as execution."
+      },
+      "maintenance": {
+        "status": "active",
+        "checked_at": "2026-11-28",
+        "note": "Latest release observed as v1.1.21; release activity is not a compatibility or speed guarantee.",
+        "source_url": "https://github.com/AlexsJones/llmfit/releases/latest"
+      },
+      "evidence_status": "official-docs-reviewed",
+      "sources": [
+        {
+          "url": "https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/README.md",
+          "label": "Pinned upstream v1.1.21 features, operating systems and release route",
+          "checked_at": "2026-11-28",
+          "supports": [
+            "identity",
+            "features",
+            "platforms",
+            "downloads"
+          ]
+        },
+        {
+          "url": "https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/LICENSE",
+          "label": "Pinned MIT application license",
+          "checked_at": "2026-11-28",
+          "supports": [
+            "license"
+          ]
+        },
+        {
+          "url": "https://github.com/AlexsJones/llmfit/releases/tag/v1.1.21",
+          "label": "Upstream v1.1.21 release and public distribution",
+          "checked_at": "2026-11-28",
+          "supports": [
+            "downloads",
+            "maintenance",
+            "pricing"
+          ]
+        },
+        {
+          "url": "https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/docs/cli.md",
+          "label": "Pinned CLI usage and hardware overrides",
+          "checked_at": "2026-11-28",
+          "supports": [
+            "features"
+          ]
+        },
+        {
+          "url": "https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/docs/benchmarking.md",
+          "label": "Pinned distinction between projections, live tests and optional sharing",
+          "checked_at": "2026-11-28",
+          "supports": [
+            "features"
+          ]
+        }
+      ]
+    }
+  ]
+}
