@@ -67,7 +67,13 @@ account-visible and indexed-only filters. The fixture requires both, keeps
 a cursor bound to one source and connection generation, and projects only
 an exact ID and optional display name. A missing name does not fall back
 to the first message. Bad scope, provider rejection, incomplete pages,
-invalid rows, replayed cursors, or duplicate IDs fail the observation.
+invalid rows, replayed cursors, or duplicate IDs fail the observation. The
+[protocol supports string request IDs](https://github.com/openai/codex/blob/acd540f1581bf30f963fccbcce43ac494102242c/codex-rs/app-server-protocol/src/rpc.rs#L13-L21).
+The projection reserves `athena:constellation:thread-list:` IDs process-wide
+and accepts only the exact outstanding reply for the observation. It
+rejects an unsolicited reply, a repeated page reply, or a late reply to
+an abandoned observation even on the same connection generation. A future
+transport must preserve that reserved namespace; it is not an auth token.
 
 This is not a transport, an account grant, or evidence that a live client
 honors the requested scope. Connection generation and authenticated store
