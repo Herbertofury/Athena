@@ -34,3 +34,42 @@ With fingerprint opt-in, `exact_input_sha256` hashes the unchanged decoded
 JSON bytes and `selected_gzip_sha256` separately hashes the selected archive.
 The latter is absent for plain JSON. Neither hash appears by default. The
 standalone checker still does not verify snapshot/journal bundle pairings.
+
+## Run the native exact-chat selection proof
+
+```text
+./atlas-lab verify-constellation-chat-selection
+```
+
+This built-in synthetic fixture proves read-only metadata selection. Same
+titles and even reused chat IDs are resolved only inside the exact source
+kind, provider, account, workspace and device. A selection from a replaced
+observation does not silently reopen. Offline, revoked, quota-limited and
+stale are not an empty history. Only an observed, current empty snapshot
+is empty. The receipt includes neither IDs nor titles.
+
+The command takes no file or account arguments. It does not read a legacy
+export, enumerate real conversations, or open or modify a conversation.
+A future source adapter must supply separately authorized source identities
+and honest freshness on a monotonic clock before calling the selector.
+Every new process-local observation invalidates earlier selection handles,
+even when source IDs, chat IDs and timestamps repeat. Do not invent missing
+source identities from a title or infer a connected account from a saved export. Release acceptance for actual
+accounts, native clients, browser containers and supported actions remains
+open in [#60](https://github.com/Herbertofury/Athena/issues/60#constellation-real-chats-and-multi-account-acceptance).
+
+## Codex App Server: offline contract fixture
+
+The native source contains a bounded metadata projection test against the
+[documented App Server](https://learn.chatgpt.com/docs/app-server). Offline
+schema generation from Codex CLI 0.172.0-alpha.2 confirmed support for the
+account-visible and indexed-only filters. The fixture requires both, keeps
+a cursor bound to one source and connection generation, and projects only
+an exact ID and optional display name. A missing name does not fall back
+to the first message. Bad scope, provider rejection, incomplete pages,
+invalid rows, replayed cursors, or duplicate IDs fail the observation.
+
+This is not a transport, an account grant, or evidence that a live client
+honors the requested scope. Connection generation and authenticated store
+identity must come from a future trusted adapter. No app-server process,
+account, chat store, preview, file path, or message is exposed by the test.
