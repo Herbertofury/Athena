@@ -26,3 +26,11 @@ test('Linux can rehearse the portable path with the same separate fixture stores
   '--database','/tmp/owned/foundry','--journal','/tmp/owned/journal']]);
  assert.equal(labRuntimeTarget({},'win32','C:\\code').python,'python');
 });
+
+test('Portable runner fails before spawning when the two stores alias',()=>{
+ const windows=labRuntimeTarget({ATHENA_TEST_PORTABLE_PACKAGE:'candidate'},'win32','C:/ci');
+ assert.throws(()=>windows.start('C:/CI/fixtures/work.sqlite','c:/ci/fixtures/other/../WORK.sqlite'),/separate synthetic/);
+ assert.throws(()=>windows.start('C:/ci/journal.sqlite',undefined),/separate synthetic/);
+ const posix=labRuntimeTarget({ATHENA_TEST_PORTABLE_PACKAGE:'candidate'},'linux','/ci');
+ assert.throws(()=>posix.start('/ci/fixtures/work.sqlite','/ci/fixtures/other/../work.sqlite'),/separate synthetic/);
+});
