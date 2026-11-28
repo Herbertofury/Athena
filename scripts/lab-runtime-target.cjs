@@ -10,8 +10,13 @@ function labRuntimeTarget(env,platform,cwd){
  const pkg=portable?paths.join(portable,'runtime'):absolute(env.ATHENA_RUNTIME_PACKAGE||'public');
  const python=env.ATHENA_FOUNDRY_PYTHON||(windows?'python':'python3');
  const launcher=portable?paths.join(portable,'launch.py'):null;
+ const comparable=value=>windows?absolute(value).toLowerCase():absolute(value);
  return {portable,expected,binary,pkg,python,launcher,stopSignal:windows?'SIGTERM':'SIGINT',
-  start:(journal,database)=>portable?[python,['-B',launcher,'--database',database,'--journal',journal]]:
-   [binary,['serve-athena',journal,pkg]]};
+  start:(journal,database)=>{
+   if(!portable)return [binary,['serve-athena',journal,pkg]];
+   if(!journal||!database||comparable(journal)===comparable(database))
+    throw Error('Portable acceptance requires separate synthetic journal and Foundry stores');
+   return [python,['-B',launcher,'--database',database,'--journal',journal]];
+  }};
 }
 module.exports={labRuntimeTarget};
