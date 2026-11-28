@@ -35,6 +35,7 @@ def verify(package):
         "evidence": "synthetic-local-only",
         "scoped_index_filters": True,
         "cursor_binds_source": True,
+        "same_connection_replies_correlated": True,
         "exact_id_selected": True,
         "transport_or_account_tested": False,
     })
