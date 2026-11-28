@@ -161,6 +161,7 @@
     "ai/document-ai": "Document question answering",
     "ai/local-ai-clients": "Local AI interfaces",
     "ai/local-model-runtimes": "Local model runtimes",
+    "ai/local-model-sizing": "Local model hardware sizing",
     "ai/speech-transcription": "Speech-to-text transcription",
     "creative/2d-animation": "2D animation",
     "creative/3d-modeling": "3D modeling and procedural creation",

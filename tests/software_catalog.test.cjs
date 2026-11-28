@@ -51,3 +51,19 @@ test('new workspace is connected to main navigation and reviewed public runtime'
     assert.equal(allow.files.find(x => x.path === file)?.sha256, actual, file);
   }
 });
+
+test('local model sizing is searchable without presenting estimates as measurements', async () => {
+  const {indexCatalog, queryCatalog, parseState, normalizeState, queryGuides} = await model;
+  const index = indexCatalog(catalog);
+  const find = route => queryCatalog(index, normalizeState(parseState(route), catalog).state, catalog);
+  for (const platform of ['Windows', 'macOS', 'Linux']) {
+    assert.equal(find('software?q=LLM+Fit&platform=' + platform)[0]?.id, 'llmfit');
+  }
+  assert.ok(!find('software?q=LLM+Fit&platform=Web').some(app => app.id === 'llmfit'));
+  const [app] = find('software?category=ai/local-model-sizing');
+  assert.equal(app.id, 'llmfit');
+  assert.ok(app.limitations.some(note => /not a benchmark/i.test(note)));
+  const guided = queryGuides(catalog, 'choose local language models')
+    .find(row => row.recipe.id === 'size-then-benchmark-local-language-models');
+  assert.deepEqual(guided.recipe.picks.map(pick => pick.app_id), ['llmfit', 'llama-cpp', 'ollama']);
+});

@@ -4,7 +4,7 @@ Run and evaluate model-assisted workflows with explicit hardware and licensing l
 
 [Browse in Athena](https://herbertofury.github.io/Athena/#software?family=ai) · [Catalog](Software-Catalog) · [Method](Software-Methodology)
 
-28 applications. Reviewed 2026-11-16; individual records identify inherited research.
+29 applications. Reviewed 2026-11-16; individual records identify inherited research.
 
 ## AI command-line assistants
 
@@ -399,6 +399,25 @@ Model inference and serving engine with batched execution, attention-memory mana
 - **Maintenance:** active — An upstream release was observed dated 2026-11-02. This is evidence of release activity, not a support, security, stability or runtime-quality guarantee. The observed stream may include prereleases or nightly builds; use the official stable download route for normal installation. ([evidence](https://github.com/vllm-project/vllm/releases/tag/v0.33.0rc3))
 - [Official project](https://vllm.ai/) · [Official installation / downloads](https://docs.vllm.ai/en/latest/getting_started/installation/gpu/) · [Repository](https://github.com/vllm-project/vllm)
 - **Sources:** [Official project README: documented behavior and installation](https://raw.githubusercontent.com/vllm-project/vllm/HEAD/README.md) (2026-11-14; downloads, features, identity); [Official license text or upstream licensing metadata](https://raw.githubusercontent.com/vllm-project/vllm/HEAD/LICENSE) (2026-11-14; license); [Official downloads or installation instructions](https://docs.vllm.ai/en/latest/getting_started/installation/gpu/) (2026-11-14; downloads, platforms); [Official documentation: CPU installation varies by architecture; macOS support is experimental and is not treated as equivalent to the primary Linux deployment.](https://docs.vllm.ai/en/latest/getting_started/installation/cpu/) (2026-11-14; platforms); [Public upstream app/package distribution: unauthenticated availability checked](https://github.com/vllm-project/vllm/releases/download/v0.33.0rc3/vllm-0.33.0+cpu-cp38-abi3-macosx_11_0_arm64.whl) (2026-11-14; downloads, pricing); [Observed upstream release record and date](https://github.com/vllm-project/vllm/releases/tag/v0.33.0rc3) (2026-11-14; downloads, maintenance)
+
+## Local model hardware sizing
+
+[Browse this task in Athena](https://herbertofury.github.io/Athena/#software?category=ai%2Flocal-model-sizing)
+
+### llmfit
+
+Checks the hardware you have or describe, then shortlists local language models and quantizations for further testing.
+
+- **Platforms:** Windows, macOS, Linux. **License:** MIT. **Pricing model:** free.
+- **Compatibility details:** Upstream documents Windows x86-64, macOS Apple Silicon and Intel, and Linux x86-64 and ARM64. Confirm the archive and backend for your device; no Web-only distribution is assumed.
+- **Pricing details:** The application is free. Model weights, runtimes and hosted resources have separate terms and possible costs.
+- **Pick for:** Size a shortlist before downloading models or changing hardware.
+- **Compare when:** If a compatible model is already running, use a measured benchmark; use Ollama or llama.cpp to run models rather than treating a sizing result as execution.
+- **Strengths:** Separate an inexpensive hardware fit estimate from a measured run before committing to a model or downloading weights.
+- **Limitations:** Estimated throughput is not a benchmark. Driver support, backend, quantization, concurrent allocation and context length can change fit and speed. Check the exact runtime on your device.; The upstream benchmark guide documents data in a user configuration location. A portable binary is not proof that application data stays beside it.; Skip model downloads, server mode and benchmark sharing when all you need is a local initial shortlist.
+- **Maintenance:** active — Latest release observed as v1.1.21; release activity is not a compatibility or speed guarantee. ([evidence](https://github.com/AlexsJones/llmfit/releases/latest))
+- [Official project](https://github.com/AlexsJones/llmfit) · [Official installation / downloads](https://github.com/AlexsJones/llmfit/releases/tag/v1.1.21) · [Repository](https://github.com/AlexsJones/llmfit)
+- **Sources:** [Pinned upstream v1.1.21 features, operating systems and release route](https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/README.md) (2026-11-28; identity, features, platforms, downloads); [Pinned MIT application license](https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/LICENSE) (2026-11-28; license); [Upstream v1.1.21 release and public distribution](https://github.com/AlexsJones/llmfit/releases/tag/v1.1.21) (2026-11-28; downloads, maintenance, pricing); [Pinned CLI usage and hardware overrides](https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/docs/cli.md) (2026-11-28; features); [Pinned distinction between projections, live tests and optional sharing](https://github.com/AlexsJones/llmfit/blob/03dab27ef946baa53dc679d38030cd01c59236ae/docs/benchmarking.md) (2026-11-28; features)
 
 ## Speech-to-text transcription
 

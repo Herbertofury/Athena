@@ -1,0 +1,29 @@
+{
+  "recipes": [
+    {
+      "id": "size-then-benchmark-local-language-models",
+      "title": "Choose local language models that fit your PC",
+      "description": "Size the shortlist first. Then confirm a specific build, backend, model, quantization and context through measured results. Estimates and hardware compatibility are separate.",
+      "picks": [
+        {
+          "app_id": "llmfit",
+          "label": "Estimate fit without installing a model",
+          "reason": "Inspect the detected hardware and use the JSON recommendation output to compare model and quantization candidates. The upstream CLI documents explicit memory overrides if detection is incomplete.",
+          "tradeoff": "Predicted fit and speed do not prove runtime support, speed, quality or data portability."
+        },
+        {
+          "app_id": "llama-cpp",
+          "label": "Measure a compatible GGUF on your hardware",
+          "reason": "Use the same backend, context and quantization you plan to keep, then compare measured performance under those settings.",
+          "tradeoff": "A result for one device or configuration does not transfer to a different GPU, driver or workload."
+        },
+        {
+          "app_id": "ollama",
+          "label": "Try a managed local runtime",
+          "reason": "Use the actual local runtime for a short representative workload when model management is more useful than fine-grained configuration.",
+          "tradeoff": "Check model terms, cloud settings, memory, and supported acceleration separately."
+        }
+      ]
+    }
+  ]
+}
