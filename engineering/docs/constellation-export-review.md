@@ -79,3 +79,22 @@ This is not a transport, an account grant, or evidence that a live client
 honors the requested scope. Connection generation and authenticated store
 identity must come from a future trusted adapter. No app-server process,
 account, chat store, preview, file path, or message is exposed by the test.
+
+### Verify the child stdio path offline
+
+```text
+./atlas-lab verify-constellation-codex-stdio
+```
+
+This uses the packaged engine itself as a fixed synthetic child, not a
+user-selected binary or an attached Codex process. It exercises newline
+framing, initialization and notification handling, scoped pagination,
+reply correlation, a total deadline, and child exit/cleanup. It has no
+arguments, network access path, account, credential, or chat store.
+An account missing from the read response is not an empty chat history.
+
+A separate disposable-home, network-isolated check of Codex CLI
+0.172.0-alpha.2 confirmed the request shapes and the unauthenticated
+behavior: the account was absent even though the scoped list returned
+zero rows. That observation does not establish authentication, filter
+semantics with real rows, or a supported live account route.
