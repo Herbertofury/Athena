@@ -105,6 +105,14 @@ jobs:
         run: |
           node scripts/test_foundry_native_browser.mjs
           python -B candidate-extracted/launch.py --verify-only
+      - if: runner.os == 'Windows'
+        name: Actual Lab archive and Research workflows in the extracted Windows package
+        env:
+          ATHENA_TEST_PORTABLE_PACKAGE: ${{ github.workspace }}/candidate-extracted
+          ATHENA_LAB_BINARY: ${{ github.workspace }}/engineering/apps/atlas-lab/target/debug/atlas-lab.exe
+          ATHENA_LAB_TEST_OUTPUT: browser-results/atlas-windows-portable
+          ATHENA_LAB_HTTP_ONLY: '0'
+        run: node --test tests/lab_runtime_target.test.cjs && node scripts/test_lab_runtime.cjs
       - name: Bounded authoring and oversized recovery in Chromium
         run: |
           node scripts/test_foundry_capacity_browser.mjs
@@ -150,6 +158,7 @@ jobs:
             browser-results/foundry-native/
             browser-results/unified-native/
             browser-results/portable-artifact/
+            browser-results/atlas-windows-portable/
             browser-results/foundry-capacity/
             browser-results/foundry-local-image/
             browser-results/foundry-video-routing/
