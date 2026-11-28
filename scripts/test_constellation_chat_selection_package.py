@@ -47,6 +47,9 @@ def verify(package):
         "deadlines_and_frame_bounds": True,
         "notifications_distinguished_from_requests": True,
         "late_reply_refused": True,
+        "exact_selected_thread_read": True,
+        "turns_and_noncorrelated_read_refused": True,
+        "read_revalidates_snapshot_and_connection": True,
         "child_exit_and_cleanup_verified": True,
         "live_codex_account_or_device_tested": False,
     })

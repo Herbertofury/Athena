@@ -10,9 +10,9 @@ use std::{
 
 const MAX_PAGE: usize = 50;
 const MAX_PAGES: usize = 8;
-const MAX_FRAME: usize = 512 * 1024;
+pub(super) const MAX_FRAME: usize = 512 * 1024;
 const MAX_CURSOR: usize = 4096;
-const SOURCE_KINDS: [&str; 3] = ["cli", "vscode", "appServer"];
+pub(super) const SOURCE_KINDS: [&str; 3] = ["cli", "vscode", "appServer"];
 // This prefix is reserved for this projection on a future shared connection.
 // Allocate from one process-wide sequence, not the per-observation page count.
 const REQUEST_NAMESPACE: &str = "athena:constellation:thread-list:";
@@ -36,6 +36,16 @@ pub enum ProjectionError {
     Incomplete,
 }
 
+pub(super) fn next_request_id(namespace: &str) -> Result<String, ProjectionError> {
+    // Relaxed ordering is sufficient: uniqueness comes from the process counter.
+    let sequence = NEXT_REQUEST
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+            value.checked_add(1)
+        })
+        .map_err(|_| ProjectionError::RequestIdExhausted)?;
+    Ok(format!("{namespace}{sequence}"))
+}
+
 #[derive(Deserialize)]
 struct ListReply {
     id: String,
@@ -43,7 +53,7 @@ struct ListReply {
     #[serde(default, deserialize_with = "field_present")]
     error: bool,
 }
-fn field_present<'de, D: Deserializer<'de>>(decoder: D) -> Result<bool, D::Error> {
+pub(super) fn field_present<'de, D: Deserializer<'de>>(decoder: D) -> Result<bool, D::Error> {
     IgnoredAny::deserialize(decoder).map(|_| true)
 }
 #[derive(Deserialize)]
@@ -136,14 +146,7 @@ impl ProjectedList {
         if self.pending_request.is_some() {
             return Err(ProjectionError::RequestOutstanding);
         }
-        // Relaxed ordering is sufficient: uniqueness is determined solely by
-        // this atomic counter, not by synchronization with other state.
-        let sequence = NEXT_REQUEST
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
-                value.checked_add(1)
-            })
-            .map_err(|_| ProjectionError::RequestIdExhausted)?;
-        let id = format!("{REQUEST_NAMESPACE}{sequence}");
+        let id = next_request_id(REQUEST_NAMESPACE)?;
         let request = json!({
             "id": id,
             "method": "thread/list",

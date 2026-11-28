@@ -93,6 +93,18 @@ reply correlation, a total deadline, and child exit/cleanup. It has no
 arguments, network access path, account, credential, or chat store.
 An account missing from the read response is not an empty chat history.
 
+After the bounded listing, this same fixture issues one documented
+[`thread/read`](https://learn.chatgpt.com/docs/app-server#read-a-stored-thread-without-resuming)
+for the exact selected ID with `includeTurns: false`. A second chat with the
+same title is not a match. The read reply must correlate to its own request
+and arrive while the original source, connection generation and selection
+snapshot are still current. The guard rejects unexpected thread IDs, turns,
+ephemeral threads, provider errors, replaced observations and connection
+changes without falling back to another chat. Private-looking preview and
+path fixture fields are ignored; the receipt contains only outcome flags.
+This verifies a read-only revalidation boundary, not a real account, chat
+open, resume, rename, or access to conversation content.
+
 A separate disposable-home, network-isolated check of Codex CLI
 0.172.0-alpha.2 confirmed the request shapes and the unauthenticated
 behavior: the account was absent even though the scoped list returned

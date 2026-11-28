@@ -646,6 +646,7 @@ pub mod version_experiment_runner;
 
 pub mod build_identity;
 pub mod constellation_chat_selection;
+mod constellation_codex_exact_read;
 pub mod constellation_codex_projection;
 pub mod constellation_codex_stdio;
 pub mod constellation_project_stage;
