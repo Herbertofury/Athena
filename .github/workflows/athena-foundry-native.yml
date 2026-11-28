@@ -42,12 +42,16 @@ jobs:
         run: cargo clippy --locked --manifest-path crates/athena-foundry-store/Cargo.toml --all-targets -- -D warnings
       - name: Build local bridge executable
         run: cargo build --locked --manifest-path crates/athena-foundry-store/Cargo.toml
+      - name: Qualify scoped Codex metadata projection on synthetic frames
+        run: cargo test --locked --manifest-path engineering/apps/atlas-lab/Cargo.toml --test constellation_codex_projection
       - name: Build unified evidence and authoring engine
         run: cargo build --locked --manifest-path engineering/apps/atlas-lab/Cargo.toml
       - name: Build and extract unsigned candidate from exact current binaries
         run: python scripts/package_candidate.py --binary crates/athena-foundry-store/target/debug/athena-foundry-store${{ runner.os == 'Windows' && '.exe' || '' }} --engine engineering/apps/atlas-lab/target/debug/atlas-lab${{ runner.os == 'Windows' && '.exe' || '' }} --platform ${{ runner.os == 'Windows' && 'windows' || 'linux' }} --output candidate-artifact --extract-to candidate-extracted
       - name: Review a synthetic Constellation export in the exact extracted native package
         run: python -B scripts/test_constellation_review.py candidate-extracted
+      - name: Verify exact Constellation chat selection in the extracted native engine
+        run: python -B scripts/test_constellation_chat_selection_package.py candidate-extracted
       - name: Verify native project staging against the real packaged Projects importer
         run: node scripts/test_constellation_project_stage.mjs candidate-extracted
       - name: Verify browser-created artifact backups in the exact extracted native package
