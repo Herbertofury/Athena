@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -13,6 +14,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      # Re-runs retain earlier artifacts under the same run ID.
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -24,6 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - run: python3 tests/pages_artifact_test.py
       - run: npm ci --ignore-scripts
       - run: npm test
       - name: Verify runtime in actual Chromium
@@ -36,11 +41,21 @@ jobs:
         with:
           enablement: false
       - uses: actions/upload-pages-artifact@v3
+        id: pages_artifact
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: public
+      - name: Wait for the uploaded Pages artifact to be visible
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages_artifact.outputs.artifact_id }}
+        run: python3 scripts/wait_pages_artifact.py
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
       - name: Verify the published software workspace
         env:
           ATHENA_SOFTWARE_BASE_URL: ${{ steps.deployment.outputs.page_url }}

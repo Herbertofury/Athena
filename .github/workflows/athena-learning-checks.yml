@@ -21,6 +21,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm test
+      - name: Test exact Pages artifact readiness
+        run: python3 tests/pages_artifact_test.py
       - name: Test isolated read-only storage experiment
         run: node --test experiments/storage-observatory/*.test.mjs
       - name: Generated curriculum is current
