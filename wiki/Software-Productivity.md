@@ -725,14 +725,14 @@ Parts inventory with stock locations, suppliers, bills of materials and build wo
 
 - **Platforms:** Web. **License:** MIT. **Pricing model:** free.
 - **Compatibility details:** Browser application with Python/Django backend; official Docker and server installation routes are available.
-- **Pricing details:** The official education page states the MIT software is free; hosting and implementation remain separate.
+- **Pricing details:** The MIT-licensed software is available without a license fee for self-hosting; hosting and implementation costs are separate.
 - **Pick for:** A workshop or technical team tracks components, assemblies and build stock.
 - **Compare when:** Compare Part-DB for electronics-centered cataloging or an ERP for financial integration.
 - **Strengths:** Connects individual components to assembly requirements; Extensible API supports workshop and manufacturing integrations
 - **Limitations:** Needs server and database administration; Accounting and retail checkout may require separate systems
 - **Maintenance:** active — Official release 1.7.2 is dated 2026-11-12; installation and performance were not independently tested. ([evidence](https://github.com/inventree/InvenTree/releases/tag/1.7.2))
 - [Official project](https://inventree.org/) · [Official installation / downloads](https://docs.inventree.org/en/latest/start/install/) · [Repository](https://github.com/inventree/InvenTree)
-- **Sources:** [Official product overview](https://inventree.org/) (2026-11-15; identity, features); [Official project documentation](https://raw.githubusercontent.com/inventree/InvenTree/master/README.md) (2026-11-15; identity, features, downloads, platforms); [Official licensing terms](https://raw.githubusercontent.com/inventree/InvenTree/master/LICENSE) (2026-11-15; license); [Distribution and pricing qualification](https://inventree.org/use/education.html) (2026-11-15; pricing); [Official download or installation entry point](https://docs.inventree.org/en/latest/start/install/) (2026-11-15; downloads); [Official dated release](https://github.com/inventree/InvenTree/releases/tag/1.7.2) (2026-11-15; maintenance, downloads)
+- **Sources:** [Official product overview](https://inventree.org/) (2026-11-15; identity, features); [Official project documentation](https://raw.githubusercontent.com/inventree/InvenTree/master/README.md) (2026-11-15; identity, features, downloads, platforms); [Official licensing terms](https://raw.githubusercontent.com/inventree/InvenTree/master/LICENSE) (2026-11-15; license); [Official open-source licensing overview](https://inventree.org/about/) (2026-11-28; pricing); [Official download or installation entry point](https://docs.inventree.org/en/latest/start/install/) (2026-11-15; downloads); [Official dated release](https://github.com/inventree/InvenTree/releases/tag/1.7.2) (2026-11-15; maintenance, downloads)
 ### OpenBoxes
 
 Inventory and warehouse management with multi-facility stock, lots, expiry dates and shipments.
