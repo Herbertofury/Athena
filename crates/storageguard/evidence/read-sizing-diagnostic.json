@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "production_source_commit": "453ab750f5e8aacb7bd276e39251bec423eaeb9f",
+  "source_manifest_sha256": "0781f9b024fc7c359c11a1a1ee075f8d4c8124990322586713d7aa36f619628a",
+  "changed_source_paths": [
+    "src/fsutil.rs"
+  ],
+  "diagnostic_patch_sha256": "b78a10a0a178eeb1a99d83e891057de1e971c8ccffe47b446ed0f4789030103d",
+  "production_and_diagnostic_binary_identity": {
+    "production": {
+      "sha256": "80f2b1356bbfbe2b03752e05f9f0763691220c8569bf685c22e1623f5a68b374",
+      "bytes": 2228392
+    },
+    "fixed_request_diagnostic": {
+      "sha256": "41dc278e42e4d9380a747cedcbc77fc0ca8189d511fecac5ab025d6654ebb45b",
+      "bytes": 2228424
+    }
+  },
+  "unmodified_worktree_control_byte_identical_to_production": true,
+  "production_files_and_tests_unchanged": true,
+  "diagnostic_only": true,
+  "diagnostic_eligible_for_shipping": false,
+  "strict_production_bound_test_unchanged_and_correctly_rejected_diagnostic": true,
+  "bound_difference": "Diagnostic-only requests may consume up to one 64KiB buffer beyond the observed length before rejecting growth. Production keeps the strict one-extra-byte limit. No production test was weakened.",
+  "fixture": {
+    "files": 8200,
+    "bytes": 101761082,
+    "manifest_sha256": "b8976dd5ceed2e17fe09355627b91c0c97dbc2d0d232078ce48f49dc2c521550"
+  },
+  "measurement_helper_sha256": "f1a0b33aed9bea9fd3f5ebaabaa03cc19a5802fa0f0a494e1469b502fddf1085",
+  "rounds_per_workload": 6,
+  "completed_process_samples": 36,
+  "balanced_order": true,
+  "method": "Six cold rounds for each complete selected workload, alternating two-build order so each build runs first three times. Before every process, reuse fsync plus POSIX_FADV_DONTNEED for all fixture file contents. Use the unchanged preserved native wait4 helper. All complete parsed JSON and stdout-byte hashes must match within each workload. No discarded samples or adaptive stopping.",
+  "workloads": {
+    "complete-tiny-file-audit": {
+      "summary": {
+        "production": {
+          "p50_seconds": 0.4006231215,
+          "p95_seconds": 0.47584296600000003,
+          "p99_seconds": 0.49274049960000005,
+          "median_peak_rss_bytes": 5371904.0,
+          "median_cpu_seconds": 0.10892399999999999,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.023136,
+              "median": 0.0263205,
+              "max": 0.071517
+            },
+            "system_cpu_seconds": {
+              "min": 0.071168,
+              "median": 0.0819775,
+              "max": 0.087792
+            },
+            "input_blocks": {
+              "min": 32768,
+              "median": 32768.0,
+              "max": 32824
+            },
+            "output_blocks": {
+              "min": 4000,
+              "median": 4000.0,
+              "max": 4000
+            },
+            "minor_page_faults": {
+              "min": 967,
+              "median": 968.0,
+              "max": 970
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 4093,
+              "median": 4096.5,
+              "max": 4100
+            },
+            "involuntary_context_switches": {
+              "min": 0,
+              "median": 0.0,
+              "max": 35
+            }
+          }
+        },
+        "fixed_request_diagnostic": {
+          "p50_seconds": 0.42682039549999995,
+          "p95_seconds": 0.43964405875,
+          "p99_seconds": 0.44002473815,
+          "median_peak_rss_bytes": 5445632.0,
+          "median_cpu_seconds": 0.107864,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.01204,
+              "median": 0.026807499999999998,
+              "max": 0.031721
+            },
+            "system_cpu_seconds": {
+              "min": 0.071221,
+              "median": 0.079647,
+              "max": 0.103103
+            },
+            "input_blocks": {
+              "min": 32768,
+              "median": 32768.0,
+              "max": 32768
+            },
+            "output_blocks": {
+              "min": 4000,
+              "median": 4000.0,
+              "max": 4000
+            },
+            "minor_page_faults": {
+              "min": 964,
+              "median": 967.0,
+              "max": 971
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 4091,
+              "median": 4094.5,
+              "max": 4097
+            },
+            "involuntary_context_switches": {
+              "min": 0,
+              "median": 0.0,
+              "max": 5
+            }
+          }
+        }
+      },
+      "comparison": {
+        "paired_median_diagnostic_speedup": 0.9325053732832911,
+        "paired_speedup_bootstrap_95_percent": [
+          0.8871840808009366,
+          1.0979921206985546
+        ]
+      },
+      "complete_output_sha256": "0958bf386c6faad49c913565f7b6fad9c861108a906eef24b945ed25e9a3473d",
+      "full_json_and_output_bytes_equal": true
+    },
+    "complete-large-file-audit": {
+      "summary": {
+        "production": {
+          "p50_seconds": 0.0481350755,
+          "p95_seconds": 0.128662634,
+          "p99_seconds": 0.13094049160000001,
+          "median_peak_rss_bytes": 2695168.0,
+          "median_cpu_seconds": 0.046542,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.012317,
+              "median": 0.0292365,
+              "max": 0.04011
+            },
+            "system_cpu_seconds": {
+              "min": 0.0,
+              "median": 0.017354500000000002,
+              "max": 0.117334
+            },
+            "input_blocks": {
+              "min": 98304,
+              "median": 98304.0,
+              "max": 98304
+            },
+            "output_blocks": {
+              "min": 8,
+              "median": 8.0,
+              "max": 8
+            },
+            "minor_page_faults": {
+              "min": 314,
+              "median": 317.5,
+              "max": 322
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 7,
+              "median": 8.5,
+              "max": 9
+            },
+            "involuntary_context_switches": {
+              "min": 0,
+              "median": 0.5,
+              "max": 1
+            }
+          }
+        },
+        "fixed_request_diagnostic": {
+          "p50_seconds": 0.042236843499999996,
+          "p95_seconds": 0.058478127500000004,
+          "p99_seconds": 0.061312895900000004,
+          "median_peak_rss_bytes": 2631680.0,
+          "median_cpu_seconds": 0.040672,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.012229,
+              "median": 0.029963,
+              "max": 0.034448
+            },
+            "system_cpu_seconds": {
+              "min": 0.004225,
+              "median": 0.009366,
+              "max": 0.045284
+            },
+            "input_blocks": {
+              "min": 98304,
+              "median": 98304.0,
+              "max": 98304
+            },
+            "output_blocks": {
+              "min": 8,
+              "median": 8.0,
+              "max": 8
+            },
+            "minor_page_faults": {
+              "min": 312,
+              "median": 315.5,
+              "max": 322
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 8,
+              "median": 9.0,
+              "max": 10
+            },
+            "involuntary_context_switches": {
+              "min": 0,
+              "median": 1.0,
+              "max": 4
+            }
+          }
+        }
+      },
+      "comparison": {
+        "paired_median_diagnostic_speedup": 1.0740131757174323,
+        "paired_speedup_bootstrap_95_percent": [
+          1.014934195668776,
+          2.537206773985827
+        ]
+      },
+      "complete_output_sha256": "9bff694d688dbf699ba0c7cb121c228b9d32a16d3f4dbe653c611dc75b30e81c",
+      "full_json_and_output_bytes_equal": true
+    },
+    "complete-restore-comparison": {
+      "summary": {
+        "production": {
+          "p50_seconds": 0.9019584945,
+          "p95_seconds": 1.002544759,
+          "p99_seconds": 1.0051807134000001,
+          "median_peak_rss_bytes": 7577600.0,
+          "median_cpu_seconds": 0.2805955,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.088619,
+              "median": 0.11325650000000001,
+              "max": 0.152819
+            },
+            "system_cpu_seconds": {
+              "min": 0.134916,
+              "median": 0.179982,
+              "max": 0.233612
+            },
+            "input_blocks": {
+              "min": 262160,
+              "median": 262160.0,
+              "max": 262184
+            },
+            "output_blocks": {
+              "min": 8,
+              "median": 8.0,
+              "max": 8
+            },
+            "minor_page_faults": {
+              "min": 1511,
+              "median": 1512.0,
+              "max": 1514
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 8202,
+              "median": 8204.0,
+              "max": 8206
+            },
+            "involuntary_context_switches": {
+              "min": 0,
+              "median": 1.0,
+              "max": 8
+            }
+          }
+        },
+        "fixed_request_diagnostic": {
+          "p50_seconds": 1.042944355,
+          "p95_seconds": 1.121084308,
+          "p99_seconds": 1.1260680368,
+          "median_peak_rss_bytes": 7540736.0,
+          "median_cpu_seconds": 0.3983105,
+          "resources": {
+            "user_cpu_seconds": {
+              "min": 0.079063,
+              "median": 0.101111,
+              "max": 0.124979
+            },
+            "system_cpu_seconds": {
+              "min": 0.181311,
+              "median": 0.306713,
+              "max": 0.35267
+            },
+            "input_blocks": {
+              "min": 262160,
+              "median": 262160.0,
+              "max": 262160
+            },
+            "output_blocks": {
+              "min": 8,
+              "median": 8.0,
+              "max": 8
+            },
+            "minor_page_faults": {
+              "min": 1509,
+              "median": 1512.5,
+              "max": 1517
+            },
+            "major_page_faults": {
+              "min": 0,
+              "median": 0.0,
+              "max": 0
+            },
+            "voluntary_context_switches": {
+              "min": 8199,
+              "median": 8205.0,
+              "max": 8209
+            },
+            "involuntary_context_switches": {
+              "min": 1,
+              "median": 2.5,
+              "max": 12
+            }
+          }
+        }
+      },
+      "comparison": {
+        "paired_median_diagnostic_speedup": 0.8732501102982071,
+        "paired_speedup_bootstrap_95_percent": [
+          0.7917037215831382,
+          1.1038294208845252
+        ]
+      },
+      "complete_output_sha256": "d1df4eb3cc74fce196dfd5996336d795daae935b77f20b812871cac399ab7bd9",
+      "full_json_and_output_bytes_equal": true
+    }
+  },
+  "fixture_policy_binaries_helper_inputs_and_original_receipt_unchanged": true,
+  "decision": "Reject the relaxed-bound diagnostic for production. It neither satisfies the untouched production consumption-bound test nor improves complete cold restore comparison or tiny-file audit in this experiment. No production change follows from this diagnostic.",
+  "causal_interpretation": "The experiment does not support fixed-size requests as the explanation for the adverse cold comparison signal. The same production binary had a materially lower cold system-CPU median in this later window, but this alone does not establish host or cache noise. Large-file body requests are 64KiB in both variants because each file is exactly 16MiB; their observed timing dispersion does not establish a request-sizing benefit. The original cross-version cold performance scope remains unresolved, and no universal speedup or cold nonregression is claimed.",
+  "limits": "The variant deliberately does not satisfy the production one-extra-byte consumption bound and cannot ship. All growth still fails and total consumption stays finite, within observed length plus at most one 64KiB buffer. This is a request-sizing diagnosis on immutable synthetic content, not a production safety-equivalence claim. Only file contents are cold; metadata, executable, libraries and whole host are not. Six rounds give limited precision.",
+  "raw_measurement_receipt_sha256": "d0ee71f4885106a8d3f4b4365d2497304d6d9e637eea0ce0b735344974c89026",
+  "raw_build_receipt_sha256": "6d7499730f306b35b081f216b204ef34afc911044123da430fb083fdab751b23",
+  "original_public_summary_sha256": "26f7df0b452703f2d2feb5fcdd7e205622eb84a208ddcbd4c79ff8689308d1df",
+  "cold_followup_public_summary_sha256": "a976d4027f413faa166d245356fbf15a443abd49111699940ecb17273cb3633e",
+  "publication_scope": "Aggregate source/artifact identities, complete-output checks and workload/resource distributions only. Raw command logs, local environment paths and individual samples remain private."
+}

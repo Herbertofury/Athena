@@ -11,6 +11,20 @@ adversarial review. See [performance evidence](https://github.com/Herbertofury/A
 
 ## Changes from 0.1.0
 
+- A second review bounds native file verification against continuously growing
+  inputs and checks cancellation during directory enumeration. Receipt accounting
+  rejects inconsistent removed-allocation totals while accepting authentic 0.1
+  source-allocation accounting.
+- Interrupted deletion can recover remaining verified entries when one unlink
+  was not yet recorded. Its `unavailable` state means unknown whereabouts, adds
+  no inferred removed bytes, and preserves partial-recovery exit 5 and conflicts.
+- Backups exclude custom-named selected policies and their own live raw-output
+  files. Restore/output collisions fail before file creation. Real native backend
+  tests and the release verifier require these exact regression proofs.
+- Command discovery lists valid backup actions; first-use policy errors provide
+  a concrete initialization path; read-only `audit --path .` works without
+  expanding the cleanup selector contract. Restore comparison avoids two
+  redundant path-index allocations while preserving complete result ordering.
 - Reuse verified directory handles, check directory stability and buffer complete
   JSON output. Explicit scan bounds count failed/protected paths as visited work.
 - Reject stale policy edits, linked/special state files, malformed leases and

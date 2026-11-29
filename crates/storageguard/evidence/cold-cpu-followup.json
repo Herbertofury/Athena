@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "method": "Paired ratio of left/right resource cost. For each metric, 10,000 bootstrap resamples of complete pair ratios with seed 20261129; median statistic and interpolated 2.5/97.5 percentiles, matching the wall-time method. No new runs, dropped samples, source changes or pooling. Ratios below one mean the right build costs more.",
+  "limits": "Exploratory secondary-resource analysis after wall measurements. Intervals describe the observed measurement window; the observed early/late pattern means stationarity/independence cannot be assumed. These intervals do not identify a source-code cause or establish host/cache noise.",
+  "supplemental_15_pairs_pass1_over_production": {
+    "wall_seconds": {
+      "pairs": 15,
+      "left_median": 0.931321039,
+      "right_median": 1.007033265,
+      "paired_median_left_over_right": 0.912265478711836,
+      "paired_ratio_bootstrap_95_percent": [
+        0.8208634979385251,
+        1.0781462715633332
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "total_cpu_seconds": {
+      "pairs": 15,
+      "left_median": 0.293105,
+      "right_median": 0.39224000000000003,
+      "paired_median_left_over_right": 0.7792312269952172,
+      "paired_ratio_bootstrap_95_percent": [
+        0.6614439587569308,
+        1.1123205851784608
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "user_cpu_seconds": {
+      "pairs": 15,
+      "left_median": 0.10896,
+      "right_median": 0.107806,
+      "paired_median_left_over_right": 0.992857454323464,
+      "paired_ratio_bootstrap_95_percent": [
+        0.8153797137441997,
+        1.3012520941715897
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "system_cpu_seconds": {
+      "pairs": 15,
+      "left_median": 0.179259,
+      "right_median": 0.299063,
+      "paired_median_left_over_right": 0.6901718517114072,
+      "paired_ratio_bootstrap_95_percent": [
+        0.5457493058600029,
+        0.9787203401058798
+      ],
+      "interval_excludes_equal_performance": true,
+      "observed_direction": "right_cost_higher"
+    }
+  },
+  "original_restore_compare_pass1_over_production": {
+    "warm": {
+      "wall_seconds": {
+        "pairs": 15,
+        "left_median": 0.143804246,
+        "right_median": 0.134564516,
+        "paired_median_left_over_right": 1.0756004277950968,
+        "paired_ratio_bootstrap_95_percent": [
+          1.0184525317209183,
+          1.1326517389597583
+        ],
+        "interval_excludes_equal_performance": true,
+        "observed_direction": "right_cost_lower"
+      },
+      "total_cpu_seconds": {
+        "pairs": 15,
+        "left_median": 0.143669,
+        "right_median": 0.133188,
+        "paired_median_left_over_right": 1.0786932756704808,
+        "paired_ratio_bootstrap_95_percent": [
+          1.0164150535872554,
+          1.1317522858517803
+        ],
+        "interval_excludes_equal_performance": true,
+        "observed_direction": "right_cost_lower"
+      },
+      "user_cpu_seconds": {
+        "pairs": 15,
+        "left_median": 0.103583,
+        "right_median": 0.095323,
+        "paired_median_left_over_right": 1.0503523901243215,
+        "paired_ratio_bootstrap_95_percent": [
+          0.8902939804013066,
+          1.1812361428927118
+        ],
+        "interval_excludes_equal_performance": false,
+        "observed_direction": "interval_spans_equality"
+      },
+      "system_cpu_seconds": {
+        "pairs": 15,
+        "left_median": 0.040086,
+        "right_median": 0.039594,
+        "paired_median_left_over_right": 1.0415719553467697,
+        "paired_ratio_bootstrap_95_percent": [
+          0.8379018735875191,
+          1.4157856886012226
+        ],
+        "interval_excludes_equal_performance": false,
+        "observed_direction": "interval_spans_equality"
+      }
+    },
+    "file_content_cold": {
+      "wall_seconds": {
+        "pairs": 3,
+        "left_median": 0.909030793,
+        "right_median": 1.036394612,
+        "paired_median_left_over_right": 0.9347680389137337,
+        "paired_ratio_bootstrap_95_percent": [
+          0.8028362087645894,
+          1.0173674931590257
+        ],
+        "interval_excludes_equal_performance": false,
+        "observed_direction": "interval_spans_equality"
+      },
+      "total_cpu_seconds": {
+        "pairs": 3,
+        "left_median": 0.275027,
+        "right_median": 0.403416,
+        "paired_median_left_over_right": 0.9216020187597913,
+        "paired_ratio_bootstrap_95_percent": [
+          0.5661770082714731,
+          1.0357701042070735
+        ],
+        "interval_excludes_equal_performance": false,
+        "observed_direction": "interval_spans_equality"
+      },
+      "user_cpu_seconds": {
+        "pairs": 3,
+        "left_median": 0.093877,
+        "right_median": 0.103427,
+        "paired_median_left_over_right": 0.9371537412861245,
+        "paired_ratio_bootstrap_95_percent": [
+          0.8942795903786617,
+          0.9834673913043479
+        ],
+        "interval_excludes_equal_performance": true,
+        "observed_direction": "right_cost_higher"
+      },
+      "system_cpu_seconds": {
+        "pairs": 3,
+        "left_median": 0.184548,
+        "right_median": 0.298441,
+        "paired_median_left_over_right": 0.9312125344707999,
+        "paired_ratio_bootstrap_95_percent": [
+          0.4639158222416486,
+          1.0634994727106133
+        ],
+        "interval_excludes_equal_performance": false,
+        "observed_direction": "interval_spans_equality"
+      }
+    }
+  },
+  "diagnostic_full_compare_production_over_fixed_request": {
+    "wall_seconds": {
+      "pairs": 6,
+      "left_median": 0.9019584945,
+      "right_median": 1.042944355,
+      "paired_median_left_over_right": 0.8732501102982071,
+      "paired_ratio_bootstrap_95_percent": [
+        0.7917037215831382,
+        1.1038294208845252
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "total_cpu_seconds": {
+      "pairs": 6,
+      "left_median": 0.2805955,
+      "right_median": 0.3983105,
+      "paired_median_left_over_right": 0.713877755978901,
+      "paired_ratio_bootstrap_95_percent": [
+        0.6004547634422662,
+        1.1297269250638857
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "user_cpu_seconds": {
+      "pairs": 6,
+      "left_median": 0.11325650000000001,
+      "right_median": 0.101111,
+      "paired_median_left_over_right": 1.1736196247917907,
+      "paired_ratio_bootstrap_95_percent": [
+        0.8089109151191718,
+        1.5894747975504884
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    },
+    "system_cpu_seconds": {
+      "pairs": 6,
+      "left_median": 0.179982,
+      "right_median": 0.306713,
+      "paired_median_left_over_right": 0.6330034092210355,
+      "paired_ratio_bootstrap_95_percent": [
+        0.45028402100121256,
+        1.0018226172843838
+      ],
+      "interval_excludes_equal_performance": false,
+      "observed_direction": "interval_spans_equality"
+    }
+  },
+  "input_receipts_sha256": {
+    "final-cohort.json": "33a303de74b86a68427b0191e43a9b044e5007e348d32e6d7b5f2344feb8914f",
+    "cold-comparison-followup.json": "9bf96662cdf06feea400f07445542906a24e705553dbf3a30184811fc4503380",
+    "read-sizing-measurements.json": "d0ee71f4885106a8d3f4b4365d2497304d6d9e637eea0ce0b735344974c89026"
+  }
+}

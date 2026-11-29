@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "tested_runtime_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+  "final_binary_sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+  "original_public_summary_sha256": "58c4d1f0c573f62ce0bb325df016d4f1ec1879951dcc426addf0060e82afe862",
+  "raw_final_measurement_receipt_sha256": "0609d19e587c6c9907bb21642715a9126ff62d39de8d891a51907a1de1a6b9e1",
+  "purpose": "Clarify the population-tail limits of the preserved empirical cold p99 observation without changing any sample, threshold, interval or adverse flag.",
+  "preserved_empirical_p99": {
+    "per_build": {
+      "pass1": {
+        "observations": 40,
+        "second_largest_seconds": 1.126354691,
+        "largest_seconds": 1.1290020570000001,
+        "empirical_p99_seconds": 1.1279695842600002
+      },
+      "final": {
+        "observations": 40,
+        "second_largest_seconds": 1.182582328,
+        "largest_seconds": 1.184676733,
+        "empirical_p99_seconds": 1.18385991505
+      }
+    },
+    "ratio_and_conditional_bootstrap": {
+      "right_over_left_cost_ratio": 1.0495495016620209,
+      "paired_or_round_bootstrap_95_percent": [
+        1.0027476934247594,
+        1.0778950651704113
+      ],
+      "adverse_interval_excludes_equality": true,
+      "interval_entirely_above_5_percent_cost_increase": false
+    }
+  },
+  "quantile_interpolation": {
+    "formula": "position = (n - 1) * 0.99 using zero-based ordered observations",
+    "position": 38.61,
+    "maximum_weight": 0.6099999999999994,
+    "second_largest_weight": 0.39000000000000057,
+    "meaning": "With forty observations, the empirical p99 interpolates the largest two observations."
+  },
+  "distribution_free_upper_tail_limit": {
+    "assumption_for_probability_calculation": "Independent observations from one fixed continuous latency distribution; independence/stationarity is not established for this benchmark.",
+    "formula": "P(sample maximum >= population q99) = 1 - 0.99^n",
+    "n": 40,
+    "probability": 0.3310282414303197,
+    "independent_observations_needed_for_at_least_95_percent_maximum_coverage": 299,
+    "finite_95_percent_population_upper_bound_established_from_these_observations_alone": false,
+    "reason": "The sample maximum is only about a 33.1% upper confidence bound for the population 99th percentile under the independence assumption. Without an additional distributional or known-upper-bound assumption, these observations alone do not establish a finite distribution-free 95% upper confidence bound on that population percentile."
+  },
+  "bootstrap_interpretation": "Resampling the observed cohort cannot generate an unobserved upper tail. The retained bootstrap interval is conditional finite-cohort evidence; its exclusion of equal empirical tail cost must not be presented as proof of a population-p99 regression. Whole-round resampling preserves the within-round grouping but does not establish independent or stationary rounds.",
+  "aa_interpretation": "Both identical-program A/A p99 intervals include the observed cross-version empirical ratio. That contextualizes repeatability at this small sample size without proving host noise, canceling the adverse observation or establishing a population-tail nonregression guarantee.",
+  "retained_status": "Preserve and disclose the observed 4.95495% empirical p99 increase and its original conditional interval. Population-tail regression and nonregression are not resolved by this finite cohort. No more sampling, threshold changes or statistical pooling follows from this clarification.",
+  "all_samples_and_original_flags_preserved": true,
+  "new_executions": 0,
+  "independent_review_caveat": "Each A/A p99 contrast has 20 observations per label, whereas the cross-build statistic pools 40 per build. These intervals are not a calibrated same-resolution equivalence margin; overlap cannot cancel the original adverse flag or identify a host cause.",
+  "independent_review": {
+    "status": "completed",
+    "scope": "Independent inspection of the quantile and whole-round resampling implementation, plus exact probability calculations; no new workload executions or runtime source edits.",
+    "original_samples_method_intervals_and_adverse_flag_preserved": true,
+    "cross_build_observations_per_build": 40,
+    "aa_observations_per_label": 20,
+    "aa_intervals_are_a_calibrated_equivalence_margin": false,
+    "population_tail_regression_established": false,
+    "population_tail_nonregression_established": false,
+    "host_cause_established": false,
+    "conclusion": "Retain the empirical adverse flag. The finite-cohort bootstrap does not establish a population-p99 regression or nonregression; different-resolution A/A intervals provide context, not a formal cancellation or acceptance margin.",
+    "decision_scope": "Retain verified safety/usability changes and the measured warm improvement, with the cold-tail finding disclosed as an unresolved measurement limit. No accepted regression budget or universal cold-tail equivalence is inferred.",
+    "statistical_reference": "https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/tolelimi.htm"
+  }
+}

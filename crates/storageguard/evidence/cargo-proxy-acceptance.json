@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "test": "real_rustup_cargo_proxy",
+  "platform": "linux",
+  "storageguard_binary_sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+  "canonical_executable_name": "rustup",
+  "invoked_as_name": "cargo",
+  "probe_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "probe_exit_code": 0,
+  "offline_locked_metadata_audit_succeeded": true,
+  "metadata_package_name": "storageguard-proxy-fixture",
+  "test_root_removed_by_fixture": true,
+  "validation_manifest": ".storageguard-dev/optimization/pass2/validation-help-final/local-validation.json",
+  "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454",
+  "raw_receipt_sha256": "7e059a9c83c58c712bbd84071557a4e8adb747d00e79ce8a61b4ecbf1c72cace",
+  "raw_command_logs_public": false,
+  "equivalent_public_runtime_checkpoint": "78f56866af686df70d141912186f2cfe5ee9fda3"
+}

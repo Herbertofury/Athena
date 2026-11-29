@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "tested_runtime_commit": "453ab750f5e8aacb7bd276e39251bec423eaeb9f",
+  "source_manifest_sha256": "0781f9b024fc7c359c11a1a1ee075f8d4c8124990322586713d7aa36f619628a",
+  "source_input_count": 25,
+  "binaries": {
+    "pass1": {
+      "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
+      "bytes": 2248544
+    },
+    "candidate": {
+      "sha256": "80f2b1356bbfbe2b03752e05f9f0763691220c8569bf685c22e1623f5a68b374",
+      "bytes": 2228392
+    }
+  },
+  "original_public_summary_sha256": "26f7df0b452703f2d2feb5fcdd7e205622eb84a208ddcbd4c79ff8689308d1df",
+  "fixture": {
+    "files": 8200,
+    "bytes": 101761082,
+    "manifest_sha256": "b8976dd5ceed2e17fe09355627b91c0c97dbc2d0d232078ce48f49dc2c521550"
+  },
+  "purpose": "Resolve the concrete adverse cold restore-comparison signal seen in the original three-pair subset. The original 252-process cohort remains unchanged and separate.",
+  "planned_pairs": 15,
+  "completed_pairs": 15,
+  "completed_process_samples": 30,
+  "method": "Exactly fifteen complete file-content-cold comparisons per build. Alternate pass1/final and final/pass1 orders; the odd number of pairs gives eight versus seven first positions. Use the unchanged native wait4 helper and fsync plus POSIX_FADV_DONTNEED protocol for every fixture file before each process. Retain every sample; no truncation, reduced work, discarded rounds or early statistical stopping.",
+  "full_json_and_output_bytes_equal": true,
+  "complete_output_sha256": "d1df4eb3cc74fce196dfd5996336d795daae935b77f20b812871cac399ab7bd9",
+  "source_fixture_policy_helper_binaries_and_original_receipt_unchanged": true,
+  "summary": {
+    "pass1": {
+      "p50_seconds": 0.931321039,
+      "p95_seconds": 1.0890984828,
+      "p99_seconds": 1.0953878853599999,
+      "median_peak_rss_bytes": 7618560,
+      "median_cpu_seconds": 0.293105
+    },
+    "candidate": {
+      "p50_seconds": 1.007033265,
+      "p95_seconds": 1.2099974043,
+      "p99_seconds": 1.22654755526,
+      "median_peak_rss_bytes": 7610368,
+      "median_cpu_seconds": 0.39224000000000003
+    }
+  },
+  "comparison": {
+    "paired_median_speedup": 0.912265478711836,
+    "paired_speedup_bootstrap_95_percent": [
+      0.8208634979385251,
+      1.0781462715633332
+    ]
+  },
+  "resource_distributions": {
+    "pass1": {
+      "input_blocks": {
+        "min": 262160,
+        "median": 262160,
+        "max": 262160
+      },
+      "output_blocks": {
+        "min": 8,
+        "median": 8,
+        "max": 8
+      },
+      "minor_page_faults": {
+        "min": 1522,
+        "median": 1523,
+        "max": 1526
+      },
+      "major_page_faults": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "voluntary_context_switches": {
+        "min": 8196,
+        "median": 8204,
+        "max": 8209
+      },
+      "involuntary_context_switches": {
+        "min": 0,
+        "median": 1,
+        "max": 23
+      },
+      "user_cpu_seconds": {
+        "min": 0.080757,
+        "median": 0.10896,
+        "max": 0.158338
+      },
+      "system_cpu_seconds": {
+        "min": 0.135101,
+        "median": 0.179259,
+        "max": 0.320212
+      }
+    },
+    "candidate": {
+      "input_blocks": {
+        "min": 262160,
+        "median": 262160,
+        "max": 262160
+      },
+      "output_blocks": {
+        "min": 8,
+        "median": 8,
+        "max": 8
+      },
+      "minor_page_faults": {
+        "min": 1522,
+        "median": 1523,
+        "max": 1525
+      },
+      "major_page_faults": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "voluntary_context_switches": {
+        "min": 8194,
+        "median": 8204,
+        "max": 8210
+      },
+      "involuntary_context_switches": {
+        "min": 0,
+        "median": 1,
+        "max": 48
+      },
+      "user_cpu_seconds": {
+        "min": 0.077415,
+        "median": 0.107806,
+        "max": 0.149275
+      },
+      "system_cpu_seconds": {
+        "min": 0.173593,
+        "median": 0.299063,
+        "max": 0.441683
+      }
+    }
+  },
+  "order_groups": {
+    "pass1_first": {
+      "pairs": 8,
+      "median_paired_speedup": 0.9254322549358658,
+      "pass1_median_system_cpu_seconds": 0.175163,
+      "candidate_median_system_cpu_seconds": 0.2306765
+    },
+    "candidate_first": {
+      "pairs": 7,
+      "median_paired_speedup": 0.8612465261780037,
+      "pass1_median_system_cpu_seconds": 0.264405,
+      "candidate_median_system_cpu_seconds": 0.30264
+    }
+  },
+  "exploratory_sequence_observation": {
+    "first_four_pairs_candidate_faster": true,
+    "remaining_eleven_pairs_candidate_slower": true,
+    "first_four_median_paired_speedup": 1.1427396765755942,
+    "remaining_eleven_median_paired_speedup": 0.847516998733913,
+    "scope": "Descriptive observation after reading all samples, not predeclared separate statistical cohorts. No sample was discarded or selectively pooled."
+  },
+  "causal_assessment": {
+    "status": "unresolved_protected_performance_scope",
+    "finding": "The final build again has a slower cold median. The paired bootstrap interval still spans equal performance, so these measurements neither establish a reliable cold speedup nor rule out a regression. Median user CPU is nearly equal, while median system CPU is higher in the final build.",
+    "counters": "Every supplemental process has identical input and output block counts. Both builds have zero major faults and equal median minor faults and context switches. These counters do not establish cache or host noise as the cause. Both order groups favor pass1 at the median, so first position alone does not explain the signal.",
+    "source_review": "The body hashing buffer remains 64 KiB. The final read loop limits consumption to the observed file length plus one EOF-probe byte; cancellation checks are added during enumeration. The redundant comparison indexes are removed after hashing both complete inventories. No isolated causal experiment attributes the kernel CPU difference to any of these changes.",
+    "decision": "Retain the functional correctness evidence and required growing-input safety bound. Preserve the adverse cold observations explicitly. Do not claim universal improvement, a cold speedup, cold nonregression or an established host-noise explanation."
+  },
+  "limits": "Fixture file contents are made cold; executable, libraries, filesystem metadata and whole host are not. This is a complete-build comparison in one measurement window, not an isolated causal measurement of the linear merge. The original 252-process cohort remains separately retained and is not overwritten or selectively pooled.",
+  "private_raw_receipt_sha256": "9bf96662cdf06feea400f07445542906a24e705553dbf3a30184811fc4503380",
+  "measurement_helper_sha256": "f1a0b33aed9bea9fd3f5ebaabaa03cc19a5802fa0f0a494e1469b502fddf1085",
+  "publication_scope": "Aggregate workload/resource distributions and artifact/source identities only. Raw samples, commands, environment paths and process identifiers remain private."
+}

@@ -55,7 +55,7 @@
       "version": "0.61.2"
     }
   ],
-  "resolution_note": "Actual cargo update --dry-run on 2026-11-29 reported 0 changes to the highest Rust 1.100-compatible registry resolutions. No production dependencies were added by this hardening/optimization pass. The lockfile pins transitive packages; final source hashes and native acceptance are separate evidence.",
+  "resolution_note": "Actual cargo update --dry-run on 2026-11-29 reported 0 changes to the highest Rust 1.100-compatible registry resolutions satisfying the existing Cargo.toml version constraints. This is compatible-resolution evidence, not an unconstrained all-major latest-version proof. No production dependencies were added by this hardening/optimization pass. The lockfile pins transitive packages; final source hashes and native acceptance are separate evidence.",
   "github_actions": [
     {
       "repository": "actions/checkout",
@@ -88,6 +88,21 @@
     "version": "1.29.3",
     "source": "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
     "observed_local_version": "rustup 1.29.3 (edbc831ce 2026-11-02)"
+  },
+  "bounded_reuse_and_drift_review": {
+    "capability": "storage.development-governance",
+    "registry": "guidance/registry/shared-capabilities.json",
+    "coordination_standard": "docs/REUSABLE-PACKAGE-COORDINATION.md",
+    "owning_repository": "https://github.com/Herbertofury/Athena",
+    "owning_source": "https://github.com/Herbertofury/Athena/tree/78f56866af686df70d141912186f2cfe5ee9fda3/crates/storageguard",
+    "runtime_commit": "78f56866af686df70d141912186f2cfe5ee9fda3",
+    "consumer_candidate": "https://github.com/Herbertofury/Project-Constellation",
+    "integration_contract": "Constellation should invoke the versioned JSON CLI; the shared Rust engine remains maintained in Athena rather than copied into a competing implementation.",
+    "evidence_level": "native_fixture_verified",
+    "canonical_shared_promotion": "pending two real consumer-host acceptances",
+    "drift_boundary": "This release improves the existing owning engine and its tests in place, adds no production dependencies, and records exact source and binary hashes. Native CLI fixtures do not establish installed Constellation integration, a real host deployment, or fleet hook installation.",
+    "local_tested_runtime_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+    "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454"
   },
   "backup_backends": [
     {

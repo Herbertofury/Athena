@@ -28,14 +28,25 @@ policy schema, default Rustic backend, and readable 0.1 recovery receipts.
   A complete initial receipt supports recovery between checkpoints; reversible
   moves checkpoint in groups of at most 16, with phase, error and final flushes.
   Irreversible deletion retains a checkpoint after every file.
-  A restore with unavailable deleted files reports them in JSON and exits with 5.
-- Rustic excludes only this project's actual state and literal disposable paths.
+  A restore with permanently deleted or unavailable files reports their individual
+  states in JSON and exits with 5.
+- Recovery also handles interruption immediately after an irreversible unlink:
+  an entry with unknown whereabouts is reported as `unavailable`, and the other
+  verified files can still be restored. Missing files never invent reclaimed bytes.
+- Rustic excludes this project's controller state, default and selected policy
+  files, literal disposable paths, and the current operation's live raw captures.
   Nested policy/state templates and names containing glob characters survive the
   independent backup/restore test.
 - Native executable provenance remains pinned through launch. Unix Cargo/Rustup
   aliases retain their invocation name, and configured tool failures give `doctor`
   a nonzero exit code. Argument errors are JSON and a closed output pipe does not
   cause a panic.
+- Read-only `audit --path .` selects the complete configured root. Backup help
+  lists supported actions, and incomplete restore arguments or invalid timeouts
+  fail before loading policy or launching a backend. Restore comparisons reuse
+  the already sorted inventories without allocating duplicate path indexes.
+  Command help explains each backup action, preview versus execution, destination
+  requirements, timeout consequences and budget behavior before activation.
 
 See the [measured workloads and limitations](docs/PERFORMANCE.md),
 [validation record](docs/VALIDATION.md), and
@@ -49,6 +60,9 @@ cargo build --locked --release
 ./target/release/storageguard --help
 ./target/release/storageguard --version
 ./target/release/storageguard tools list
+./target/release/storageguard backup --help
+./target/release/storageguard tools run --help
+./target/release/storageguard config budget --help
 ```
 
 Build from the crate directory so its pinned toolchain and platform settings are
@@ -110,6 +124,7 @@ new binding. Other policy fields and recovery receipts retain schema version 1.
 ```text
 storageguard --config <POLICY.json> audit --output <NEW_REPORT.json>
 storageguard --config <POLICY.json> audit --path <RELATIVE_SUBTREE> --hash
+storageguard --config <POLICY.json> audit --path . --hash
 storageguard --config <POLICY.json> gate
 storageguard --config <POLICY.json> lease acquire --id <TASK_ID> --owner <AGENT_ID> --path <RELATIVE_OUTPUT>
 storageguard --config <POLICY.json> lease list
@@ -121,6 +136,12 @@ without following symlinks, Windows reparse points, or mount crossings. Linux al
 checks mount IDs so same-device bind mounts are rejected. Unsupported identities,
 unreadable paths, entry-limit exhaustion, and changed files are explicit incomplete
 results, not successful inventories.
+
+`.` and an omitted `--path` both select the complete configured development root;
+all other selectors remain relative to that root. Every selector is validated,
+so adding `.` never hides an invalid path. Cleanup plans still require explicit
+non-root selections. Content hashing stops at the observed file length plus one
+growth-detection byte, and directory enumeration observes cancellation per entry.
 
 The explicit `--max-entries` bound counts distinct visited paths, including errors
 and protected paths. It does not silently sample a successful result. Directory
@@ -185,6 +206,13 @@ storageguard --config <POLICY.json> restore --receipt <DEV_ROOT/.storageguard/re
 
 Deleted bytes cannot be restored by the quarantine command; use a separately
 verified recovery snapshot. Empty source directories are intentionally retained.
+If deletion was interrupted between unlink and receipt persistence, restoration
+records `unavailable` only when both recorded locations are genuinely absent.
+That means unknown whereabouts, not proven deletion; its allocation is not added
+to removed totals. Other verified entries are restored and the command exits 5.
+Retry remains partial until the original identity and contents return, while
+conflicting replacement files remain untouched. Use 0.2 or later to recover a
+receipt containing `unavailable`; older restorers may reject that new state.
 The filesystem contract assumes cooperating/quiescent writers, not an adversarial
 process with equivalent account privileges. The journal assists interruption
 recovery; it is not a filesystem snapshot or a power-loss transaction guarantee.
@@ -234,6 +262,13 @@ metadata. No backup result automatically authorizes cleanup. Nonzero or partial
 backend exits remain failures. See [backup research and exact backend limits](docs/BACKUP-RESEARCH.md)
 and the actual restore test evidence in [validation](docs/VALIDATION.md).
 
+`verify-restore` compares independent, non-nested matching subtrees inside the
+configured development root, including nested policy/state template names. For a
+whole-project backup restored beneath that root, select corresponding data
+subtrees explicitly; the command does not recursively compare a root with its own
+restore destination or infer the backend's exclusion policy. Repository integrity
+checking and independent content comparison are separate checks.
+
 ## Optional tools and alternatives
 
 [The full CLI tool matrix](docs/CLI-TOOLS.md) records official links, checked releases,
@@ -273,6 +308,12 @@ internals, the policy file or reserved state, except an explicitly created
 `.storageguard/logs/` directory. The command holds the project lock and rechecks
 the current policy before external execution. These are report/recovery boundaries;
 cleanup exclusions still do not control separately authorized application deployment.
+
+During `backup create`, the selected live stdout/stderr files are explicitly
+excluded from that operation's backup, so the backend cannot back up the logs it
+is currently writing. During `backup restore`, a raw-output path that overlaps the
+restore destination is rejected before either raw file is created. Previously
+completed log files keep the normal configured backup policy.
 
 Worktrunk, Agentdisk, Kondo, Czkawka, Dust, Git-Sizer, sccache, pnpm, uv and Cargo
 are CLI-capable. Agentdisk and Kondo are audit/classification integrations, not

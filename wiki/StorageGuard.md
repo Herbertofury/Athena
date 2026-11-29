@@ -8,6 +8,17 @@ adds measured complete-inventory improvements, stale-edit protection, confined
 state I/O, stricter recovery receipts, literal backup exclusions and clearer CLI
 failures. The same configured roots and cleanup approval model remain in place.
 
+The second pass also protects the selected custom policy and current raw-output
+files during backup, rejects restore/output collisions before creating files,
+and rescues remaining files after an unlink/checkpoint interruption. Missing
+entries have an explicit `unavailable` state without invented reclaimed-byte
+totals. Receipts using that state require this 0.2 restorer or a compatible later
+version; older 0.1 receipts remain readable.
+
+Command-specific help explains action effects, preview defaults, restore
+destinations, timeout consequences and recovery before execution. Exclusions are
+editable; no installation location or deployment target is assumed.
+
 The [canonical feature guide and exact commands](https://github.com/Herbertofury/Athena/tree/main/crates/storageguard)
 cover project setup, one development/backup root, editable exclusions, protected
 deployment targets, native audit, file-allocation budgets, task leases, reviewed

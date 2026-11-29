@@ -1,0 +1,632 @@
+{
+  "schema_version": 2,
+  "evidence_scope": "Sanitized aggregate results for the first optimization pass; raw execution logs and workspace metadata remain private. These are historical measurements, not the final second-pass executable.",
+  "platform": "Linux x86_64",
+  "raw_samples_public": false,
+  "raw_evidence_sha256": "2bbbcc30866f26c82cfd83d91f226baf113bdc47df277ba9c2a66aaa56425c05",
+  "complete": true,
+  "rounds": 11,
+  "method": "Fresh tool processes, interleaved AB/BA rounds, native wait4 child resource measurements. Controller workflow includes full JSON/receipt validation and all staged/restored content hashes or deleted-file absence. No discarded warm-up samples or cache manipulation. Source/state fixtures persist equally for both variants. Delete fixtures regenerate only previously verified-absent synthetic files from deterministic bytes outside measurement, with no backup dependency.",
+  "limits": "Synthetic Linux small-file cleanup. Filesystem cache is uncontrolled and no physical-disk-cold or Windows speed claim is made. Quantiles describe this finite sample; bootstrap intervals reflect matched round variability, not every machine/workload. Full-journal writes remain O(n^2); reversible checkpoints are batched but every irreversible deletion retains its checkpoint.",
+  "completed_workflow_samples": 88,
+  "completed_process_samples": 220,
+  "runtime_source_checkpoint": "1ceb3748e0e96fa13cc10c1d601455926cb49779",
+  "runtime_inputs_unchanged_during_measurement": true,
+  "parity_scope": "Each variant checks the entire expected path set, complete content hashes for reversible moves, exact source/staging absence for deletion, retained directory membership, protected/unselected sentinel bytes, unchanged policy bytes and exact persisted receipt equality with full CLI output. Cross-variant inode IDs, root paths, timestamps and plan IDs legitimately differ; the receipt does not claim those metadata fields are byte-identical.",
+  "baseline": {
+    "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
+    "bytes": 2254456,
+    "version": "0.1.0"
+  },
+  "candidate": {
+    "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
+    "bytes": 2248544,
+    "version": "0.2.0"
+  },
+  "workloads": {
+    "plan-quarantine-restore-50-files": {
+      "regular_disposable_files": 50,
+      "logical_disposable_bytes": 206025,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.14738485,
+            "p95": 0.1853598815,
+            "p99": 0.19110661310000002,
+            "min": 0.130966825,
+            "max": 0.192543296
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.16113804300039192,
+            "p95": 0.20022417999916797,
+            "p99": 0.20488877359875915,
+            "min": 0.1424547389997315,
+            "max": 0.20605492199865694
+          },
+          "cpu_seconds": {
+            "p50": 0.045542000000000006,
+            "p95": 0.048808,
+            "p99": 0.0502088,
+            "min": 0.04168,
+            "max": 0.050559
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2699264,
+            "p95": 2711552.0,
+            "p99": 2711552.0,
+            "min": 2617344,
+            "max": 2711552
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 10776,
+            "p95": 10776.0,
+            "p99": 10776.0,
+            "min": 10776,
+            "max": 10776
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 53339,
+            "p95": 53339.0,
+            "p99": 53339.0,
+            "min": 53339,
+            "max": 53339
+          },
+          "restored_receipt_bytes": {
+            "p50": 53436,
+            "p95": 53436.0,
+            "p99": 53436.0,
+            "min": 53436,
+            "max": 53436
+          },
+          "plan_seconds": {
+            "p50": 0.004617287,
+            "p95": 0.006205275499999999,
+            "p99": 0.0069879199
+          },
+          "quarantine_seconds": {
+            "p50": 0.071371751,
+            "p95": 0.10251870099999999,
+            "p99": 0.11095880100000001
+          },
+          "restore_seconds": {
+            "p50": 0.071395812,
+            "p95": 0.0812432135,
+            "p99": 0.08301833630000001
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.080851363,
+            "p95": 0.11249128900000001,
+            "p99": 0.11325468260000002,
+            "min": 0.073649939,
+            "max": 0.11344553100000002
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.09384395600136486,
+            "p95": 0.13256709699999192,
+            "p99": 0.138857015400572,
+            "min": 0.0852766120005981,
+            "max": 0.140429495000717
+          },
+          "cpu_seconds": {
+            "p50": 0.027706,
+            "p95": 0.040094500000000005,
+            "p99": 0.04586370000000001,
+            "min": 0.025887,
+            "max": 0.047306
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2781184,
+            "p95": 2842624.0,
+            "p99": 2842624.0,
+            "min": 2715648,
+            "max": 2842624
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 1104,
+            "p95": 1104.0,
+            "p99": 1104.0,
+            "min": 1104,
+            "max": 1104
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 38765,
+            "p95": 38765.0,
+            "p99": 38765.0,
+            "min": 38765,
+            "max": 38765
+          },
+          "restored_receipt_bytes": {
+            "p50": 38862,
+            "p95": 38862.0,
+            "p99": 38862.0,
+            "min": 38862,
+            "max": 38862
+          },
+          "plan_seconds": {
+            "p50": 0.003521456,
+            "p95": 0.0050544895,
+            "p99": 0.005678037900000001
+          },
+          "quarantine_seconds": {
+            "p50": 0.038136001,
+            "p95": 0.048351169,
+            "p99": 0.048538028999999996
+          },
+          "restore_seconds": {
+            "p50": 0.037853007,
+            "p95": 0.0644698765,
+            "p99": 0.07035107530000001
+          }
+        },
+        "paired_tool_speedup_median": 1.7782339914768974,
+        "paired_speedup_bootstrap_95_percent": [
+          1.5705904448541035,
+          1.9667558480121108
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    },
+    "plan-quarantine-restore-200-files": {
+      "regular_disposable_files": 200,
+      "logical_disposable_bytes": 828527,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.593679463,
+            "p95": 0.643393094,
+            "p99": 0.6523168844,
+            "min": 0.555949621,
+            "max": 0.654547832
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.6233188890000747,
+            "p95": 0.6764162519993988,
+            "p99": 0.6849865247993876,
+            "min": 0.585965557000236,
+            "max": 0.6871290929993847
+          },
+          "cpu_seconds": {
+            "p50": 0.21034399999999998,
+            "p95": 0.226903,
+            "p99": 0.22922459999999997,
+            "min": 0.199913,
+            "max": 0.22980499999999998
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3194880,
+            "p95": 3235840.0,
+            "p99": 3239116.8,
+            "min": 3129344,
+            "max": 3239936
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 154488,
+            "p95": 154488.0,
+            "p99": 154488.0,
+            "min": 154488,
+            "max": 154488
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 210539,
+            "p95": 210539.0,
+            "p99": 210539.0,
+            "min": 210539,
+            "max": 210539
+          },
+          "restored_receipt_bytes": {
+            "p50": 210936,
+            "p95": 210936.0,
+            "p99": 210936.0,
+            "min": 210936,
+            "max": 210936
+          },
+          "plan_seconds": {
+            "p50": 0.008453976,
+            "p95": 0.010531014,
+            "p99": 0.010839582
+          },
+          "quarantine_seconds": {
+            "p50": 0.297199873,
+            "p95": 0.327942348,
+            "p99": 0.32939577919999996
+          },
+          "restore_seconds": {
+            "p50": 0.284368968,
+            "p95": 0.3074219015,
+            "p99": 0.3175632043
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.282940924,
+            "p95": 0.31354977100000003,
+            "p99": 0.3184043454,
+            "min": 0.246971149,
+            "max": 0.319617989
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.31559921500047494,
+            "p95": 0.3488576279996778,
+            "p99": 0.3581540663988562,
+            "min": 0.27589165899917134,
+            "max": 0.36047817599865084
+          },
+          "cpu_seconds": {
+            "p50": 0.095432,
+            "p95": 0.11650049999999999,
+            "p99": 0.11874969999999999,
+            "min": 0.08973300000000001,
+            "max": 0.11931199999999999
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3158016,
+            "p95": 3235840.0,
+            "p99": 3235840.0,
+            "min": 3108864,
+            "max": 3235840
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 9120,
+            "p95": 9120.0,
+            "p99": 9120.0,
+            "min": 9120,
+            "max": 9120
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 152465,
+            "p95": 152465.0,
+            "p99": 152465.0,
+            "min": 152465,
+            "max": 152465
+          },
+          "restored_receipt_bytes": {
+            "p50": 152862,
+            "p95": 152862.0,
+            "p99": 152862.0,
+            "min": 152862,
+            "max": 152862
+          },
+          "plan_seconds": {
+            "p50": 0.00566081,
+            "p95": 0.007172965999999999,
+            "p99": 0.007349334
+          },
+          "quarantine_seconds": {
+            "p50": 0.134900231,
+            "p95": 0.1749674305,
+            "p99": 0.1764409461
+          },
+          "restore_seconds": {
+            "p50": 0.132887156,
+            "p95": 0.147882598,
+            "p99": 0.15213777960000002
+          }
+        },
+        "paired_tool_speedup_median": 2.1299102890916104,
+        "paired_speedup_bootstrap_95_percent": [
+          2.0544427093377373,
+          2.2510711200521647
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    },
+    "plan-delete-50-files": {
+      "regular_disposable_files": 50,
+      "logical_disposable_bytes": 206025,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.14636786699999998,
+            "p95": 0.160827324,
+            "p99": 0.1643757032,
+            "min": 0.127607997,
+            "max": 0.165262798
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.15209796599992842,
+            "p95": 0.17447454549983377,
+            "p99": 0.1834069970995188,
+            "min": 0.1327394350009854,
+            "max": 0.18564010999944003
+          },
+          "cpu_seconds": {
+            "p50": 0.04070700000000001,
+            "p95": 0.043052,
+            "p99": 0.0435384,
+            "min": 0.038918999999999995,
+            "max": 0.04366
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2658304,
+            "p95": 2684928.0,
+            "p99": 2696396.8,
+            "min": 2572288,
+            "max": 2699264
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 10664,
+            "p95": 10664.0,
+            "p99": 10664.0,
+            "min": 10664,
+            "max": 10664
+          },
+          "deleted_receipt_bytes": {
+            "p50": 53378,
+            "p95": 53378.0,
+            "p99": 53378.0,
+            "min": 53378,
+            "max": 53378
+          },
+          "plan_seconds": {
+            "p50": 0.004207012,
+            "p95": 0.005259232500000001,
+            "p99": 0.005594568900000001
+          },
+          "delete_seconds": {
+            "p50": 0.141530705,
+            "p95": 0.15621048199999998,
+            "p99": 0.1599374372
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.12017326,
+            "p95": 0.131652687,
+            "p99": 0.1338558998,
+            "min": 0.111074494,
+            "max": 0.13440670300000002
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.12578067499998724,
+            "p95": 0.1373174354994262,
+            "p99": 0.1394230758996855,
+            "min": 0.11694180400081677,
+            "max": 0.13994948599975032
+          },
+          "cpu_seconds": {
+            "p50": 0.032555,
+            "p95": 0.033515,
+            "p99": 0.033710199999999996,
+            "min": 0.030412,
+            "max": 0.033759
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2781184,
+            "p95": 2838528.0,
+            "p99": 2841804.8,
+            "min": 2715648,
+            "max": 2842624
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 4672,
+            "p95": 4672.0,
+            "p99": 4672.0,
+            "min": 4672,
+            "max": 4672
+          },
+          "deleted_receipt_bytes": {
+            "p50": 38804,
+            "p95": 38804.0,
+            "p99": 38804.0,
+            "min": 38804,
+            "max": 38804
+          },
+          "plan_seconds": {
+            "p50": 0.003807854,
+            "p95": 0.0048745075,
+            "p99": 0.0049526927
+          },
+          "delete_seconds": {
+            "p50": 0.116784714,
+            "p95": 0.127557532,
+            "p99": 0.1297632688
+          }
+        },
+        "paired_tool_speedup_median": 1.2286716004647091,
+        "paired_speedup_bootstrap_95_percent": [
+          1.1389381797702063,
+          1.2821140568625413
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    },
+    "plan-delete-200-files": {
+      "regular_disposable_files": 200,
+      "logical_disposable_bytes": 828527,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.605260824,
+            "p95": 0.7086363234999999,
+            "p99": 0.7272287127,
+            "min": 0.5710576230000001,
+            "max": 0.73187681
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.6169306110004982,
+            "p95": 0.7210134230008407,
+            "p99": 0.738804850201268,
+            "min": 0.5841555440001684,
+            "max": 0.7432527070013748
+          },
+          "cpu_seconds": {
+            "p50": 0.215066,
+            "p95": 0.24716849999999999,
+            "p99": 0.25721289999999997,
+            "min": 0.207413,
+            "max": 0.25972399999999995
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3190784,
+            "p95": 3235840.0,
+            "p99": 3235840.0,
+            "min": 3096576,
+            "max": 3235840
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 154048,
+            "p95": 154048.0,
+            "p99": 154048.0,
+            "min": 154048,
+            "max": 154048
+          },
+          "deleted_receipt_bytes": {
+            "p50": 210729,
+            "p95": 210729.0,
+            "p99": 210729.0,
+            "min": 210729,
+            "max": 210729
+          },
+          "plan_seconds": {
+            "p50": 0.009108515,
+            "p95": 0.0105057885,
+            "p99": 0.010578052899999999
+          },
+          "delete_seconds": {
+            "p50": 0.597418946,
+            "p95": 0.6992993535,
+            "p99": 0.7187545331
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.5141639570000001,
+            "p95": 0.5385783,
+            "p99": 0.5403148008,
+            "min": 0.479240327,
+            "max": 0.540748926
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.5258574300005421,
+            "p95": 0.5535579415000029,
+            "p99": 0.5544856227001219,
+            "min": 0.4899844020001183,
+            "max": 0.5547175430001516
+          },
+          "cpu_seconds": {
+            "p50": 0.17745400000000003,
+            "p95": 0.186861,
+            "p99": 0.18718579999999999,
+            "min": 0.16648,
+            "max": 0.187267
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3162112,
+            "p95": 3205120.0,
+            "p99": 3229696.0,
+            "min": 3108864,
+            "max": 3235840
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 65552,
+            "p95": 65552.0,
+            "p99": 65552.0,
+            "min": 65552,
+            "max": 65552
+          },
+          "deleted_receipt_bytes": {
+            "p50": 152655,
+            "p95": 152655.0,
+            "p99": 152655.0,
+            "min": 152655,
+            "max": 152655
+          },
+          "plan_seconds": {
+            "p50": 0.006512382,
+            "p95": 0.0081213935,
+            "p99": 0.0087938867
+          },
+          "delete_seconds": {
+            "p50": 0.507114986,
+            "p95": 0.532008473,
+            "p99": 0.5340469386
+          }
+        },
+        "paired_tool_speedup_median": 1.2041532222725488,
+        "paired_speedup_bootstrap_95_percent": [
+          1.1389414233360993,
+          1.275073463798667
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    }
+  }
+}

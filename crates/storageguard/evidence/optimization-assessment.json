@@ -1,281 +1,150 @@
 {
+  "schema_version": 2,
   "reviewed_on": "2026-11-29",
-  "retained_optimization": false,
-  "scope": "New native Rust CLI and library; no migration, baseline feature removal or comparative speedup claimed.",
+  "retained_optimization": true,
+  "scope": "Native StorageGuard CLI; equivalent complete synthetic workloads, no content or feature cuts.",
+  "assessed_source_checkpoint": "93972cbd2bee3265cf6ad7ba074833552616f224",
+  "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454",
   "assessments": {
     "shrink-anything": {
-      "status": "no_safe_win",
       "version": "0.1.1",
       "source_commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
-      "command": "shrink-anything -C crates/storageguard scan --lib --json",
-      "result": {
-        "metrics": {
-          "files": 15,
-          "lines": 6141,
-          "code_lines": 5579,
-          "bytes": 226096,
-          "deps": 10,
-          "assets": 0,
-          "asset_bytes": 0
-        },
-        "languages": [
-          [
-            "Rust",
-            14
-          ],
-          [
-            "Python",
-            1
-          ]
-        ],
-        "library": [
-          "everything"
-        ],
-        "candidates": [],
-        "duplicates": []
-      },
-      "decision": "Final library-mode scan found no candidates or duplicates. Doctor, release-artifact weigh and native CLI-smoke verify completed. Report was invoked and correctly refused because no cut baseline exists; destructive cut routes are prohibited and no fictitious comparison was manufactured. No optimization change retained.",
+      "source": "https://github.com/EL4CTEO/shrink-anything",
+      "license": "MIT",
+      "archive_sha256": "84776e1814bc9be80964b47869232fd70fe4230adfbc3d05a9e94279048bc358",
       "executable_sha256": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55",
-      "command_records": [
-        {
-          "operation": "version",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "--version"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 0,
-          "elapsed_ms": 6,
-          "stdout": "shrink-anything 0.1.1\n",
-          "stderr": ""
-        },
-        {
-          "operation": "doctor",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "-C",
-            "crates/storageguard",
-            "doctor"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 0,
-          "elapsed_ms": 3,
-          "stdout": "\u203a\u2039 shrink-anything v0.1.1\n  languages\n  dead code and duplicates: Python, JavaScript, TypeScript, Rust, Go, Java, Kotlin, C#, C, C++, PHP, Ruby, Swift, Dart, Lua, Luau, Elixir, Shell\n  dead files: Python, JavaScript, TypeScript, PHP, Ruby, Dart, Lua, Luau\n  dependencies: npm, pnpm, yarn, bun, Cargo, pip (requirements, pyproject), Go modules\n\n  parsers (every edited file is parsed before the check runs)\n  \u2713 Python       python\n  \u2713 JavaScript   node\n  \u00b7 PHP          php not found: edits are proven by your check alone\n  \u00b7 Ruby         ruby not found: edits are proven by your check alone\n  \u00b7 Lua          luac not found: edits are proven by your check alone\n  \u2713 Shell        bash\n    other languages: their compiler in your check is the parser\n\n  package managers (to reinstall after a dependency goes)\n  \u2713 npm          \n  \u2713 pnpm         \n  \u00b7 yarn         \n  \u00b7 bun          \n  \u2713 cargo        \n  \u2713 go           \n\n  agents (for duplicates and what needs a look)\n  \u00b7 claude       not found\n  \u2713 codex        --agent\n",
-          "stderr": ""
-        },
-        {
-          "operation": "report",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "-C",
-            "crates/storageguard",
-            "report",
-            "--lib"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 1,
-          "elapsed_ms": 2,
-          "stdout": "\u203a\u2039 shrink-anything v0.1.1\n",
-          "stderr": "\u2717 nothing has been cut yet: run shrink-anything cut -- <your test command> first\n",
-          "assessment": "not_applicable_without_cut_baseline",
-          "reason": "Pinned report implementation requires a cut baseline. No cut or deletion is permitted or needed for this new native Rust component; no baseline was fabricated, and no before/after report was produced."
-        },
-        {
-          "operation": "scan",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "-C",
-            "crates/storageguard",
-            "scan",
-            "--lib",
-            "--json"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 0,
-          "elapsed_ms": 67,
-          "stderr": "",
-          "log": ".storageguard-dev/final-shrink-scan-c495410.log",
-          "log_sha256": "85567f1954f661e5f5a19090908ed23160c576d14fe1067a5670c92675057a0a",
-          "json": {
-            "metrics": {
-              "files": 15,
-              "lines": 6141,
-              "code_lines": 5579,
-              "bytes": 226096,
-              "deps": 10,
-              "assets": 0,
-              "asset_bytes": 0
-            },
-            "languages": [
-              [
-                "Rust",
-                14
-              ],
-              [
-                "Python",
-                1
-              ]
-            ],
-            "library": [
-              "everything"
-            ],
-            "candidates": [],
-            "duplicates": []
-          }
-        },
-        {
-          "operation": "weigh",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "-C",
-            "crates/storageguard",
-            "weigh",
-            "<DEV_ROOT>/.storageguard-dev/target/release/storageguard"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 0,
-          "elapsed_ms": 3,
-          "stdout": "\u203a\u2039 shrink-anything v0.1.1\n\u25b8 weighed <DEV_ROOT>/.storageguard-dev/target/release/storageguard: 2.2 MB in 1 file\n\n  by kind\n  (none)         2.2 MB  100%  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 1 file\n\n  heaviest files\n      2.2 MB  100%  <DEV_ROOT>/.storageguard-dev/target/release/storageguard\n\n  next: shrink-anything cut --size <DEV_ROOT>/.storageguard-dev/target/release/storageguard -- <your build and test command>\n",
-          "stderr": "",
-          "log": ".storageguard-dev/final-shrink-weigh-c495410.log",
-          "log_sha256": "0633ccda6ab9b475f57f9ea6f95f4c22f404230dbfe047e71199fb7de18fb1ef"
-        },
-        {
-          "operation": "verify",
-          "argv": [
-            "<DEV_ROOT>/.storageguard-dev/tools/shrink/shrink-anything",
-            "-C",
-            "crates/storageguard",
-            "verify",
-            "--",
-            "<DEV_ROOT>/.storageguard-dev/target/release/storageguard",
-            "--config",
-            "<DEV_ROOT>/.storageguard-dev/adapter-smoke/project/.storageguard.json",
-            "audit",
-            "--path",
-            "src",
-            "--hash"
-          ],
-          "cwd": "<DEV_ROOT>",
-          "exit_code": 0,
-          "elapsed_ms": 27,
-          "stdout": "\u203a\u2039 shrink-anything v0.1.1\n\u2713 the check passes in 20ms\n",
-          "stderr": "",
-          "log": ".storageguard-dev/final-shrink-verify-c495410.log",
-          "log_sha256": "c99301aeb6f75f58b4517f285b48460274d042c01ddee00f5b1fa8276e510f68"
-        }
-      ],
-      "reviewed_sources": [
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/README.md",
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/main.rs",
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/doctor.rs",
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/state.rs",
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/cut.rs",
-        "https://github.com/EL4CTEO/shrink-anything/blob/6b00194eb09b696e7d863bda1cf00bbe5997a5f1/src/report.rs"
-      ],
+      "status": "adopted",
+      "command": "shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard scan --lib --json; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard weigh <FINAL_RELEASE_BINARY>; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard verify -- python3 <FULL_ACCEPTANCE_DRIVER>",
       "source_inputs_sha256": {
         "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
-        "crates/storageguard/Cargo.lock": "2d96f1c144af4b43ac534eebe3de70e35d02b603a41d9061c2e660dad927852d",
-        "crates/storageguard/Cargo.toml": "ea9879ad6df0f086c14bee2243ad66781d8ccc74a011a0502b8b4da6c9d8b14a",
-        "crates/storageguard/ci/release.py": "e199a8c08f9937156047e99f72d5efde250b3181f24c40d20336c20d406d7494",
+        "crates/storageguard/Cargo.lock": "9e793e5d8580591915892f95450cf7017addf9bb09bf030c70448615cf338c51",
+        "crates/storageguard/Cargo.toml": "e794330cd2bfb92bddba296232eee62c05536c17a967ae0b5b5a6446c60c6e15",
+        "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+        "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+        "crates/storageguard/ci/release.py": "ce800ad238ad6fec2c40800950a980a08b060d01aebd4e4b37fdcd0ce62ff0c8",
+        "crates/storageguard/ci/test_release.py": "5c44e87e57ef72102f4f120a89bcd252bd03502ae6e9cb3bbe2c61714953d650",
+        "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
         "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
-        "crates/storageguard/src/backup.rs": "7132a0a8e64250bad662a71a44d81954b339d8a8f6da1026ab8ccac4674fd574",
-        "crates/storageguard/src/config.rs": "793188fad9b1a5b97bdb060efc17ad5c36f7691bc298bfa0f1b5a9efbdeedbeb",
-        "crates/storageguard/src/fsutil.rs": "98811017e119009c9f1e4b50f1717de94e7a0b1befde03c1ade380d3f8ea489f",
-        "crates/storageguard/src/lib.rs": "95c5094ea9c8f88e4f866a579aa1a84ff1687e1f9902526c472bae093d67306a",
-        "crates/storageguard/src/main.rs": "d700f95e00361e5282830ae0d8a7acf19c00a14f397ade3cb247cf43ca4731d9",
-        "crates/storageguard/src/plan.rs": "ebe43430e349618a54da75450d984c367ba32564d8d9e7a1575fc620f7a96481",
-        "crates/storageguard/src/scan.rs": "74f1cd96a767af51c0ddeabd248393cb2f9c0bb5787c408c8af965a43dd7fbc1",
-        "crates/storageguard/src/tools.rs": "99affe6491c5fdfd26b703d36d2d8fd07fc777084a6343cba1a3d6a8a924a38e",
-        "crates/storageguard/tests/backup_cli.rs": "e5b62e7bb362feff0bd589d67842cf4c473018c4f5114706f3d11eb1f7bff729",
-        "crates/storageguard/tests/cancellation.rs": "e613e00a38445c5876a262fa95632b652d596d14b30247befb279a5f4063df0b",
-        "crates/storageguard/tests/cleanup.rs": "8a7f3a2a2fb4b67be048c2baa06ef41f7b49784cf1a7e15257cd960d93d47435",
-        "crates/storageguard/tests/cli.rs": "80c9ac688a51cfb5acf44a43d888a3f04f95ac687c7db99f6e3d1f5891aff7f2",
-        "crates/storageguard/tests/fs_primitives.rs": "e91cbb1673c4c7a73642d2e89b232236cd470d698329197b443520ea074639ad",
-        "crates/storageguard/tests/receipt_integrity.rs": "3dc553f40fb1d2135712f847d07970324b9b44755d94e0ed6756a11461390ffb"
+        "crates/storageguard/src/backup.rs": "bb0301d038b589f0d1f0ced308c02200c5b62235b650288cc9a777cb7b3bad8c",
+        "crates/storageguard/src/config.rs": "1a7dc6933611a9241a562febb1f3ca5c787915cb7f0932fcd49c77aa8c7271ed",
+        "crates/storageguard/src/fsutil.rs": "e41282f84a52f0fcfbbb22e454a695367183624df4a0318d52357fa4a278a1f0",
+        "crates/storageguard/src/lib.rs": "6d4008fd90235f43bf8522b391111991189262fb2e95574742a0d08ccff99c22",
+        "crates/storageguard/src/main.rs": "7e2cb4d60f922ef5b0c14a386a141d3fb64462243e87ad745cf3436f6f0ddb54",
+        "crates/storageguard/src/plan.rs": "4bf55e1a1a63b9379e4190e2e8a09b9647bca3d1420674f02cde7729088c7210",
+        "crates/storageguard/src/scan.rs": "12e2f0a3402fe16249cd5be286585b65c5a43ccf6edf64bf4f39b740a3c147fb",
+        "crates/storageguard/src/tools.rs": "4408242e377afb56ce155b87c650d6afb426d71f8e835e4067a217e77294df0a",
+        "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+        "crates/storageguard/tests/backup_cli.rs": "0e92e69dd61e61e4f7854c6e83497e1959fea6cd3b0edf444f6ab233a072e3a9",
+        "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+        "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+        "crates/storageguard/tests/cli.rs": "ad20b165e18b8eb1f1007f2c1cf0ea927fd4dcc8b8c0d72de194e3e029a3bb96",
+        "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+        "crates/storageguard/tests/policy_io.rs": "34717be6962d15f87c3eaa2a50f6307948cb29895d8ae7c6441b8d98ff982019",
+        "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
       },
-      "source_unchanged_by_assessment": true,
-      "scope_notes": [
-        "Library mode preserves public APIs. Scan is advisory and name-based, not proof of semantic unreachability.",
-        "Doctor checks PATH availability; missing unrelated parsers/agents do not block this native Rust read-only assessment.",
-        "No cut, go, task, undo, global installation or external agent invocation was executed.",
-        "Weigh is single-artifact attribution, not a size improvement or comparative performance measurement. Verify runs a real native CLI smoke, not the full test suite or a baseline test-count comparison.",
-        "The final package scan covers 14 Rust files plus the Python release/acceptance harness ci/release.py. Build/toolchain configuration and that harness are included in the source-input hashes; this is not a claim that the product runtime was ported."
-      ],
-      "release_artifact": {
-        "path": "<DEV_ROOT>/.storageguard-dev/target/release/storageguard",
-        "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
-        "bytes": 2254456,
-        "platform": "x86_64-unknown-linux-gnu",
-        "source_revision": "c495410687408af599018bcb310b05830d6537e2",
-        "source_inputs_match_scan": true
-      },
-      "verification": {
-        "scope": "Exact final release executable, native hashed audit of synthetic src subtree through shrink-anything verify; no cleanup or external backend run.",
-        "log": "<DEV_ROOT>/crates/storageguard/.shrink/check.log",
-        "log_sha256": "60b7772f1a24c2a0c01f11aaba0109a0cf00376d807a34cec7dcded592010fba",
-        "exit_code": 0,
-        "test_count_baseline": null,
-        "comparison_claim": "No optimization baseline or performance improvement claimed; full native suite is recorded separately by root.",
-        "state_files": [
-          "<DEV_ROOT>/crates/storageguard/.shrink/.gitignore",
-          "<DEV_ROOT>/crates/storageguard/.shrink/state.json",
-          "<DEV_ROOT>/crates/storageguard/.shrink/check.log"
-        ],
-        "cut_baseline_created": false,
-        "cut_runs": 0,
-        "parsed_check_result": {
-          "complete": true,
-          "errors": [],
-          "skipped": [],
-          "regular_files": 1,
-          "logical_file_bytes": 13,
-          "source_file": "src/main.rs",
-          "sha256": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
-          "matches_fixture_bytes": true,
-          "actual_reclaimed_bytes": null
-        }
-      },
-      "refresh": {
-        "reason": "Exact-source refresh after both native Windows handle-sharing/rename repairs and the original-permissions test-fixture correction. No optimization mutation.",
-        "source_revision": "c495410687408af599018bcb310b05830d6537e2",
-        "changed_source_inputs": [
-          "crates/storageguard/Cargo.toml",
-          "crates/storageguard/src/fsutil.rs",
-          "crates/storageguard/tests/fs_primitives.rs"
-        ],
-        "previous_release_sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
-        "reexecuted": [
-          "scan",
-          "weigh",
-          "verify"
-        ],
-        "reused_unchanged_input_assessments": [
-          "doctor: same pinned tool, local PATH/tool availability and toolchain; doctor does not inspect project source.",
-          "report: same pinned implementation and absent cut baseline; Windows repair and fixture changes do not make cut-based before/after reporting applicable."
-        ],
-        "native_windows_runtime_result": "Native CI is reconciled separately by the root release record; local Windows-target Clippy is not runtime proof.",
-        "cleanup_executed": false
-      }
+      "decision": "Actual pinned scan, executable weight and full acceptance completed on the final 25 inputs; zero cut candidates and no feature, source or test removal. Retain the verified safety/usability changes, measured warm complete-restore-comparison improvement and smaller executable. The observed cold empirical p99 increase and its conditional interval are retained; this finite cohort establishes neither population-tail regression nor population-tail nonregression. No cold speedup, universal zero-loss, automatic-cut benefit, or host-noise explanation is claimed.",
+      "current_scan_candidate_count": 0,
+      "current_scan_duplicate_count": 0,
+      "source_unchanged_by_assessment": true
     },
     "fast-anything": {
-      "status": "not_applicable",
+      "version": "0.9.1",
       "source_commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
       "source": "https://github.com/EL4CTEO/fast-anything",
-      "reason": "Changed runtime is already native Rust; there is no supported foreign-language hotspot to port or bridge. Actual CLI workflows and recovery fixtures were executed instead of a fictitious Rust-to-Rust migration. The Python ci/release.py file is release verification, artifact/API coordination and publishing tooling, not a StorageGuard product runtime or a proposed legacy-to-Rust migration boundary."
+      "license": "MIT",
+      "archive_sha256": "a5a69a2176a7478133c95638e48ab28da3eae6b8b2fd97aa28b0e0a1945f063b",
+      "executable_sha256": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
+      "artifact_url": "https://github.com/EL4CTEO/fast-anything/releases/download/v0.9.1/fast-anything-x86_64-unknown-linux-gnu.tar.gz",
+      "status": "not_applicable",
+      "command": "fast-anything --json doctor; fast-anything --json scan --explain -- <FINAL_RELEASE_BINARY> --config <SYNTHETIC_POLICY> audit --path source --hash",
+      "reason": "Actual pinned doctor and scan diagnostics ran on the native audit command. The reviewed tool reports lang:null/runtime:null and does not support profiling this native Rust executable. Native complete-workload timing and resource measurements supply the applicable engineering evidence; no unsupported bridge or fake migration was attempted.",
+      "profile_executed": false
     },
     "rust-anything": {
-      "status": "not_applicable",
-      "source_commit": "d948d7fcf736818829e0c2e70f6df79b0369e3a4",
+      "version": "5.0.2",
+      "source_commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
       "source": "https://github.com/erkamyaman/rust-anything",
-      "reason": "New Rust implementation; no TypeScript/JavaScript/Python/Go/Ruby/Java/C/PHP/C#/Kotlin/PowerShell migration candidate in changed runtime. The Python ci/release.py file is release verification, artifact/API coordination and publishing tooling, not a StorageGuard product runtime or a proposed legacy-to-Rust migration boundary."
+      "license": "MIT OR Apache-2.0",
+      "archive_sha256": "0675501ea116cc45de8d55470283e860c0b7c498f3d9431ad1c42638b280995b",
+      "executable_sha256": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
+      "artifact_url": "https://github.com/erkamyaman/rust-anything/releases/download/v5.0.2/rust-anything-v5.0.2-x86_64-unknown-linux-gnu.tar.gz",
+      "status": "not_applicable",
+      "command": "rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard/src --json; rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard --json",
+      "reason": "Actual native-source analysis finds no supported non-Rust production source. Package analysis finds three Python orchestration source files and one test, with one caution unit and zero ready units. These coordinate measurement and release evidence, not a measured hot foreign production boundary. The benchmark import is an adjacent local helper. No forced rewrite or PyO3 bridge is justified.",
+      "port_or_bridge_executed": false
     },
     "google-migrate-to-rust": {
+      "version": "1.0.0",
+      "source_commit": "43fe24191afdbf13871f27fdea7d532638766ceb",
+      "source": "https://github.com/google/skills/blob/43fe24191afdbf13871f27fdea7d532638766ceb/skills/developers/migrate-to-rust/SKILL.md",
       "status": "not_applicable",
-      "source_commit": "10c799ee69bcdb10b82836403d1531bfcc3d9d24",
-      "source": "https://github.com/google/skills/tree/10c799ee69bcdb10b82836403d1531bfcc3d9d24/skills/developers/migrate-to-rust",
-      "reason": "No existing non-Rust implementation is being migrated; the package starts as native Rust. The Python ci/release.py file is release verification, artifact/API coordination and publishing tooling, not a StorageGuard product runtime or a proposed legacy-to-Rust migration boundary."
+      "mode": "pinned_skill_review",
+      "skill_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
+      "reason": "Reviewed the current pinned migration instructions, byte-identical to the previous reviewed pin. Production is already native Rust; no supported material legacy production boundary exists here. The Python files coordinate CI and measurements. No migration pilot, bridge or provider handoff was performed.",
+      "same_bytes_as_prior_reviewed_pin": true,
+      "pilot_executed": false
     }
   },
-  "dedicated_security_audit": "Not requested; no dedicated scanner run or clean-security claim."
+  "isolation": "Reviewed pinned tools and a registered worktree within the configured development root; no separate clone, global optimizer installation or agent source handoff.",
+  "artifact_reconciliation": {
+    "v0.1.0": {
+      "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
+      "bytes": 2254456
+    },
+    "pass1": {
+      "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
+      "bytes": 2248544
+    },
+    "pre_help_candidate": {
+      "sha256": "80f2b1356bbfbe2b03752e05f9f0763691220c8569bf685c22e1623f5a68b374",
+      "bytes": 2228392
+    },
+    "candidate": {
+      "bytes": 2234104,
+      "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
+    }
+  },
+  "evidence": {
+    "current_acceptance": "local-validation.json",
+    "current_performance": "final-performance.json",
+    "cold_followup": "cold-comparison-followup.json",
+    "first_pass_performance": "performance-comparison.json",
+    "first_pass_cleanup": "cleanup-benchmark.json",
+    "profile_comparison_and_rejected_approaches": "optimization-variants.json",
+    "pre_help_second_pass_performance": "second-pass-performance.json",
+    "read_sizing_diagnostic": "read-sizing-diagnostic.json",
+    "cold_cpu_followup": "cold-cpu-followup.json",
+    "tail_interpretation": "tail-interpretation.json",
+    "native_runtime_ci": "native-ci-help-runtime.json",
+    "product_experience": "product-experience.json"
+  },
+  "measurement_campaigns": {
+    "first_pass_complete_processes": 500,
+    "second_pass_main_complete_processes": 252,
+    "second_pass_separate_cold_followup_processes": 30,
+    "pooled_between_campaigns": false,
+    "second_pass_rejected_read_sizing_diagnostic_processes": 36,
+    "final_focused_processes": 110
+  },
+  "remaining_review": {
+    "cold_tail_scope": "Observed empirical p99 flag retained as a measurement limitation. No population-tail regression, nonregression or host cause is established; no regression allowance is asserted.",
+    "exact_final_release_gates": "Native/application acceptance has passed at source-equivalent78f56866; publisher must independently verify the exact final documentation/evidence candidate before release."
+  },
+  "independent_review": "Backend and recovery reviewers independently checked actual receipts, source manifests, executable identities, CLI usability and failure cases.",
+  "rollback": "Retained immutable 0.1 release and the verified first-pass binary; existing public history is preserved. New unavailable recovery states need a compatible 0.2 restorer.",
+  "dedicated_security_audit": {
+    "status": "not_requested",
+    "mandatory_gate": false
+  },
+  "raw_logs_and_environment_public": false,
+  "equivalent_public_runtime_checkpoint": "78f56866af686df70d141912186f2cfe5ee9fda3",
+  "adoption_scope": {
+    "functional_acceptance": "passed",
+    "warm_complete_workload_gain": "verified",
+    "smaller_executable": "verified",
+    "cold_population_tail_certified": false,
+    "cold_empirical_adverse_flag_retained": true,
+    "universal_performance_claim": false
+  },
+  "tool_assessments_final_evidence": "final-performance.json#tool_assessments"
 }

@@ -1,0 +1,553 @@
+{
+  "schema_version": 2,
+  "evidence_scope": "Sanitized aggregate results for the first optimization pass; raw execution logs and workspace metadata remain private. These are historical measurements, not the final second-pass executable.",
+  "platform": "Linux x86_64",
+  "raw_samples_public": false,
+  "raw_evidence_sha256": "2dce6d7ffd7a3522ded0da8d3400199520d77283d998eef277d770591d82382c",
+  "decision": "retain release-only fat LTO; development profile unchanged",
+  "thin_bytes": 2451160,
+  "fat_bytes": 2245512,
+  "saved_bytes": 205648,
+  "percent_smaller_same_production_source": 8.389823593727053,
+  "scope": "Profile experiment binaries precede the final native Windows target-handle and CLI exit-status repairs. Thin and fat trials had equivalent production source; a test-only statx diagnostic changed during the trial and was reviewed as absent from the release executable. The definitive final-candidate comparison against the released 0.1.0 binary is recorded separately in performance-comparison.json. No target-cpu=native or data-specific profile guidance was used.",
+  "focused_recheck_reason": "The first 15 paired flat-audit medians showed a 4.4% loss with a wide paired 95% interval containing parity. 100 additional interleaved paired full audits resolved that concrete uncertainty: retained fat was modestly faster in this measurement window, with exact full output equivalence. No original samples were removed.",
+  "build_cost_decision": "Accepted explicit release-only build-wall-time cost: one forced product recompilation with cached dependencies measured 13.695 s thin versus 20.201 s fat, about 6.506 s extra. These are single samples and are not cold-workspace benchmarks. No claim of faster compilation; daily development profile is unchanged.",
+  "complete_workload_profile_comparison": {
+    "schema_version": 2,
+    "evidence_scope": "Sanitized aggregate results for the first optimization pass; raw execution logs and workspace metadata remain private. These are historical measurements, not the final second-pass executable.",
+    "platform": "Linux x86_64",
+    "raw_samples_public": false,
+    "raw_evidence_sha256": "2dce6d7ffd7a3522ded0da8d3400199520d77283d998eef277d770591d82382c",
+    "warm_rounds": 15,
+    "file_content_cold_rounds": 1,
+    "cold_scope": "Fresh process every sample. Cold samples fsync and request eviction of fixture file contents only; OS metadata, shared libraries and host cache are not asserted cold. Input block counters are recorded for each command.",
+    "quantile_note": "p50/p95/p99 interpolate the recorded finite sample, not a population tail-latency guarantee. Paired bootstrap intervals resample matched AB/BA rounds with fixed seed; they describe measurement-window variability, not all hardware or datasets.",
+    "warm_scope": "Repeated ordinary fresh-process runs, after fixture content verification. No separate warm-up or discarded samples. All warm workloads precede file-content cache-eviction workloads to prevent asymmetric first-touch cache state.",
+    "full_output_equivalence": true,
+    "fixture_unchanged": true,
+    "baseline": {
+      "sha256": "9289d32ef5a8b8e224f8dea92b038417d21694cc9bd186281786d9d8435acb43",
+      "bytes": 2451160
+    },
+    "candidate": {
+      "sha256": "6eb6159c84f5ce2158a0506165e16904302e0ca0c42188d0ebb60991a8f60b0c",
+      "bytes": 2245512
+    },
+    "measurement_method": "Fresh processes with native Rust wait4 resource accounting and complete output/content equivalence checks.",
+    "workloads": {
+      "startup-catalog": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.001404346,
+                "p95_seconds": 0.0024571439999999996,
+                "p99_seconds": 0.0025801927999999997,
+                "min_seconds": 0.001081963,
+                "max_seconds": 0.002610955,
+                "median_peak_rss_bytes": 2318336,
+                "median_cpu_seconds": 0.001256
+              },
+              "candidate": {
+                "p50_seconds": 0.001344086,
+                "p95_seconds": 0.0023155219,
+                "p99_seconds": 0.00234648038,
+                "min_seconds": 0.001089233,
+                "max_seconds": 0.00235422,
+                "median_peak_rss_bytes": 2371584,
+                "median_cpu_seconds": 0.001213
+              },
+              "median_speedup": 1.044833440717335,
+              "paired_median_speedup": 1.0461446472209224,
+              "paired_speedup_bootstrap_95_percent": [
+                0.8789166373043209,
+                1.2997613917316129
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          }
+        }
+      },
+      "flat-metadata-audit": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.014577948,
+                "p95_seconds": 0.0173404829,
+                "p99_seconds": 0.01886146138,
+                "min_seconds": 0.013202115,
+                "max_seconds": 0.019241706,
+                "median_peak_rss_bytes": 3833856,
+                "median_cpu_seconds": 0.014445
+              },
+              "candidate": {
+                "p50_seconds": 0.015222025,
+                "p95_seconds": 0.0163798367,
+                "p99_seconds": 0.01681315294,
+                "min_seconds": 0.012862106,
+                "max_seconds": 0.016921482,
+                "median_peak_rss_bytes": 3694592,
+                "median_cpu_seconds": 0.015005
+              },
+              "median_speedup": 0.9576878240575745,
+              "paired_median_speedup": 0.9827998829591161,
+              "paired_speedup_bootstrap_95_percent": [
+                0.9184192421633223,
+                1.0264349399701729
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          },
+          "file_content_cold": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.016475325,
+                "p95_seconds": 0.016475325,
+                "p99_seconds": 0.016475325,
+                "min_seconds": 0.016475325,
+                "max_seconds": 0.016475325,
+                "median_peak_rss_bytes": 3768320,
+                "median_cpu_seconds": 0.016505
+              },
+              "candidate": {
+                "p50_seconds": 0.013354299,
+                "p95_seconds": 0.013354299,
+                "p99_seconds": 0.013354299,
+                "min_seconds": 0.013354299,
+                "max_seconds": 0.013354299,
+                "median_peak_rss_bytes": 3629056,
+                "median_cpu_seconds": 0.013151
+              },
+              "median_speedup": 1.2337094594032978,
+              "paired_median_speedup": 1.2337094594032978,
+              "paired_speedup_bootstrap_95_percent": [
+                1.2337094594032978,
+                1.2337094594032978
+              ]
+            },
+            "sample_counts": {
+              "baseline": 1,
+              "candidate": 1
+            }
+          }
+        }
+      },
+      "deep-metadata-audit": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.015920161,
+                "p95_seconds": 0.020372017299999996,
+                "p99_seconds": 0.02096974506,
+                "min_seconds": 0.014038649,
+                "max_seconds": 0.021119177,
+                "median_peak_rss_bytes": 3964928,
+                "median_cpu_seconds": 0.015799
+              },
+              "candidate": {
+                "p50_seconds": 0.015563305,
+                "p95_seconds": 0.0184917358,
+                "p99_seconds": 0.01885304556,
+                "min_seconds": 0.014504038,
+                "max_seconds": 0.018943373,
+                "median_peak_rss_bytes": 3956736,
+                "median_cpu_seconds": 0.01545
+              },
+              "median_speedup": 1.0229293199612806,
+              "paired_median_speedup": 1.065545606218608,
+              "paired_speedup_bootstrap_95_percent": [
+                1.033620742761526,
+                1.1106470637181498
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          },
+          "file_content_cold": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.021184249,
+                "p95_seconds": 0.021184249,
+                "p99_seconds": 0.021184249,
+                "min_seconds": 0.021184249,
+                "max_seconds": 0.021184249,
+                "median_peak_rss_bytes": 4034560,
+                "median_cpu_seconds": 0.020913
+              },
+              "candidate": {
+                "p50_seconds": 0.015691621,
+                "p95_seconds": 0.015691621,
+                "p99_seconds": 0.015691621,
+                "min_seconds": 0.015691621,
+                "max_seconds": 0.015691621,
+                "median_peak_rss_bytes": 3956736,
+                "median_cpu_seconds": 0.015532
+              },
+              "median_speedup": 1.3500357292595837,
+              "paired_median_speedup": 1.3500357292595837,
+              "paired_speedup_bootstrap_95_percent": [
+                1.3500357292595837,
+                1.3500357292595837
+              ]
+            },
+            "sample_counts": {
+              "baseline": 1,
+              "candidate": 1
+            }
+          }
+        }
+      },
+      "complete-hashed-audit": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.076728067,
+                "p95_seconds": 0.16003264849999999,
+                "p99_seconds": 0.1692986353,
+                "min_seconds": 0.073440142,
+                "max_seconds": 0.171615132,
+                "median_peak_rss_bytes": 5406720,
+                "median_cpu_seconds": 0.076668
+              },
+              "candidate": {
+                "p50_seconds": 0.077277932,
+                "p95_seconds": 0.08867545019999999,
+                "p99_seconds": 0.09204330924,
+                "min_seconds": 0.073018971,
+                "max_seconds": 0.092885274,
+                "median_peak_rss_bytes": 5398528,
+                "median_cpu_seconds": 0.07697
+              },
+              "median_speedup": 0.9928845792612566,
+              "paired_median_speedup": 1.022015573959592,
+              "paired_speedup_bootstrap_95_percent": [
+                0.9644103967494494,
+                1.069547539594452
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          },
+          "file_content_cold": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.515624543,
+                "p95_seconds": 0.515624543,
+                "p99_seconds": 0.515624543,
+                "min_seconds": 0.515624543,
+                "max_seconds": 0.515624543,
+                "median_peak_rss_bytes": 5410816,
+                "median_cpu_seconds": 0.21009
+              },
+              "candidate": {
+                "p50_seconds": 0.450146499,
+                "p95_seconds": 0.450146499,
+                "p99_seconds": 0.450146499,
+                "min_seconds": 0.450146499,
+                "max_seconds": 0.450146499,
+                "median_peak_rss_bytes": 5455872,
+                "median_cpu_seconds": 0.152589
+              },
+              "median_speedup": 1.1454594096487687,
+              "paired_median_speedup": 1.1454594096487687,
+              "paired_speedup_bootstrap_95_percent": [
+                1.1454594096487687,
+                1.1454594096487687
+              ]
+            },
+            "sample_counts": {
+              "baseline": 1,
+              "candidate": 1
+            }
+          }
+        }
+      },
+      "complete-hashed-audit-to-file": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.084114752,
+                "p95_seconds": 0.09791015369999997,
+                "p99_seconds": 0.11041261793999999,
+                "min_seconds": 0.077535124,
+                "max_seconds": 0.113538234,
+                "median_peak_rss_bytes": 5410816,
+                "median_cpu_seconds": 0.082178
+              },
+              "candidate": {
+                "p50_seconds": 0.083479839,
+                "p95_seconds": 0.10899286179999994,
+                "p99_seconds": 0.14275258275999997,
+                "min_seconds": 0.075249612,
+                "max_seconds": 0.151192513,
+                "median_peak_rss_bytes": 5398528,
+                "median_cpu_seconds": 0.08105499999999999
+              },
+              "median_speedup": 1.0076055848646281,
+              "paired_median_speedup": 1.0060247521935686,
+              "paired_speedup_bootstrap_95_percent": [
+                0.9638358934001071,
+                1.0672291299422754
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          },
+          "file_content_cold": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.494306151,
+                "p95_seconds": 0.494306151,
+                "p99_seconds": 0.494306151,
+                "min_seconds": 0.494306151,
+                "max_seconds": 0.494306151,
+                "median_peak_rss_bytes": 5476352,
+                "median_cpu_seconds": 0.165505
+              },
+              "candidate": {
+                "p50_seconds": 0.474472743,
+                "p95_seconds": 0.474472743,
+                "p99_seconds": 0.474472743,
+                "min_seconds": 0.474472743,
+                "max_seconds": 0.474472743,
+                "median_peak_rss_bytes": 5398528,
+                "median_cpu_seconds": 0.158447
+              },
+              "median_speedup": 1.0418009428204393,
+              "paired_median_speedup": 1.0418009428204393,
+              "paired_speedup_bootstrap_95_percent": [
+                1.0418009428204393,
+                1.0418009428204393
+              ]
+            },
+            "sample_counts": {
+              "baseline": 1,
+              "candidate": 1
+            }
+          }
+        }
+      },
+      "complete-restore-comparison": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.146694097,
+                "p95_seconds": 0.17491180759999994,
+                "p99_seconds": 0.21230198391999996,
+                "min_seconds": 0.137893866,
+                "max_seconds": 0.221649528,
+                "median_peak_rss_bytes": 7569408,
+                "median_cpu_seconds": 0.146366
+              },
+              "candidate": {
+                "p50_seconds": 0.141949464,
+                "p95_seconds": 0.17602131809999993,
+                "p99_seconds": 0.21243845801999994,
+                "min_seconds": 0.136338289,
+                "max_seconds": 0.221542743,
+                "median_peak_rss_bytes": 7614464,
+                "median_cpu_seconds": 0.141526
+              },
+              "median_speedup": 1.0334248039147227,
+              "paired_median_speedup": 1.0190354617489576,
+              "paired_speedup_bootstrap_95_percent": [
+                0.9743625328106449,
+                1.0640824889950657
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          },
+          "file_content_cold": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 1.016471674,
+                "p95_seconds": 1.016471674,
+                "p99_seconds": 1.016471674,
+                "min_seconds": 1.016471674,
+                "max_seconds": 1.016471674,
+                "median_peak_rss_bytes": 7557120,
+                "median_cpu_seconds": 0.39026700000000003
+              },
+              "candidate": {
+                "p50_seconds": 0.908381022,
+                "p95_seconds": 0.908381022,
+                "p99_seconds": 0.908381022,
+                "min_seconds": 0.908381022,
+                "max_seconds": 0.908381022,
+                "median_peak_rss_bytes": 7561216,
+                "median_cpu_seconds": 0.280656
+              },
+              "median_speedup": 1.1189926356695725,
+              "paired_median_speedup": 1.1189926356695725,
+              "paired_speedup_bootstrap_95_percent": [
+                1.1189926356695725,
+                1.1189926356695725
+              ]
+            },
+            "sample_counts": {
+              "baseline": 1,
+              "candidate": 1
+            }
+          }
+        }
+      },
+      "git-probe": {
+        "measurements": {
+          "warm": {
+            "summary": {
+              "baseline": {
+                "p50_seconds": 0.016986164,
+                "p95_seconds": 0.0185584375,
+                "p99_seconds": 0.0187773835,
+                "min_seconds": 0.015759805,
+                "max_seconds": 0.01883212,
+                "median_peak_rss_bytes": 2670592,
+                "median_cpu_seconds": 0.017172
+              },
+              "candidate": {
+                "p50_seconds": 0.016480355,
+                "p95_seconds": 0.018699427199999997,
+                "p99_seconds": 0.02056133424,
+                "min_seconds": 0.015958945,
+                "max_seconds": 0.021026811,
+                "median_peak_rss_bytes": 2662400,
+                "median_cpu_seconds": 0.016644
+              },
+              "median_speedup": 1.0306916325528184,
+              "paired_median_speedup": 1.0306916325528184,
+              "paired_speedup_bootstrap_95_percent": [
+                0.984205504555397,
+                1.0727335628807773
+              ]
+            },
+            "sample_counts": {
+              "baseline": 15,
+              "candidate": 15
+            }
+          }
+        }
+      }
+    }
+  },
+  "focused_flat_recheck": {
+    "rounds": 100,
+    "order": "interleavedAB/BA",
+    "full_output_equivalence": true,
+    "summary": {
+      "thin": {
+        "p50_seconds": 0.0154188565,
+        "p95_seconds": 0.020177568399999988,
+        "p99_seconds": 0.029046319220000075,
+        "median_cpu_seconds": 0.0152955,
+        "median_peak_rss_bytes": 3833856.0
+      },
+      "fat": {
+        "p50_seconds": 0.014839136,
+        "p95_seconds": 0.01946072245,
+        "p99_seconds": 0.020842851150000005,
+        "median_cpu_seconds": 0.0146945,
+        "median_peak_rss_bytes": 3694592.0
+      },
+      "paired_median_thin_over_fat": 1.0302312749787963,
+      "paired_bootstrap_95_percent": [
+        1.0110039614048967,
+        1.0586251600077152
+      ]
+    }
+  },
+  "release_build_cost": {
+    "scope": "One forced product-binary release recompilation per profile with same Rust1.100.1, same production inputs, already cached profile-specific third-party dependencies and identical explicit codegen-units1. Not cold whole-workspace build comparison; no claim of faster compilation. Development profile unchanged.",
+    "records": [
+      {
+        "profile": "thin",
+        "measurement": {
+          "exit_code": 0,
+          "input_blocks": 302624,
+          "involuntary_context_switches": 529,
+          "major_page_faults": 191,
+          "minor_page_faults": 261382,
+          "output_blocks": 42328,
+          "peak_rss_bytes": 423682048,
+          "seconds": 13.695276329,
+          "system_cpu_seconds": 2.354895,
+          "user_cpu_seconds": 22.503945,
+          "voluntary_context_switches": 1058
+        }
+      },
+      {
+        "profile": "fat",
+        "measurement": {
+          "exit_code": 0,
+          "input_blocks": 96152,
+          "involuntary_context_switches": 499,
+          "major_page_faults": 87,
+          "minor_page_faults": 195785,
+          "output_blocks": 39360,
+          "peak_rss_bytes": 348229632,
+          "seconds": 20.201303449,
+          "system_cpu_seconds": 0.552162,
+          "user_cpu_seconds": 19.577317,
+          "voluntary_context_switches": 698
+        }
+      }
+    ]
+  },
+  "test_preservation": {
+    "baseline_commit": "746d006fc799816e4775d8ab84b4bf94aa3ce4ff",
+    "candidate_runtime_checkpoint": "1ceb3748e0e96fa13cc10c1d601455926cb49779",
+    "baseline_static_count": 58,
+    "candidate_static_count": 120,
+    "note": "Static #[test] function-name inventory across platform-conditional Rust sources. This checks original named test preservation; executed native counts and assertion behavior require the actual Cargo/CI evidence.",
+    "candidate_source_checkpoint": "06ed5f7c795da9fe250ca70b77c4406ced27948a",
+    "missing_baseline_test_count": 0
+  },
+  "rejected_experiments": [
+    {
+      "candidate": "HashSet for traversal visited and file-identity sets",
+      "decision": "reverted to BTreeSet before definitive measurements",
+      "reason": "Early complete-workload trial preserved outputs but restore-comparison median peak RSS was 7,880,704 bytes against 7,471,104 baseline, approximately 409,600 bytes more. Other implementation work was in progress, so this is a rejection signal rather than an isolated causal HashSet benchmark. Extra capacity overhead was not justified; the final measured implementation uses BTreeSet and still retains the held-parent traversal gain."
+    },
+    {
+      "candidate": "Python-parent wait4 RSS accounting",
+      "decision": "discarded as a resource measurement method; not a product implementation",
+      "reason": "A forked child can inherit the Python parent high-water mark. Initial RSS numbers were visibly dominated by the controller and were not used for published memory claims. The final harness runs an exec-started native Rust parent before wait4 to obtain command resource accounting."
+    },
+    {
+      "candidate": "Global syscall tracing",
+      "decision": "unavailable in this managed environment; no privilege bypass",
+      "reason": "Syscall tracing was unavailable; no syscall-count claim is made."
+    },
+    {
+      "candidate": "Destructive shrink cut, removal or forced foreign-language bridge",
+      "decision": "not executed",
+      "reason": "The owner requires feature/content/test preservation, and the changed product runtime is already Rust. All named-tool diagnoses and actual native workload comparisons are recorded in optimization-assessment.json."
+    }
+  ],
+  "repaired_regressions": [
+    {
+      "issue": "Additional per-entry synchronization initially slowed reversible cleanup.",
+      "repair": "Bounded reversible checkpoints retained complete initial/phase/final barriers and per-file identity/content/sync checks; every irreversible deletion still checkpoints individually.",
+      "evidence": "cleanup-benchmark-pre-checkpoint.json and cleanup-benchmark.json"
+    }
+  ]
+}

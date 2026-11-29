@@ -1,0 +1,542 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "tested_runtime_commit": "453ab750f5e8aacb7bd276e39251bec423eaeb9f",
+  "platform_scope": "Linux x86_64",
+  "source_inputs_sha256": {
+    "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+    "crates/storageguard/Cargo.lock": "9e793e5d8580591915892f95450cf7017addf9bb09bf030c70448615cf338c51",
+    "crates/storageguard/Cargo.toml": "e794330cd2bfb92bddba296232eee62c05536c17a967ae0b5b5a6446c60c6e15",
+    "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+    "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+    "crates/storageguard/ci/release.py": "ce800ad238ad6fec2c40800950a980a08b060d01aebd4e4b37fdcd0ce62ff0c8",
+    "crates/storageguard/ci/test_release.py": "5c44e87e57ef72102f4f120a89bcd252bd03502ae6e9cb3bbe2c61714953d650",
+    "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+    "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+    "crates/storageguard/src/backup.rs": "bb0301d038b589f0d1f0ced308c02200c5b62235b650288cc9a777cb7b3bad8c",
+    "crates/storageguard/src/config.rs": "1a7dc6933611a9241a562febb1f3ca5c787915cb7f0932fcd49c77aa8c7271ed",
+    "crates/storageguard/src/fsutil.rs": "e41282f84a52f0fcfbbb22e454a695367183624df4a0318d52357fa4a278a1f0",
+    "crates/storageguard/src/lib.rs": "6d4008fd90235f43bf8522b391111991189262fb2e95574742a0d08ccff99c22",
+    "crates/storageguard/src/main.rs": "3a6d1358b551817caa8a50a0a18f56f790bdd0f1916ecb3a4b0c9cf06e171969",
+    "crates/storageguard/src/plan.rs": "4bf55e1a1a63b9379e4190e2e8a09b9647bca3d1420674f02cde7729088c7210",
+    "crates/storageguard/src/scan.rs": "12e2f0a3402fe16249cd5be286585b65c5a43ccf6edf64bf4f39b740a3c147fb",
+    "crates/storageguard/src/tools.rs": "4408242e377afb56ce155b87c650d6afb426d71f8e835e4067a217e77294df0a",
+    "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+    "crates/storageguard/tests/backup_cli.rs": "0e92e69dd61e61e4f7854c6e83497e1959fea6cd3b0edf444f6ab233a072e3a9",
+    "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+    "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+    "crates/storageguard/tests/cli.rs": "f44542e84bac819d7a4ada5fdce9b54524f5009be9e5e65d220bca8aca910d24",
+    "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+    "crates/storageguard/tests/policy_io.rs": "34717be6962d15f87c3eaa2a50f6307948cb29895d8ae7c6441b8d98ff982019",
+    "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
+  },
+  "source_manifest_sha256": "0781f9b024fc7c359c11a1a1ee075f8d4c8124990322586713d7aa36f619628a",
+  "source_input_count": 25,
+  "binary_identity": {
+    "v0.1.0": {
+      "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
+      "bytes": 2254456
+    },
+    "pass1": {
+      "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
+      "bytes": 2248544
+    },
+    "candidate": {
+      "sha256": "80f2b1356bbfbe2b03752e05f9f0763691220c8569bf685c22e1623f5a68b374",
+      "bytes": 2228392
+    }
+  },
+  "size_reduction_bytes": {
+    "v0.1.0": 26064,
+    "pass1": 20152
+  },
+  "acceptance": {
+    "formatting_passed": true,
+    "native_rust_tests_passed": 127,
+    "real_rustic_and_restic_tests_passed_separately": 2,
+    "total_unique_passing_rust_tests": 129,
+    "python_release_proof_tests_passed": 7,
+    "strict_release_linux_clippy_passed": true,
+    "windows_gnu_compile_and_clippy_passed": true,
+    "native_windows_execution_in_this_local_receipt": false,
+    "real_cargo_proxy_probe_and_locked_offline_metadata_passed": true,
+    "full_shrink_acceptance_passed": true,
+    "tested_binary_matches_prevalidation_build": true,
+    "source_matches_recorded_commit": true,
+    "source_unchanged_during_validation": true
+  },
+  "tool_assessments": {
+    "shrink-anything": {
+      "version": "v0.1.1",
+      "release_url": "https://github.com/EL4CTEO/shrink-anything/releases/tag/v0.1.1",
+      "source_commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "reviewed_linux_archive_sha256": "84776e1814bc9be80964b47869232fd70fe4230adfbc3d05a9e94279048bc358",
+      "latest_release_and_recent_prereleases_checked": true,
+      "scan_metrics": {
+        "files": 21,
+        "lines": 11324,
+        "code_lines": 10232,
+        "bytes": 442461,
+        "deps": 10,
+        "assets": 0,
+        "asset_bytes": 0
+      },
+      "candidate_count": 0,
+      "duplicate_count": 0,
+      "full_acceptance_passed": true,
+      "content_or_feature_cuts": false
+    },
+    "fast-anything": {
+      "version": "v0.9.1",
+      "release_url": "https://github.com/EL4CTEO/fast-anything/releases/tag/v0.9.1",
+      "source_commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "reviewed_linux_archive_sha256": "a5a69a2176a7478133c95638e48ab28da3eae6b8b2fd97aa28b0e0a1945f063b",
+      "latest_release_and_recent_prereleases_checked": true,
+      "native_cli_scan_executed": true,
+      "applicable_native_rust_profile": false,
+      "reason": "The reviewed tool does not support profiling an already native Rust executable."
+    },
+    "rust-anything": {
+      "version": "v5.0.2",
+      "release_url": "https://github.com/erkamyaman/rust-anything/releases/tag/v5.0.2",
+      "source_commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "reviewed_linux_archive_sha256": "0675501ea116cc45de8d55470283e860c0b7c498f3d9431ad1c42638b280995b",
+      "latest_release_and_recent_prereleases_checked": true,
+      "native_production_supported_foreign_source_files": 0,
+      "orchestration_source_files": 3,
+      "orchestration_test_files": 1,
+      "orchestration_lines": 821,
+      "ready_units": 0,
+      "caution_units": 1,
+      "migration_performed": false,
+      "reason": "Production already runs in Rust. The remaining Python files orchestrate acceptance and measurement; no measured hot foreign-language boundary justifies a port. The analyzer's benchmark dependency is an adjacent local helper, not an external package."
+    },
+    "google-migrate-to-rust": {
+      "version": "1.0.0",
+      "source_commit": "43fe24191afdbf13871f27fdea7d532638766ceb",
+      "instructions_url": "https://github.com/google/skills/blob/43fe24191afdbf13871f27fdea7d532638766ceb/skills/developers/migrate-to-rust/SKILL.md",
+      "instructions_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
+      "same_bytes_as_reviewed_prior_pin": true,
+      "applicable_legacy_production_boundary": false,
+      "migration_performed": false
+    }
+  },
+  "fixture": {
+    "files": 8200,
+    "bytes": 101761082,
+    "manifest_sha256": "b8976dd5ceed2e17fe09355627b91c0c97dbc2d0d232078ce48f49dc2c521550"
+  },
+  "cohort": {
+    "completed_process_samples": 252,
+    "warm_rounds_per_binary_and_workload": 15,
+    "file_content_cold_rounds_per_binary_and_content_workload": 3,
+    "complete_outputs_checked": true,
+    "report_files_independently_read_back": true,
+    "fixture_policy_binaries_and_all_inputs_unchanged": true,
+    "method": "Three retained complete native CLI builds; balanced cohort orders; no discarded rounds, reduced work, truncated output or sampled tree. Fresh child processes are measured with the native wait4 helper. Bootstrap intervals use paired complete-process ratios.",
+    "limits": "File-content-cold means fsync plus POSIX_FADV_DONTNEED for fixture file contents only; executable, libraries, metadata and whole host are not cold. Finite-sample intervals describe this measurement window. Three cold samples per binary and workload give limited precision. The final build includes all reviewed second-pass repairs, so these are complete-build measurements, not an isolated causal result for the linear merge. Corrected tool catalog metadata is outside the equal-output cohort. No universal speedup or real-installation performance claim."
+  },
+  "measurements": {
+    "flat-metadata-audit": {
+      "warm": {
+        "sample_count_per_binary": {
+          "v0.1.0": 15,
+          "pass1": 15,
+          "candidate": 15
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.042798845,
+            "p95_seconds": 0.0480116834,
+            "p99_seconds": 0.04907268068,
+            "median_peak_rss_bytes": 4673536,
+            "median_cpu_seconds": 0.042447
+          },
+          "pass1": {
+            "p50_seconds": 0.014196241,
+            "p95_seconds": 0.016938751,
+            "p99_seconds": 0.017499546199999997,
+            "median_peak_rss_bytes": 3670016,
+            "median_cpu_seconds": 0.013953
+          },
+          "candidate": {
+            "p50_seconds": 0.014103808,
+            "p95_seconds": 0.016469487699999997,
+            "p99_seconds": 0.01776969514,
+            "median_peak_rss_bytes": 3678208,
+            "median_cpu_seconds": 0.013727
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 3.02689885430652,
+            "paired_speedup_bootstrap_95_percent": [
+              2.8302282710687203,
+              3.2753131712950037
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 0.9974415421338443,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9506977477814028,
+              1.0425178839119151
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "548808f03d07eedf6f5c62b412c1fea15bf733adb177c6de587d35349029faf3"
+      }
+    },
+    "deep-metadata-audit": {
+      "warm": {
+        "sample_count_per_binary": {
+          "v0.1.0": 15,
+          "pass1": 15,
+          "candidate": 15
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.160364553,
+            "p95_seconds": 0.1910318825,
+            "p99_seconds": 0.1923136917,
+            "median_peak_rss_bytes": 5275648,
+            "median_cpu_seconds": 0.16003499999999998
+          },
+          "pass1": {
+            "p50_seconds": 0.017382631,
+            "p95_seconds": 0.0198129739,
+            "p99_seconds": 0.01981958918,
+            "median_peak_rss_bytes": 3936256,
+            "median_cpu_seconds": 0.017228
+          },
+          "candidate": {
+            "p50_seconds": 0.015014132,
+            "p95_seconds": 0.0188192045,
+            "p99_seconds": 0.0193912753,
+            "median_peak_rss_bytes": 3940352,
+            "median_cpu_seconds": 0.014901
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 10.405491829463584,
+            "paired_speedup_bootstrap_95_percent": [
+              9.491245736275616,
+              10.800645172627272
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 1.0511148143180116,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9379267527112448,
+              1.160738403688052
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "857abee12e259679cbc2253d0d179339ac7ca410cd23a8f25df68f029ba89632"
+      }
+    },
+    "complete-hashed-audit": {
+      "warm": {
+        "sample_count_per_binary": {
+          "v0.1.0": 15,
+          "pass1": 15,
+          "candidate": 15
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.247147427,
+            "p95_seconds": 0.2756817009,
+            "p99_seconds": 0.28744226258,
+            "median_peak_rss_bytes": 7733248,
+            "median_cpu_seconds": 0.246692
+          },
+          "pass1": {
+            "p50_seconds": 0.076955093,
+            "p95_seconds": 0.13626673629999997,
+            "p99_seconds": 0.15756675125999997,
+            "median_peak_rss_bytes": 5386240,
+            "median_cpu_seconds": 0.076665
+          },
+          "candidate": {
+            "p50_seconds": 0.07764129,
+            "p95_seconds": 0.08768886109999999,
+            "p99_seconds": 0.09146468181999999,
+            "median_peak_rss_bytes": 5382144,
+            "median_cpu_seconds": 0.07743900000000001
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 3.1261104497362164,
+            "paired_speedup_bootstrap_95_percent": [
+              3.0658420546113323,
+              3.406168296177692
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 1.042665285703532,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9623059372025482,
+              1.2443111010700563
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "959b471b1e737091e121ac7c9cf27c58f609a785505b27721d42504b7e3a7217"
+      },
+      "file_content_cold": {
+        "sample_count_per_binary": {
+          "v0.1.0": 3,
+          "pass1": 3,
+          "candidate": 3
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.75458409,
+            "p95_seconds": 0.8778997049999999,
+            "p99_seconds": 0.8888610929999999,
+            "median_peak_rss_bytes": 7692288,
+            "median_cpu_seconds": 0.416443
+          },
+          "pass1": {
+            "p50_seconds": 0.565435419,
+            "p95_seconds": 0.6148798449,
+            "p99_seconds": 0.6192749049799999,
+            "median_peak_rss_bytes": 5337088,
+            "median_cpu_seconds": 0.23727
+          },
+          "candidate": {
+            "p50_seconds": 0.45263225,
+            "p95_seconds": 0.5162676167,
+            "p99_seconds": 0.52192409374,
+            "median_peak_rss_bytes": 5382144,
+            "median_cpu_seconds": 0.140354
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 1.709146848950455,
+            "paired_speedup_bootstrap_95_percent": [
+              1.4207455322969125,
+              1.9698142145196238
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 1.1888891213562442,
+            "paired_speedup_bootstrap_95_percent": [
+              1.0804397709822882,
+              1.405157778044763
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "959b471b1e737091e121ac7c9cf27c58f609a785505b27721d42504b7e3a7217"
+      }
+    },
+    "complete-hashed-report": {
+      "warm": {
+        "sample_count_per_binary": {
+          "v0.1.0": 15,
+          "pass1": 15,
+          "candidate": 15
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.254184814,
+            "p95_seconds": 0.2965073459,
+            "p99_seconds": 0.31335044518,
+            "median_peak_rss_bytes": 7774208,
+            "median_cpu_seconds": 0.251851
+          },
+          "pass1": {
+            "p50_seconds": 0.082330895,
+            "p95_seconds": 0.12137107139999993,
+            "p99_seconds": 0.15456731027999998,
+            "median_peak_rss_bytes": 5378048,
+            "median_cpu_seconds": 0.080574
+          },
+          "candidate": {
+            "p50_seconds": 0.082122239,
+            "p95_seconds": 0.11803743899999995,
+            "p99_seconds": 0.14429291019999996,
+            "median_peak_rss_bytes": 5316608,
+            "median_cpu_seconds": 0.080499
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 2.991747028131357,
+            "paired_speedup_bootstrap_95_percent": [
+              2.859042654356831,
+              3.2866857628257256
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 0.9855314939338025,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9581027328047756,
+              1.062660424431259
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "959b471b1e737091e121ac7c9cf27c58f609a785505b27721d42504b7e3a7217"
+      },
+      "file_content_cold": {
+        "sample_count_per_binary": {
+          "v0.1.0": 3,
+          "pass1": 3,
+          "candidate": 3
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.718994778,
+            "p95_seconds": 0.7804281507,
+            "p99_seconds": 0.78588889494,
+            "median_peak_rss_bytes": 7733248,
+            "median_cpu_seconds": 0.40686
+          },
+          "pass1": {
+            "p50_seconds": 0.54300321,
+            "p95_seconds": 0.6281808434999999,
+            "p99_seconds": 0.6357521886999999,
+            "median_peak_rss_bytes": 5431296,
+            "median_cpu_seconds": 0.230815
+          },
+          "candidate": {
+            "p50_seconds": 0.443209816,
+            "p95_seconds": 0.542765107,
+            "p99_seconds": 0.5516144662,
+            "median_peak_rss_bytes": 5382144,
+            "median_cpu_seconds": 0.140265
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 1.581289750035094,
+            "paired_speedup_bootstrap_95_percent": [
+              1.2982303677081315,
+              1.7762559685726818
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 1.0183503246236767,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9804567133935369,
+              1.4757279849099416
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "959b471b1e737091e121ac7c9cf27c58f609a785505b27721d42504b7e3a7217"
+      }
+    },
+    "complete-restore-comparison": {
+      "warm": {
+        "sample_count_per_binary": {
+          "v0.1.0": 15,
+          "pass1": 15,
+          "candidate": 15
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 0.45068648,
+            "p95_seconds": 0.4994652824,
+            "p99_seconds": 0.50109259088,
+            "median_peak_rss_bytes": 7430144,
+            "median_cpu_seconds": 0.44953
+          },
+          "pass1": {
+            "p50_seconds": 0.143804246,
+            "p95_seconds": 0.1601722047,
+            "p99_seconds": 0.17726555453999998,
+            "median_peak_rss_bytes": 7606272,
+            "median_cpu_seconds": 0.143669
+          },
+          "candidate": {
+            "p50_seconds": 0.134564516,
+            "p95_seconds": 0.1524816287,
+            "p99_seconds": 0.15652513054,
+            "median_peak_rss_bytes": 7610368,
+            "median_cpu_seconds": 0.133188
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 3.4049822242886085,
+            "paired_speedup_bootstrap_95_percent": [
+              3.29376098757049,
+              3.5273916766885307
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 1.0756004277950968,
+            "paired_speedup_bootstrap_95_percent": [
+              1.0184525317209183,
+              1.1326517389597583
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "d1df4eb3cc74fce196dfd5996336d795daae935b77f20b812871cac399ab7bd9"
+      },
+      "file_content_cold": {
+        "sample_count_per_binary": {
+          "v0.1.0": 3,
+          "pass1": 3,
+          "candidate": 3
+        },
+        "summary": {
+          "v0.1.0": {
+            "p50_seconds": 1.397990593,
+            "p95_seconds": 1.4819651325999998,
+            "p99_seconds": 1.4894295361199998,
+            "median_peak_rss_bytes": 7512064,
+            "median_cpu_seconds": 0.7624540000000001
+          },
+          "pass1": {
+            "p50_seconds": 0.909030793,
+            "p95_seconds": 0.9628127824,
+            "p99_seconds": 0.96759340368,
+            "median_peak_rss_bytes": 7634944,
+            "median_cpu_seconds": 0.275027
+          },
+          "candidate": {
+            "p50_seconds": 1.036394612,
+            "p95_seconds": 1.0957426784,
+            "p99_seconds": 1.10101806208,
+            "median_peak_rss_bytes": 7413760,
+            "median_cpu_seconds": 0.403416
+          }
+        },
+        "comparisons": {
+          "v0.1.0": {
+            "paired_median_speedup": 1.348897974587309,
+            "paired_speedup_bootstrap_95_percent": [
+              1.2437830785213988,
+              1.6690256429780617
+            ]
+          },
+          "pass1": {
+            "paired_median_speedup": 0.9347680389137337,
+            "paired_speedup_bootstrap_95_percent": [
+              0.8028362087645894,
+              1.0173674931590257
+            ]
+          }
+        },
+        "complete_json_and_output_bytes_equal": true,
+        "complete_output_sha256": "d1df4eb3cc74fce196dfd5996336d795daae935b77f20b812871cac399ab7bd9"
+      }
+    }
+  },
+  "private_receipt_sha256": {
+    "full_cohort": "33a303de74b86a68427b0191e43a9b044e5007e348d32e6d7b5f2344feb8914f",
+    "acceptance": "8a65bb59d77b271d376f6bcd3c3b26aa7c764fb26f9c542f1628ba31df792df0",
+    "shrink_acceptance": "b573fce523738f761da69c847708655a9c17f12093d5aaacc05b7617e92971e1",
+    "named_tool_execution": "90a118dcb3b049d5a4355136942e754434363c4461429ecac93c9d91969751d8"
+  },
+  "publication_scope": "This allowlisted summary contains source/tool pins, artifact identities, validation totals and aggregate distributions. Raw logs, local environment details, process metadata, command dumps and individual test-name inventories remain private."
+}

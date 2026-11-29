@@ -6,7 +6,7 @@ Checked **2026-11-29** against official documentation, source and GitHub release
 
 **Rustic is the owner's selected default.** StorageGuard invokes its real native CLI. It does not replace Rustic with Restic because of an experimental-platform label. An observed defect should be reproduced, diagnosed, repaired when feasible, and tested again. Restic remains an explicitly selected alternative; there is no silent fallback or automatic repository migration.
 
-The current adapter implements initialization, backup creation, snapshot listing, full repository data checking, exact-snapshot restoration into a fresh destination, and retention preview. Every operation is available through StorageGuard's CLI and returns a JSON envelope. Upstream commands with JSON preserve that JSON in `stdout`; text-only commands remain text in the envelope. This is command-specific structured coverage, not a claim that every upstream command emits JSON.
+The current adapter implements initialization, explicit Rustic compression configuration, backup creation, snapshot listing, full repository data checking, exact-snapshot restoration into a fresh destination, and retention preview. Every operation is available through StorageGuard's CLI. Without `--execute`, it returns the reviewed command specification; execution returns a JSON result envelope. Captured upstream JSON/JSONL is text in `stdout`, with completeness and truncation reported by the envelope; text-only commands remain text. Use explicit output files when complete large output is needed. This is command-specific structured coverage, not a claim that every upstream command emits JSON.
 
 ### Evaluated options
 
@@ -25,7 +25,7 @@ One chosen local recovery repository is sufficient. Do not create parallel perma
 
 ## Rustic commands actually implemented
 
-The controller supplies an explicit local repository, password-file path, cache directory, and an absolute reserved profile path whose `.toml` file must not exist. This prevents silently loading unrelated user/system hooks or implicit sources. The common runner strips inherited `RUSTIC_*`/`RESTIC_*` variables before spawning. It verifies the executable's recorded SHA-256 and uses direct argument arrays, with no command shell.
+The controller supplies an explicit local repository, password-file path, cache directory, and an absolute reserved profile path whose `.toml` file must not exist. This prevents silently loading unrelated user/system hooks or implicit sources. The common runner strips inherited `RUSTIC_*`/`RESTIC_*` variables before spawning. It verifies the executable's recorded SHA-256 and uses direct argument arrays, with no command shell. The following sketches show those arguments; angle-bracket values are placeholders, and optional exclusion lines apply only when their configured paths fall within the source root.
 
 ```text
 rustic --repository <BACKUP_ROOT> --password-file <PASSWORD_FILE>
@@ -33,20 +33,29 @@ rustic --repository <BACKUP_ROOT> --password-file <PASSWORD_FILE>
        --use-profile <DEV_ROOT>/.storageguard/rustic-managed-profile
        --no-progress <OPERATION>
 
-init --set-version 2
+init --set-version 2 [--set-compression=<EXPLICIT_LEVEL>]
 config --set-compression=<EXPLICIT_LEVEL>
-backup --json --one-file-system --label <PROJECT>
-       --glob !.storageguard --glob !.storageguard.json
-       [--glob !/<DISPOSABLE_RELATIVE_PATH>] -- .
+backup --json --one-file-system --label=<PROJECT>
+       --glob !/.storageguard --glob !/.storageguard.json
+       [--glob !/<ESCAPED_SELECTED_POLICY_RELATIVE_PATH>]
+       [--glob !/<ESCAPED_CURRENT_STDOUT_RELATIVE_PATH>]
+       [--glob !/<ESCAPED_CURRENT_STDERR_RELATIVE_PATH>]
+       [--glob !/<ESCAPED_DISPOSABLE_RELATIVE_PATH>] -- .
 snapshots --json
 check --read-data
 restore <FULL_64_HEX_SNAPSHOT_ID> <FRESH_RESTORE_DIRECTORY>
 --dry-run forget --json --keep-last <POSITIVE_COUNT>
 ```
 
-The working directory is the configured development root. Source `.` makes the restored tree portable and lets anchored disposal exclusions refer to the intended directory. Actual testing caught an earlier absolute-source recipe that did not match an anchored disposable exclusion; the implemented relative-source recipe passed the sentinel test.
+The backend's working directory is the configured development root. Source `.` makes the restored tree portable and lets root-anchored exclusions refer to the intended directory. Only the root controller state and root default policy are omitted by their reserved names; a nested source directory named `.storageguard` or a nested `.storageguard.json` remains eligible for backup unless separately excluded. Actual testing caught an earlier absolute-source recipe that did not match an anchored disposable exclusion; the implemented relative-source recipe passed the sentinel test.
 
-Cleanup protections and backup exclusions have separate meanings. Files protected from cleanup still enter recovery snapshots. The controller excludes its state, local policy, and explicitly configured disposable output roots. If a disposable root overlaps a cleanup exclusion or deployment target, that disposable root is retained in the backup so a protected descendant is not silently omitted.
+The adapter escapes paths literally, including brackets, wildcards, backslashes and other pattern metacharacters. For example, selected policy `custom-policy[1]!.json` is omitted while sibling `custom-policy1!.json` is preserved. Windows uses `--iglob` in place of `--glob` to respect case-insensitive path matching. Do not substitute unescaped path strings into these patterns.
+
+Cleanup protections and backup exclusions have separate meanings. Files protected from cleanup still enter recovery snapshots. The controller excludes its root state, root default policy, actual selected policy when inside the source root, current invocation's raw output files, and explicitly configured disposable output roots. If a disposable root overlaps a cleanup exclusion or deployment target, that disposable root is retained in the backup so a protected descendant is not silently omitted.
+
+StorageGuard resolves a relative `--config` from the caller's working directory. Relative restore destinations and `--stdout-file`/`--stderr-file` destinations resolve from the configured development root instead. The selected policy is checked as a regular file without following symbolic links and must have exactly one hard link. An external policy needs no source exclusion. These rules apply to both implemented backends.
+
+For backup creation, the current invocation's `--stdout-file` and `--stderr-file` paths are excluded before the runner creates them, so a snapshot cannot capture its own incomplete output. This is a per-invocation exclusion; ordinary reports from earlier invocations are not permanently added to the policy. Keep recurring logs inside `.storageguard/logs` when they should always remain outside recovery snapshots. A restore destination that overlaps either current output path is rejected before any output file is created or backend is launched.
 
 Rustic compression is a **repository setting**. `auto` retains Rustic's default at initialization; explicit levels `-7..22` use `init --set-compression=<LEVEL>` (`0` disables compression). Convenience values map as follows: `off=0`, `fastest=-1`, `better=6`, `max=22`. These names describe presets, not benchmark winners. To change future writes in an existing repository, set an explicit local compression value, inspect `storageguard backup configure`, then use `storageguard backup configure --execute`. This emits `rustic config --set-compression=<LEVEL>`. It does not recompress old blobs or prune the repository. `auto` is rejected for this action because it means preserve the existing setting. Restic uses the configured compression on each backup and has no equivalent configure action here.
 
@@ -60,14 +69,20 @@ Use common arguments `--repo <BACKUP_ROOT> --password-file <PASSWORD_FILE> --cac
 
 ```text
 init --repository-version 2
-backup --compression auto --one-file-system
-       --exclude <STATE_DIRECTORY> --exclude <LOCAL_POLICY>
-       [--exclude <DISPOSABLE_PATH>] -- <DEV_ROOT>
+backup --compression <CONFIGURED_PRESET> --one-file-system
+       --exclude <ESCAPED_ABSOLUTE_STATE_DIRECTORY>
+       --exclude <ESCAPED_ABSOLUTE_DEFAULT_POLICY>
+       [--exclude <ESCAPED_ABSOLUTE_SELECTED_POLICY>]
+       [--exclude <ESCAPED_ABSOLUTE_CURRENT_STDOUT_PATH>]
+       [--exclude <ESCAPED_ABSOLUTE_CURRENT_STDERR_PATH>]
+       [--exclude <ESCAPED_ABSOLUTE_DISPOSABLE_PATH>] -- <DEV_ROOT>
 snapshots
 check --read-data
 restore <FULL_SNAPSHOT_ID> --target <FRESH_DIRECTORY> --verify
 forget --dry-run --keep-last <POSITIVE_COUNT>
 ```
+
+The configured Restic compression preset is `auto`, `off`, `fastest`, `better` or `max`. Exclusion paths are absolute and escaped using Restic's pattern syntax, including any metacharacters in the development root itself; Windows uses `--iexclude`. The selected-policy, current-output and protected-disposable rules described above also apply here.
 
 Restic can preserve a source path hierarchy beneath the restore destination. Compare the corresponding restored source directory, not an arbitrary parent. Its [scripting reference](https://restic.readthedocs.io/en/stable/075_scripting.html) defines JSON/JSONL output and exit codes. A nonzero exit, including incomplete-source exit `3`, remains a failure. Unknown exit codes are failures. Do not infer success merely from a snapshot ID appearing in output.
 
@@ -85,9 +100,11 @@ Restic's [Windows restore documentation](https://restic.readthedocs.io/en/stable
 
 ## Native evidence and remaining acceptance
 
-The ignored integration test `rustic_round_trip` requires `STORAGEGUARD_RUSTIC_BIN` and fails if explicitly selected without that executable. It uses a generated, disposable 20-file corpus with repeated text, pseudorandom bytes, duplicate content, Unicode names, and an empty directory. It exercises init, two backups, full data check, listing, retention preview and restore; independently compares SHA-256 values; confirms state/disposable omissions and cleanup-protected file inclusion; and confirms wrong-password failure.
+The ignored integration test `rustic_round_trip` requires `STORAGEGUARD_RUSTIC_BIN` and fails if explicitly selected without that executable. Its generated, disposable corpus contains **24 files / 3,277,286 bytes**, including repeated text, pseudorandom bytes, duplicate content, Unicode names, pattern-sensitive names, and an empty directory. It exercises init, initial and unchanged backups, full data checks, listing, retention preview, explicit compression configuration and exact-snapshot restore. It independently compares SHA-256 values; confirms state/disposable omissions, nested reserved-name preservation and cleanup-protected file inclusion; and confirms wrong-password failure. The unchanged snapshot adds zero new file bytes.
 
-See [Linux round-trip receipt](../evidence/rustic-linux-roundtrip.json). It records actual timings, source bytes, binary hash and limitations. This small synthetic workload establishes functionality, not a universal speed ranking or a claim that real user installations have been backed up.
+Both `rustic_round_trip` and the explicitly selected `restic_literal_exclusions_round_trip` run through the shipping StorageGuard CLI. They pass a relative custom policy from a caller directory different from the source root, restore the literal lookalike sibling, and execute an additional backup/restore pair with raw stdout/stderr files. They compare complete captured output, confirm those active files and the actual selected policy are absent from restoration, and reject a restore/output collision before creating either destination. Both native receipts require the five corresponding sentinels: `custom_policy_excluded`, `literal_custom_policy_sibling_preserved`, `relative_policy_resolved_from_caller_directory`, `active_output_files_excluded`, and `restore_output_overlap_rejected_before_creation`.
+
+See the [Rustic Linux round-trip receipt](../evidence/rustic-linux-roundtrip.json), [Restic Linux receipt](../evidence/restic-linux-smoke.json), and [local validation manifest](../evidence/local-validation.json). They bind native results to the tested executable, source manifest and actual command logs; the Rustic receipt also records timings and corpus bytes. These small synthetic workloads establish functionality, not a universal speed ranking, a complete metadata-fidelity guarantee, native Windows acceptance, or a claim that real user installations have been backed up.
 
 Official Rustic 0.12.0 release archive digests used for acquisition:
 

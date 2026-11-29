@@ -1,187 +1,106 @@
 {
+  "schema_version": 2,
   "date": "2026-11-29",
+  "scope": "Current local Linux release-profile acceptance. Native Windows execution and final cloud release gates have separate exact-candidate receipts.",
   "platform": "Linux x86_64",
   "toolchain": "Rust 1.100.1",
-  "version": "storageguard 0.1.0",
-  "native_test_count": 51,
-  "native_ignored_count": 1,
-  "separate_real_rustic_roundtrip": true,
-  "total_executed_passing_tests": 52,
+  "version": "storageguard 0.2.0",
+  "tested_runtime_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+  "equivalent_public_runtime_checkpoint": "78f56866af686df70d141912186f2cfe5ee9fda3",
+  "binary": {
+    "bytes": 2234104,
+    "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
+  },
+  "native_rust_tests_passed": 127,
+  "real_backend_rust_tests_passed_separately": 2,
+  "total_unique_passing_rust_tests": 129,
+  "python_release_proof_tests_passed": 7,
   "commands": [
     {
-      "command": "cargo test --locked --all-targets",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "test",
-        "--locked",
-        "--all-targets"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
+      "check": "format",
       "status": "passed",
       "exit_code": 0,
-      "elapsed_ms": 2674,
-      "log": ".storageguard-dev/final-tests-c495410.log",
-      "log_sha256": "2a768ede020aaed40e1c89b4434187778dc1705544c6a53b3404800c9a294668",
-      "passed": 51,
-      "ignored": 1,
-      "separately_run_ignored": 1
-    },
-    {
-      "command": "cargo fmt -- --check",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "fmt",
-        "--",
-        "--check"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
-      "status": "passed",
-      "exit_code": 0,
-      "elapsed_ms": 118,
-      "log": ".storageguard-dev/final-fmt-c495410.log",
+      "elapsed_ms": 215,
       "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "command": "cargo clippy --locked --all-targets -- -D warnings",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "clippy",
-        "--locked",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
+      "check": "release-proof-tests",
       "status": "passed",
       "exit_code": 0,
-      "elapsed_ms": 598,
-      "log": ".storageguard-dev/final-clippy-c495410.log",
-      "log_sha256": "c8bd270e37d3d8ef7a6888b1ffbe43b25c11fcb3b9aa8566843ef55999ab3e47"
+      "elapsed_ms": 164,
+      "log_sha256": "11665028de9b0e0b88de2dd3d906d2923bcad7e8aa9cdd8717944bb3fe735fa0",
+      "python_tests": 7
     },
     {
-      "command": "cargo clippy --locked --all-targets --target x86_64-pc-windows-gnu -- -D warnings",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "clippy",
-        "--locked",
-        "--all-targets",
-        "--target",
-        "x86_64-pc-windows-gnu",
-        "--",
-        "-D",
-        "warnings"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
+      "check": "native-rust-tests",
       "status": "passed",
       "exit_code": 0,
-      "elapsed_ms": 90,
-      "log": ".storageguard-dev/final-windows-clippy-c495410.log",
-      "log_sha256": "736e2582f563605dd272e5fb977840b0c0767377d27b6940c440caf75eec7157",
+      "elapsed_ms": 22456,
+      "log_sha256": "edb1f755fd511b67453cd9d25bbd2fba962b5a726acf3ab2fc3b1a70e74ceadb",
+      "passed": 127,
+      "ignored": 2
+    },
+    {
+      "check": "linux-clippy",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_ms": 1471,
+      "log_sha256": "0d74c9638172d544e6b687335abcd4c126580e173d05b03a78acbb117863c99a"
+    },
+    {
+      "check": "windows-gnu-compile-lint",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_ms": 1478,
+      "log_sha256": "c2795d7e9b87935801fa03ccc951775c1ecf29b08882ecf0841f4352401870f9",
       "native_windows_execution": false
     },
     {
-      "command": "cargo test --locked --test backup_cli rustic_round_trip -- --ignored --nocapture",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "test",
-        "--locked",
-        "--test",
-        "backup_cli",
-        "rustic_round_trip",
-        "--",
-        "--ignored",
-        "--nocapture"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
+      "check": "rustic-round-trip",
       "status": "passed",
       "exit_code": 0,
-      "elapsed_ms": 12155,
-      "log": ".storageguard-dev/final-rustic-c495410.log",
-      "log_sha256": "3cc53666344311c212804bd46d666e7d1d7a6d4a9c5fea534271209d1e804b1f",
-      "environment": {
-        "STORAGEGUARD_RUSTIC_BIN": "<DEV_ROOT>/.storageguard-dev/tools/rustic/rustic",
-        "STORAGEGUARD_BACKUP_EVIDENCE": ".storageguard-dev/final-rustic-roundtrip-c495410.json"
-      }
+      "elapsed_ms": 4934,
+      "log_sha256": "9b9711303fe10575137498cc294fe4cb01a8df935c713c542b37919328aba449",
+      "passed": 1,
+      "ignored": 0
     },
     {
-      "command": "cargo build --locked --release",
-      "argv": [
-        "<DEV_ROOT>/.storageguard-dev/cargo/bin/cargo",
-        "build",
-        "--locked",
-        "--release"
-      ],
-      "cwd": "<DEV_ROOT>/crates/storageguard",
+      "check": "restic-round-trip",
       "status": "passed",
       "exit_code": 0,
-      "elapsed_ms": 11672,
-      "log": ".storageguard-dev/final-build-c495410.log",
-      "log_sha256": "47a33e9ccdd9c991fc773c2225f7f3124013d3b479279c46a503cf021102f500"
+      "elapsed_ms": 10310,
+      "log_sha256": "7184d3bb6e6748d0d6625efc48c982d3139f0634721ac073d83a4695c184db46",
+      "passed": 1,
+      "ignored": 0
     },
     {
-      "command": "storageguard --version; storageguard tools list",
-      "argv_vectors": [
-        [
-          "storageguard",
-          "--version"
-        ],
-        [
-          "storageguard",
-          "tools",
-          "list"
-        ]
-      ],
+      "check": "release-build",
       "status": "passed",
-      "tool_catalog_entries": 18,
-      "log": ".storageguard-dev/final-binary-smoke-c495410.log",
-      "log_sha256": "b51b2a4aca7285eff526febb57f0e59a03b261375a01731e229af2f3aa944ab2"
+      "exit_code": 0,
+      "elapsed_ms": 65,
+      "log_sha256": "222a02ed477d249a21359df8cae975864a62d848f4739cadc5b00b6190a963c6"
+    },
+    {
+      "check": "version-smoke",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_ms": 2,
+      "log_sha256": "8639b131343cc39166ea783a441de1b3698f494ad5f727270c2d2aa7e778e686"
+    },
+    {
+      "check": "catalog-smoke",
+      "status": "passed",
+      "exit_code": 0,
+      "elapsed_ms": 4,
+      "log_sha256": "ce5a9485b507f6a27cee39883c7ff8481c46b3a44806e82660370d631ef1685f"
     }
   ],
-  "binary": {
-    "bytes": 2254456,
-    "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be"
-  },
-  "source_sha256": {
-    ".cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
-    "Cargo.lock": "2d96f1c144af4b43ac534eebe3de70e35d02b603a41d9061c2e660dad927852d",
-    "Cargo.toml": "ea9879ad6df0f086c14bee2243ad66781d8ccc74a011a0502b8b4da6c9d8b14a",
-    "ci/release.py": "e199a8c08f9937156047e99f72d5efde250b3181f24c40d20336c20d406d7494",
-    "rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
-    "src/backup.rs": "7132a0a8e64250bad662a71a44d81954b339d8a8f6da1026ab8ccac4674fd574",
-    "src/config.rs": "793188fad9b1a5b97bdb060efc17ad5c36f7691bc298bfa0f1b5a9efbdeedbeb",
-    "src/fsutil.rs": "98811017e119009c9f1e4b50f1717de94e7a0b1befde03c1ade380d3f8ea489f",
-    "src/lib.rs": "95c5094ea9c8f88e4f866a579aa1a84ff1687e1f9902526c472bae093d67306a",
-    "src/main.rs": "d700f95e00361e5282830ae0d8a7acf19c00a14f397ade3cb247cf43ca4731d9",
-    "src/plan.rs": "ebe43430e349618a54da75450d984c367ba32564d8d9e7a1575fc620f7a96481",
-    "src/scan.rs": "74f1cd96a767af51c0ddeabd248393cb2f9c0bb5787c408c8af965a43dd7fbc1",
-    "src/tools.rs": "99affe6491c5fdfd26b703d36d2d8fd07fc777084a6343cba1a3d6a8a924a38e",
-    "tests/backup_cli.rs": "e5b62e7bb362feff0bd589d67842cf4c473018c4f5114706f3d11eb1f7bff729",
-    "tests/cancellation.rs": "e613e00a38445c5876a262fa95632b652d596d14b30247befb279a5f4063df0b",
-    "tests/cleanup.rs": "8a7f3a2a2fb4b67be048c2baa06ef41f7b49784cf1a7e15257cd960d93d47435",
-    "tests/cli.rs": "80c9ac688a51cfb5acf44a43d888a3f04f95ac687c7db99f6e3d1f5891aff7f2",
-    "tests/fs_primitives.rs": "e91cbb1673c4c7a73642d2e89b232236cd470d698329197b443520ea074639ad",
-    "tests/receipt_integrity.rs": "3dc553f40fb1d2135712f847d07970324b9b44755d94e0ed6756a11461390ffb"
-  },
-  "command_log_sha256": {
-    "final-tests-c495410": "2a768ede020aaed40e1c89b4434187778dc1705544c6a53b3404800c9a294668",
-    "final-fmt-c495410": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "final-clippy-c495410": "c8bd270e37d3d8ef7a6888b1ffbe43b25c11fcb3b9aa8566843ef55999ab3e47",
-    "final-windows-clippy-c495410": "736e2582f563605dd272e5fb977840b0c0767377d27b6940c440caf75eec7157",
-    "final-rustic-c495410": "3cc53666344311c212804bd46d666e7d1d7a6d4a9c5fea534271209d1e804b1f",
-    "final-build-c495410": "47a33e9ccdd9c991fc773c2225f7f3124013d3b479279c46a503cf021102f500"
-  },
-  "command_manifest": ".storageguard-dev/final-validation-commands-c495410.json",
-  "environment": {
-    "TMPDIR": "<DEV_ROOT>/.storageguard-dev/verification-temp",
-    "NO_COLOR": "1",
-    "CARGO_HOME": "<DEV_ROOT>/.storageguard-dev/cargo",
-    "RUSTUP_HOME": "<DEV_ROOT>/.storageguard-dev/rustup",
-    "CARGO_TARGET_DIR": "<DEV_ROOT>/.storageguard-dev/target",
-    "CARGO_TERM_COLOR": "never"
-  },
-  "source_unchanged_during_validation": true,
+  "source_input_count": 25,
+  "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454",
   "source_matches_recorded_commit": true,
-  "scope": "Synthetic fixtures only; no real installations, user data, cleanup or backup affected. Windows-target strict Clippy is compile/lint evidence; Windows runtime acceptance is separately recorded by native CI.",
-  "tested_runtime_commit": "c495410687408af599018bcb310b05830d6537e2"
+  "source_unchanged_during_validation": true,
+  "tool_catalog_entries": 18,
+  "actual_cargo_proxy_acceptance": "cargo-proxy-acceptance.json",
+  "raw_receipt_sha256": "16ce8c93a1c722862beb379744eb20d930b14145def0282a422a1d1225244339",
+  "raw_logs_public": false
 }

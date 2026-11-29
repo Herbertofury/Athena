@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "surface": "StorageGuard 0.2.0 native Linux CLI and first-use, tool, recovery and release guides",
+  "entryPoints": [
+    "Native command help",
+    "Policy-free tool catalog",
+    "crates/storageguard/README.md"
+  ],
+  "journeys": [
+    "Discover supported tools and recover from an invalid command or missing local policy",
+    "Edit exclusions and inspect their exact inventory effect without assuming installation paths",
+    "Review a synthetic cleanup batch, quarantine and restore its exact bytes, and explicitly control optional execution"
+  ],
+  "artifact": {
+    "version": "0.2.0",
+    "binarySha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+    "binaryBytes": 2234104,
+    "testedRuntimeCommit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+    "assessedSourceInputsMatchedCommit": true
+  },
+  "acceptanceScope": {
+    "host": "Linux native release executable",
+    "input": "Headless direct argument vectors; complete stdout and stderr retained",
+    "localAcceptance": "passed",
+    "exactSourceNativeWindowsRuntime": "pending",
+    "exactCloudReleaseGates": "pending",
+    "performanceAdoption": "Separate optimization review: retain the earlier uncertain slower cold median alongside the final controlled comparison and exact-binary controls. This local discovery proof makes no universal improvement claim"
+  },
+  "checks": {
+    "nativeCommandExecutions": 68,
+    "firstUseAndErrorRecovery": true,
+    "followedSuggestedHelpAndInitialization": true,
+    "policyFreeCatalogEntries": 18,
+    "changedControlHelpPurposeEffectsDefaultsAndRecovery": true,
+    "editableExclusionAddShowAuditRemoveShow": true,
+    "removedExclusionBecomesVisibleToAudit": true,
+    "dotAndOmittedRootAuditsByteIdentical": true,
+    "quarantineRestoreExactBytes": true,
+    "protectedAndUnselectedSentinelsUnchanged": true,
+    "optionalWorkerPreviewInvocations": 0,
+    "optionalWorkerExplicitExecuteInvocations": 1,
+    "unbindPreventsFurtherInvocation": true,
+    "completeConcurrentComparisonRounds": 4,
+    "fullyOverlappedCatalogActions": 24,
+    "independentCancellationAndFailureSurvivorsPassed": true,
+    "independentCompletedOutputUnchangedAfterLaterCompletion": true,
+    "sourceInputsAndComparisonFixtureUnchanged": true,
+    "realRusticRoundTripFiles": 24,
+    "realRusticRoundTripBytes": 3277286,
+    "localDocumentationLinksResolved": 11,
+    "absoluteHttpsDocumentationLinksSyntaxChecked": 71
+  },
+  "discoveryLatency": {
+    "scope": "Same candidate, native subprocess wall time; finite descriptive sample summaries",
+    "busySamples": 24,
+    "busySeconds": {
+      "p50": 0.001207103,
+      "p95": 0.001427747,
+      "p99": 0.00144861057
+    },
+    "idleSamples": 4,
+    "idleSeconds": {
+      "p50": 0.0013499175000000001,
+      "p95": 0.0015573952,
+      "p99": 0.00158079664
+    },
+    "crossVersionCatalogSpeedupClaimed": false
+  },
+  "proof": {
+    "privateCompleteExecutionReceiptSha256": "a7497ebc5a99c1856a6b98d0bda92d79cabdfee69bc0101c00cdd4d0bc5d09a1",
+    "privateGuideReviewSha256": "d84d1043fe56846f4a3eca15774218b0a4ed2f6440121c260926ed5a8f142745",
+    "privateRealRusticReceiptSha256": "d84744e82f0922e083062679a29bee1a4b11d802262fff11803aace96642db4d",
+    "guideSha256": {
+      "crates/storageguard/README.md": "5cbe08758e4be1569ac4730fe99f1046f64508aaa2fbfe1b6045db15cb75b404",
+      "crates/storageguard/docs/CLI-TOOLS.md": "4c7605aee01a7c2278cfa3833c22e30d3d630170c51af405cd216a526edf7396",
+      "crates/storageguard/docs/BACKUP-RESEARCH.md": "cc9cba1b582c1bf7d4012888484c5518b6c0cff559ac3cd5993aa6f862d7656e",
+      "crates/storageguard/docs/RELEASE.md": "7e44977ffc1769d572eff59aea350a82eda34f93a1941e344e8e7c55879fe3c2"
+    },
+    "relatedEvidence": [
+      "crates/storageguard/evidence/local-validation.json",
+      "crates/storageguard/evidence/rustic-linux-roundtrip.json",
+      "crates/storageguard/evidence/performance-comparison.json"
+    ]
+  },
+  "pillars": {
+    "usability": {
+      "status": "passed",
+      "check": "Complete fresh setup, recover from two representative mistakes, and restore a reviewed synthetic batch without altering its protected sentinel",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience.json#/checks",
+        "crates/storageguard/README.md",
+        "crates/storageguard/evidence/local-validation.json"
+      ]
+    },
+    "usefulness": {
+      "status": "passed",
+      "check": "Show exact exclusion effects, recover the complete selected bytes and retain the real Rustic content-restore result",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience.json#/checks",
+        "crates/storageguard/evidence/rustic-linux-roundtrip.json"
+      ]
+    },
+    "interactability": {
+      "status": "passed",
+      "check": "Exercise actual configuration, inspection, quarantine, undo, preview, explicit execution and unbinding through direct CLI input",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience.json#/checks",
+        "crates/storageguard/docs/CLI-TOOLS.md"
+      ]
+    },
+    "helpfulness": {
+      "status": "passed",
+      "check": "Before activation, inspect backup action effects, preview/execute behavior, exact restore requirements, timeout ranges/defaults/termination/result and budget gate/clear behavior in actual CLI help. Follow suggested error recovery, prove preview is dormant, and separately prove cancellation and failure leave an independent command usable",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience.json#/checks",
+        "crates/storageguard/docs/BACKUP-RESEARCH.md",
+        "crates/storageguard/evidence/local-validation.json"
+      ]
+    },
+    "instantAccess": {
+      "status": "passed",
+      "check": "Reach help or the full policy-free tool catalog directly and finish discovery during independently running complete comparisons",
+      "firstAction": "Open native help or the policy-free tool catalog",
+      "steps": 1,
+      "comparison": "Four same-candidate idle samples and 24 fully overlapped catalog actions; all complete outputs identical. Version comparison belongs to the separate complete-workload evidence, including the earlier uncertain slower cold median and final exact-binary controls. No cross-version catalog or universal speedup is claimed.",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience.json#/discoveryLatency",
+        "crates/storageguard/evidence/performance-comparison.json"
+      ]
+    }
+  },
+  "limits": [
+    "Synthetic Linux CLI proof; no human-user study, GUI integration, native Windows runtime or published release is inferred",
+    "Finite latency samples do not establish population tails, whole-machine cold start or Windows performance",
+    "The host network was not disabled; policy-free local help/catalog behavior requires no optional worker or account",
+    "Independent process-owned outputs do not establish a future UI stale-result merge protocol",
+    "Guide hashes exclude separately changing performance/validation reports; external URLs received syntax checks here, not live retrieval",
+    "This local product-experience pass does not waive the separate optimization, native cloud, Wiki or publication gates"
+  ],
+  "source_equivalent_public_checkpoint": {
+    "commit": "78f56866af686df70d141912186f2cfe5ee9fda3",
+    "tree": "b41e3733cbcf3b27403b46faefc4e262c6242e7b",
+    "url": "https://github.com/Herbertofury/Athena/commit/78f56866af686df70d141912186f2cfe5ee9fda3",
+    "independentlyMatchedSourceBuildTestBlobs": 25,
+    "testedLocalCommitPreserved": "93972cbd2bee3265cf6ad7ba074833552616f224"
+  }
+}

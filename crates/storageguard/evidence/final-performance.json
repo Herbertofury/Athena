@@ -1,0 +1,1481 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-29",
+  "tested_runtime_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+  "platform_scope": "Linux x86_64",
+  "source_input_count": 25,
+  "source_inputs_sha256": {
+    "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+    "crates/storageguard/Cargo.lock": "9e793e5d8580591915892f95450cf7017addf9bb09bf030c70448615cf338c51",
+    "crates/storageguard/Cargo.toml": "e794330cd2bfb92bddba296232eee62c05536c17a967ae0b5b5a6446c60c6e15",
+    "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+    "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+    "crates/storageguard/ci/release.py": "ce800ad238ad6fec2c40800950a980a08b060d01aebd4e4b37fdcd0ce62ff0c8",
+    "crates/storageguard/ci/test_release.py": "5c44e87e57ef72102f4f120a89bcd252bd03502ae6e9cb3bbe2c61714953d650",
+    "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+    "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+    "crates/storageguard/src/backup.rs": "bb0301d038b589f0d1f0ced308c02200c5b62235b650288cc9a777cb7b3bad8c",
+    "crates/storageguard/src/config.rs": "1a7dc6933611a9241a562febb1f3ca5c787915cb7f0932fcd49c77aa8c7271ed",
+    "crates/storageguard/src/fsutil.rs": "e41282f84a52f0fcfbbb22e454a695367183624df4a0318d52357fa4a278a1f0",
+    "crates/storageguard/src/lib.rs": "6d4008fd90235f43bf8522b391111991189262fb2e95574742a0d08ccff99c22",
+    "crates/storageguard/src/main.rs": "7e2cb4d60f922ef5b0c14a386a141d3fb64462243e87ad745cf3436f6f0ddb54",
+    "crates/storageguard/src/plan.rs": "4bf55e1a1a63b9379e4190e2e8a09b9647bca3d1420674f02cde7729088c7210",
+    "crates/storageguard/src/scan.rs": "12e2f0a3402fe16249cd5be286585b65c5a43ccf6edf64bf4f39b740a3c147fb",
+    "crates/storageguard/src/tools.rs": "4408242e377afb56ce155b87c650d6afb426d71f8e835e4067a217e77294df0a",
+    "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+    "crates/storageguard/tests/backup_cli.rs": "0e92e69dd61e61e4f7854c6e83497e1959fea6cd3b0edf444f6ab233a072e3a9",
+    "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+    "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+    "crates/storageguard/tests/cli.rs": "ad20b165e18b8eb1f1007f2c1cf0ea927fd4dcc8b8c0d72de194e3e029a3bb96",
+    "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+    "crates/storageguard/tests/policy_io.rs": "34717be6962d15f87c3eaa2a50f6307948cb29895d8ae7c6441b8d98ff982019",
+    "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
+  },
+  "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454",
+  "binary_identity": {
+    "pass1": {
+      "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
+      "bytes": 2248544
+    },
+    "final": {
+      "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+      "bytes": 2234104
+    }
+  },
+  "size_reduction_bytes_vs_pass1": 14440,
+  "acceptance": {
+    "formatting_passed": true,
+    "ordinary_native_rust_tests_passed": 127,
+    "real_rustic_and_restic_tests_passed_separately": 2,
+    "total_unique_passing_rust_tests": 129,
+    "python_release_proof_tests_passed": 7,
+    "strict_release_linux_clippy_passed": true,
+    "windows_gnu_compile_and_clippy_passed": true,
+    "native_windows_execution_in_this_local_receipt": false,
+    "real_cargo_proxy_probe_and_locked_offline_metadata_passed": true,
+    "full_shrink_acceptance_passed": true,
+    "source_matches_recorded_commit": true,
+    "source_unchanged_during_validation": true,
+    "tool_catalog_entries": 18
+  },
+  "tool_assessments": {
+    "shrink-anything": {
+      "version": "v0.1.1",
+      "release_url": "https://github.com/EL4CTEO/shrink-anything/releases/tag/v0.1.1",
+      "source_commit": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "reviewed_linux_archive_sha256": "84776e1814bc9be80964b47869232fd70fe4230adfbc3d05a9e94279048bc358",
+      "latest_release_and_recent_prereleases_checked": true,
+      "scan_metrics": {
+        "files": 21,
+        "lines": 11415,
+        "code_lines": 10299,
+        "bytes": 448249,
+        "deps": 10,
+        "assets": 0,
+        "asset_bytes": 0
+      },
+      "candidate_count": 0,
+      "duplicate_count": 0,
+      "full_acceptance_passed": true,
+      "content_or_feature_cuts": false
+    },
+    "fast-anything": {
+      "version": "v0.9.1",
+      "release_url": "https://github.com/EL4CTEO/fast-anything/releases/tag/v0.9.1",
+      "source_commit": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "reviewed_linux_archive_sha256": "a5a69a2176a7478133c95638e48ab28da3eae6b8b2fd97aa28b0e0a1945f063b",
+      "latest_release_and_recent_prereleases_checked": true,
+      "native_cli_scan_executed": true,
+      "applicable_native_rust_profile": false,
+      "reason": "The reviewed tool does not support profiling an already native Rust executable."
+    },
+    "rust-anything": {
+      "version": "v5.0.2",
+      "release_url": "https://github.com/erkamyaman/rust-anything/releases/tag/v5.0.2",
+      "source_commit": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "reviewed_linux_archive_sha256": "0675501ea116cc45de8d55470283e860c0b7c498f3d9431ad1c42638b280995b",
+      "latest_release_and_recent_prereleases_checked": true,
+      "native_production_supported_foreign_source_files": 0,
+      "orchestration_source_files": 3,
+      "orchestration_test_files": 1,
+      "orchestration_lines": 821,
+      "ready_units": 0,
+      "caution_units": 1,
+      "migration_performed": false,
+      "reason": "Production already runs in Rust. The remaining Python files orchestrate acceptance and measurement; no measured hot foreign-language boundary justifies a port. The analyzer's benchmark dependency is an adjacent local helper, not an external package."
+    },
+    "google-migrate-to-rust": {
+      "version": "1.0.0",
+      "source_commit": "43fe24191afdbf13871f27fdea7d532638766ceb",
+      "instructions_url": "https://github.com/google/skills/blob/43fe24191afdbf13871f27fdea7d532638766ceb/skills/developers/migrate-to-rust/SKILL.md",
+      "instructions_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
+      "same_bytes_as_reviewed_prior_pin": true,
+      "applicable_legacy_production_boundary": false,
+      "migration_performed": false
+    }
+  },
+  "fixture": {
+    "files": 8200,
+    "bytes": 101761082,
+    "manifest_sha256": "b8976dd5ceed2e17fe09355627b91c0c97dbc2d0d232078ce48f49dc2c521550"
+  },
+  "measurement_helper_sha256": "f1a0b33aed9bea9fd3f5ebaabaa03cc19a5802fa0f0a494e1469b502fddf1085",
+  "planned_warm_pairs": 15,
+  "planned_cold_rounds": 20,
+  "completed_process_samples": 110,
+  "method": "Complete restore comparison for every process. Fifteen alternating warm pairs (8/7 first positions), then twenty four-position Williams rounds. Cold A/A labels invoke the exact same executable path and argv with no label passed to the process. Each label occupies each position five times. Before every cold process, fsync plus POSIX_FADV_DONTNEED all fixture file contents. No samples are removed, reduced or replaced.",
+  "predeclared_analysis": {
+    "ratio_direction": "final/pass1 cost; values above one are more expensive",
+    "cold_cross_version_statistic": "Median of per-round final mean-of-two divided by pass1 mean-of-two; bootstrap whole rounds",
+    "aa_statistic": "Median of within-round B/A cost ratios for each identical binary and argv",
+    "warm_statistic": "Median of paired final/pass1 cost ratios",
+    "bootstrap_repeats": 10000,
+    "bootstrap_seed": 20261129,
+    "confidence_interval": "Interpolated 2.5 and 97.5 percentiles",
+    "adverse_statistical_flag": "Any positive-cost interval entirely above 1.0 is adverse, including effects smaller than 5%",
+    "practical_materiality_screen": "Report whether the entire cost-ratio interval exceeds 1.05 and whether it crosses 1.05; 5% is not an accepted regression budget",
+    "zero_baseline_costs": "Use paired absolute differences; flag an interval entirely above zero",
+    "warm_win": "Warm wall-cost interval entirely below 1.0; all other resource flags still reported",
+    "protected_metrics": [
+      "seconds",
+      "total_cpu_seconds",
+      "user_cpu_seconds",
+      "system_cpu_seconds",
+      "peak_rss_bytes",
+      "input_blocks",
+      "output_blocks"
+    ],
+    "diagnostic_metrics": [
+      "minor_page_faults",
+      "major_page_faults",
+      "voluntary_context_switches",
+      "involuntary_context_switches"
+    ],
+    "tail_reporting": "All per-process p50/p95/p99 retained; paired/block bootstrap p95/p99 wall-cost ratios reported separately"
+  },
+  "limits": "Warm refers to ordinary fixture file caches after integrity verification. Cold refers only to fixture file contents; executable, libraries, metadata and whole host are not cold. A/A can reveal identical-program variability but does not automatically explain or cancel cross-version adverse effects. Finite measurement windows and bootstrap intervals do not identify a source-code cause. Earlier 252-, 30- and 36-process cohorts remain separate and unchanged.",
+  "full_json_and_output_bytes_equal": true,
+  "complete_output_sha256": "d1df4eb3cc74fce196dfd5996336d795daae935b77f20b812871cac399ab7bd9",
+  "fixture_policy_binaries_helper_all_inputs_unchanged": true,
+  "aa_exact_binary_and_argv_equality_verified": true,
+  "warm": {
+    "per_build_summary": {
+      "pass1": {
+        "processes": 15,
+        "p50_seconds": 0.14467455,
+        "p95_seconds": 0.1727007169,
+        "p99_seconds": 0.17623139538,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.13184,
+            "median": 0.14428,
+            "max": 0.171491
+          },
+          "user_cpu_seconds": {
+            "min": 0.078896,
+            "median": 0.099906,
+            "max": 0.1226
+          },
+          "system_cpu_seconds": {
+            "min": 0.028086,
+            "median": 0.041035,
+            "max": 0.068468
+          },
+          "peak_rss_bytes": {
+            "min": 7499776,
+            "median": 7622656,
+            "max": 7696384
+          },
+          "input_blocks": {
+            "min": 0,
+            "median": 0,
+            "max": 832
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1523,
+            "median": 1525,
+            "max": 1526
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 2,
+            "median": 2,
+            "max": 106
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 1,
+            "max": 30
+          }
+        }
+      },
+      "final": {
+        "processes": 15,
+        "p50_seconds": 0.131080147,
+        "p95_seconds": 0.142830116,
+        "p99_seconds": 0.1432412512,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.127029,
+            "median": 0.130364,
+            "max": 0.142823
+          },
+          "user_cpu_seconds": {
+            "min": 0.068416,
+            "median": 0.093673,
+            "max": 0.109506
+          },
+          "system_cpu_seconds": {
+            "min": 0.020143,
+            "median": 0.036623,
+            "max": 0.061076
+          },
+          "peak_rss_bytes": {
+            "min": 7536640,
+            "median": 7663616,
+            "max": 7680000
+          },
+          "input_blocks": {
+            "min": 0,
+            "median": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1517,
+            "median": 1519,
+            "max": 1521
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 2,
+            "median": 2,
+            "max": 4
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 1,
+            "max": 7
+          }
+        }
+      }
+    },
+    "final_over_pass1": {
+      "rounds_or_pairs": 15,
+      "resource_intervals": {
+        "seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.14467455,
+          "right_median_round_cost": 0.131080147,
+          "median_paired_effect": 0.9200117007277263,
+          "bootstrap_95_percent": [
+            0.8545237100399389,
+            0.965894332590208
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": true,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "total_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.14428,
+          "right_median_round_cost": 0.130364,
+          "median_paired_effect": 0.9230884069379224,
+          "bootstrap_95_percent": [
+            0.8712952614357082,
+            0.9651683812147739
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": true,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "user_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.099906,
+          "right_median_round_cost": 0.093673,
+          "median_paired_effect": 0.9376113546733931,
+          "bootstrap_95_percent": [
+            0.8162982394403746,
+            1.0284353565976476
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "system_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.041035,
+          "right_median_round_cost": 0.036623,
+          "median_paired_effect": 1.0234462329532752,
+          "bootstrap_95_percent": [
+            0.6470029794940702,
+            1.2417214903378375
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": true,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "peak_rss_bytes": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 7622656,
+          "right_median_round_cost": 7663616,
+          "median_paired_effect": 0.9994623655913979,
+          "bootstrap_95_percent": [
+            0.9962100703844071,
+            1.0080645161290323
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "input_blocks": {
+          "protected": true,
+          "effect_kind": "right_minus_left_absolute_difference",
+          "left_median_round_cost": 0,
+          "right_median_round_cost": 0,
+          "median_paired_effect": 0,
+          "bootstrap_95_percent": [
+            0.0,
+            0.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": null,
+          "interval_crosses_5_percent_cost_increase": null,
+          "relative_5_percent_screen_inapplicable": true
+        },
+        "output_blocks": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 8,
+          "right_median_round_cost": 8,
+          "median_paired_effect": 1.0,
+          "bootstrap_95_percent": [
+            1.0,
+            1.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "minor_page_faults": {
+          "protected": false,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 1525,
+          "right_median_round_cost": 1519,
+          "median_paired_effect": 0.9960604070912672,
+          "bootstrap_95_percent": [
+            0.9954128440366973,
+            0.9967191601049868
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": true,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "major_page_faults": {
+          "protected": false,
+          "effect_kind": "right_minus_left_absolute_difference",
+          "left_median_round_cost": 0,
+          "right_median_round_cost": 0,
+          "median_paired_effect": 0,
+          "bootstrap_95_percent": [
+            0.0,
+            0.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": null,
+          "interval_crosses_5_percent_cost_increase": null,
+          "relative_5_percent_screen_inapplicable": true
+        },
+        "voluntary_context_switches": {
+          "protected": false,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 2,
+          "right_median_round_cost": 2,
+          "median_paired_effect": 1.0,
+          "bootstrap_95_percent": [
+            1.0,
+            1.5
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": true,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "involuntary_context_switches": {
+          "protected": false,
+          "effect_kind": "right_minus_left_absolute_difference",
+          "left_median_round_cost": 1,
+          "right_median_round_cost": 1,
+          "median_paired_effect": 0,
+          "bootstrap_95_percent": [
+            -2.0,
+            1.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": null,
+          "interval_crosses_5_percent_cost_increase": null,
+          "relative_5_percent_screen_inapplicable": true
+        }
+      },
+      "wall_tail_intervals": {
+        "p95": {
+          "right_over_left_cost_ratio": 0.8270383502965065,
+          "paired_or_round_bootstrap_95_percent": [
+            0.775883811937804,
+            0.9389698133829394
+          ],
+          "adverse_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false
+        },
+        "p99": {
+          "right_over_left_cost_ratio": 0.8128021167348486,
+          "paired_or_round_bootstrap_95_percent": [
+            0.7811584064766398,
+            0.9389698133829394
+          ],
+          "adverse_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false
+        }
+      }
+    }
+  },
+  "cold": {
+    "per_build_summary": {
+      "pass1": {
+        "processes": 40,
+        "p50_seconds": 0.9837666615,
+        "p95_seconds": 1.1073065620999998,
+        "p99_seconds": 1.1279695842600002,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.263753,
+            "median": 0.3710335,
+            "max": 0.495402
+          },
+          "user_cpu_seconds": {
+            "min": 0.089368,
+            "median": 0.10703499999999999,
+            "max": 0.145497
+          },
+          "system_cpu_seconds": {
+            "min": 0.156435,
+            "median": 0.2581105,
+            "max": 0.38849
+          },
+          "peak_rss_bytes": {
+            "min": 7372800,
+            "median": 7628800.0,
+            "max": 7696384
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1523,
+            "median": 1525.0,
+            "max": 1526
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8196,
+            "median": 8203.0,
+            "max": 8209
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 2.0,
+            "max": 49
+          }
+        }
+      },
+      "final": {
+        "processes": 40,
+        "p50_seconds": 0.9634256525,
+        "p95_seconds": 1.15645798445,
+        "p99_seconds": 1.18385991505,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.23748200000000003,
+            "median": 0.3428255,
+            "max": 0.513562
+          },
+          "user_cpu_seconds": {
+            "min": 0.067217,
+            "median": 0.107674,
+            "max": 0.14757
+          },
+          "system_cpu_seconds": {
+            "min": 0.141484,
+            "median": 0.237904,
+            "max": 0.403662
+          },
+          "peak_rss_bytes": {
+            "min": 7417856,
+            "median": 7614464.0,
+            "max": 7680000
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1516,
+            "median": 1518.5,
+            "max": 1524
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8197,
+            "median": 8204.0,
+            "max": 8209
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 1.0,
+            "max": 45
+          }
+        }
+      }
+    },
+    "per_label_summary": {
+      "pass1_A": {
+        "processes": 20,
+        "p50_seconds": 0.9837666615,
+        "p95_seconds": 1.0816378014999999,
+        "p99_seconds": 1.1013707835,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.263753,
+            "median": 0.374607,
+            "max": 0.495402
+          },
+          "user_cpu_seconds": {
+            "min": 0.093079,
+            "median": 0.1075685,
+            "max": 0.145497
+          },
+          "system_cpu_seconds": {
+            "min": 0.162691,
+            "median": 0.265443,
+            "max": 0.38849
+          },
+          "peak_rss_bytes": {
+            "min": 7495680,
+            "median": 7630848.0,
+            "max": 7696384
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1523,
+            "median": 1525.0,
+            "max": 1526
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8196,
+            "median": 8202.0,
+            "max": 8208
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 2.0,
+            "max": 16
+          }
+        }
+      },
+      "pass1_B": {
+        "processes": 20,
+        "p50_seconds": 0.98029756,
+        "p95_seconds": 1.1264870593,
+        "p99_seconds": 1.12849905746,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.26460700000000004,
+            "median": 0.3635355,
+            "max": 0.491271
+          },
+          "user_cpu_seconds": {
+            "min": 0.089368,
+            "median": 0.1056545,
+            "max": 0.138209
+          },
+          "system_cpu_seconds": {
+            "min": 0.156435,
+            "median": 0.24937949999999998,
+            "max": 0.378157
+          },
+          "peak_rss_bytes": {
+            "min": 7372800,
+            "median": 7626752.0,
+            "max": 7688192
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1523,
+            "median": 1524.0,
+            "max": 1526
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8200,
+            "median": 8203.5,
+            "max": 8209
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 2.0,
+            "max": 49
+          }
+        }
+      },
+      "final_A": {
+        "processes": 20,
+        "p50_seconds": 1.0003658715000001,
+        "p95_seconds": 1.15645798445,
+        "p99_seconds": 1.17735745929,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.24684899999999999,
+            "median": 0.3640935,
+            "max": 0.513562
+          },
+          "user_cpu_seconds": {
+            "min": 0.067217,
+            "median": 0.10317299999999999,
+            "max": 0.14757
+          },
+          "system_cpu_seconds": {
+            "min": 0.148873,
+            "median": 0.26182,
+            "max": 0.394358
+          },
+          "peak_rss_bytes": {
+            "min": 7417856,
+            "median": 7632896.0,
+            "max": 7680000
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1516,
+            "median": 1519.0,
+            "max": 1524
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8197,
+            "median": 8204.0,
+            "max": 8209
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 1.5,
+            "max": 45
+          }
+        }
+      },
+      "final_B": {
+        "processes": 20,
+        "p50_seconds": 0.9382969605,
+        "p95_seconds": 1.1381354274,
+        "p99_seconds": 1.17536847188,
+        "resources": {
+          "total_cpu_seconds": {
+            "min": 0.23748200000000003,
+            "median": 0.30094449999999995,
+            "max": 0.511961
+          },
+          "user_cpu_seconds": {
+            "min": 0.076135,
+            "median": 0.11138300000000001,
+            "max": 0.137727
+          },
+          "system_cpu_seconds": {
+            "min": 0.141484,
+            "median": 0.1869675,
+            "max": 0.403662
+          },
+          "peak_rss_bytes": {
+            "min": 7462912,
+            "median": 7614464.0,
+            "max": 7680000
+          },
+          "input_blocks": {
+            "min": 262160,
+            "median": 262160.0,
+            "max": 262160
+          },
+          "output_blocks": {
+            "min": 8,
+            "median": 8.0,
+            "max": 8
+          },
+          "minor_page_faults": {
+            "min": 1516,
+            "median": 1518.0,
+            "max": 1523
+          },
+          "major_page_faults": {
+            "min": 0,
+            "median": 0.0,
+            "max": 0
+          },
+          "voluntary_context_switches": {
+            "min": 8200,
+            "median": 8204.0,
+            "max": 8209
+          },
+          "involuntary_context_switches": {
+            "min": 0,
+            "median": 1.0,
+            "max": 18
+          }
+        }
+      }
+    },
+    "final_mean_over_pass1_mean": {
+      "rounds_or_pairs": 20,
+      "resource_intervals": {
+        "seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.979475676,
+          "right_median_round_cost": 0.96130943575,
+          "median_paired_effect": 0.9780071369028063,
+          "bootstrap_95_percent": [
+            0.9220128172268012,
+            1.0792494716862073
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": true,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "total_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.3622285,
+          "right_median_round_cost": 0.3279525,
+          "median_paired_effect": 0.8916652289354403,
+          "bootstrap_95_percent": [
+            0.8084937313746994,
+            1.21754753226814
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": true,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "user_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.10792175,
+          "right_median_round_cost": 0.10569049999999999,
+          "median_paired_effect": 0.9745509797924321,
+          "bootstrap_95_percent": [
+            0.912587368665075,
+            1.0244336164561065
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "system_cpu_seconds": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 0.25553325000000005,
+          "right_median_round_cost": 0.22252125,
+          "median_paired_effect": 0.8479843242497305,
+          "bootstrap_95_percent": [
+            0.7341278479671082,
+            1.3032508705589025
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": true,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "peak_rss_bytes": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 7596032.0,
+          "right_median_round_cost": 7614464.0,
+          "median_paired_effect": 1.0025611638472998,
+          "bootstrap_95_percent": [
+            0.992474141760264,
+            1.0067404344652924
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "input_blocks": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 262160.0,
+          "right_median_round_cost": 262160.0,
+          "median_paired_effect": 1.0,
+          "bootstrap_95_percent": [
+            1.0,
+            1.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "output_blocks": {
+          "protected": true,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 8.0,
+          "right_median_round_cost": 8.0,
+          "median_paired_effect": 1.0,
+          "bootstrap_95_percent": [
+            1.0,
+            1.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "minor_page_faults": {
+          "protected": false,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 1524.5,
+          "right_median_round_cost": 1519.0,
+          "median_paired_effect": 0.9959023907028366,
+          "bootstrap_95_percent": [
+            0.995736306985897,
+            0.9963922597572975
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": true,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "major_page_faults": {
+          "protected": false,
+          "effect_kind": "right_minus_left_absolute_difference",
+          "left_median_round_cost": 0.0,
+          "right_median_round_cost": 0.0,
+          "median_paired_effect": 0.0,
+          "bootstrap_95_percent": [
+            0.0,
+            0.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": null,
+          "interval_crosses_5_percent_cost_increase": null,
+          "relative_5_percent_screen_inapplicable": true
+        },
+        "voluntary_context_switches": {
+          "protected": false,
+          "effect_kind": "right_over_left_ratio",
+          "left_median_round_cost": 8203.25,
+          "right_median_round_cost": 8203.75,
+          "median_paired_effect": 1.0000304766548824,
+          "bootstrap_95_percent": [
+            0.9997867543924999,
+            1.000213319869715
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false,
+          "interval_crosses_5_percent_cost_increase": false,
+          "relative_5_percent_screen_inapplicable": false
+        },
+        "involuntary_context_switches": {
+          "protected": false,
+          "effect_kind": "right_minus_left_absolute_difference",
+          "left_median_round_cost": 3.0,
+          "right_median_round_cost": 1.75,
+          "median_paired_effect": -1.0,
+          "bootstrap_95_percent": [
+            -3.5,
+            1.0
+          ],
+          "adverse_interval_excludes_equality": false,
+          "favorable_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": null,
+          "interval_crosses_5_percent_cost_increase": null,
+          "relative_5_percent_screen_inapplicable": true
+        }
+      },
+      "wall_tail_intervals": {
+        "p95": {
+          "right_over_left_cost_ratio": 1.0443882697279288,
+          "paired_or_round_bootstrap_95_percent": [
+            0.9707242910358037,
+            1.0946394550263905
+          ],
+          "adverse_interval_excludes_equality": false,
+          "interval_entirely_above_5_percent_cost_increase": false
+        },
+        "p99": {
+          "right_over_left_cost_ratio": 1.0495495016620209,
+          "paired_or_round_bootstrap_95_percent": [
+            1.0027476934247594,
+            1.0778950651704113
+          ],
+          "adverse_interval_excludes_equality": true,
+          "interval_entirely_above_5_percent_cost_increase": false
+        }
+      }
+    },
+    "aa_controls": {
+      "pass1": {
+        "rounds_or_pairs": 20,
+        "resource_intervals": {
+          "seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.9837666615,
+            "right_median_round_cost": 0.98029756,
+            "median_paired_effect": 0.9839488396039738,
+            "bootstrap_95_percent": [
+              0.9040012516159444,
+              1.034527453702145
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "total_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.374607,
+            "right_median_round_cost": 0.3635355,
+            "median_paired_effect": 0.9635817444778902,
+            "bootstrap_95_percent": [
+              0.7527998237603668,
+              1.1262785260490298
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "user_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.1075685,
+            "right_median_round_cost": 0.1056545,
+            "median_paired_effect": 0.9825964317041057,
+            "bootstrap_95_percent": [
+              0.869870979890331,
+              1.0649689150060853
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "system_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.265443,
+            "right_median_round_cost": 0.24937949999999998,
+            "median_paired_effect": 0.8653021262180414,
+            "bootstrap_95_percent": [
+              0.7214076842692259,
+              1.336244716984144
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "peak_rss_bytes": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 7630848.0,
+            "right_median_round_cost": 7626752.0,
+            "median_paired_effect": 0.995724793117327,
+            "bootstrap_95_percent": [
+              0.9889446066823102,
+              0.9997334754797441
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": true,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "input_blocks": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 262160.0,
+            "right_median_round_cost": 262160.0,
+            "median_paired_effect": 1.0,
+            "bootstrap_95_percent": [
+              1.0,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "output_blocks": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 8.0,
+            "right_median_round_cost": 8.0,
+            "median_paired_effect": 1.0,
+            "bootstrap_95_percent": [
+              1.0,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "minor_page_faults": {
+            "protected": false,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 1525.0,
+            "right_median_round_cost": 1524.0,
+            "median_paired_effect": 0.9993444771501623,
+            "bootstrap_95_percent": [
+              0.9990166080157412,
+              1.000327868852459
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "major_page_faults": {
+            "protected": false,
+            "effect_kind": "right_minus_left_absolute_difference",
+            "left_median_round_cost": 0.0,
+            "right_median_round_cost": 0.0,
+            "median_paired_effect": 0.0,
+            "bootstrap_95_percent": [
+              0.0,
+              0.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": null,
+            "interval_crosses_5_percent_cost_increase": null,
+            "relative_5_percent_screen_inapplicable": true
+          },
+          "voluntary_context_switches": {
+            "protected": false,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 8202.0,
+            "right_median_round_cost": 8203.5,
+            "median_paired_effect": 1.0001219066213412,
+            "bootstrap_95_percent": [
+              0.999999977727174,
+              1.0002438429651304
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "involuntary_context_switches": {
+            "protected": false,
+            "effect_kind": "right_minus_left_absolute_difference",
+            "left_median_round_cost": 2.0,
+            "right_median_round_cost": 2.0,
+            "median_paired_effect": 0.0,
+            "bootstrap_95_percent": [
+              -3.5,
+              2.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": null,
+            "interval_crosses_5_percent_cost_increase": null,
+            "relative_5_percent_screen_inapplicable": true
+          }
+        },
+        "wall_tail_intervals": {
+          "p95": {
+            "right_over_left_cost_ratio": 1.041464210790159,
+            "paired_or_round_bootstrap_95_percent": [
+              0.9314681354415445,
+              1.07002150244546
+            ],
+            "adverse_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false
+          },
+          "p99": {
+            "right_over_left_cost_ratio": 1.024631372437346,
+            "paired_or_round_bootstrap_95_percent": [
+              0.9825973720229887,
+              1.054421262357494
+            ],
+            "adverse_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false
+          }
+        }
+      },
+      "final": {
+        "rounds_or_pairs": 20,
+        "resource_intervals": {
+          "seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 1.0003658715000001,
+            "right_median_round_cost": 0.9382969605,
+            "median_paired_effect": 1.0311588290573628,
+            "bootstrap_95_percent": [
+              0.9040566061790791,
+              1.0787933744468672
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "total_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.3640935,
+            "right_median_round_cost": 0.30094449999999995,
+            "median_paired_effect": 0.9240098736672373,
+            "bootstrap_95_percent": [
+              0.7415116709177185,
+              1.1641914762182162
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "user_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.10317299999999999,
+            "right_median_round_cost": 0.11138300000000001,
+            "median_paired_effect": 1.0644257919677163,
+            "bootstrap_95_percent": [
+              0.9574711428504494,
+              1.172640249435683
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "system_cpu_seconds": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 0.26182,
+            "right_median_round_cost": 0.1869675,
+            "median_paired_effect": 0.7900447245139056,
+            "bootstrap_95_percent": [
+              0.6069215739275922,
+              1.1567419306103175
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": true,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "peak_rss_bytes": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 7632896.0,
+            "right_median_round_cost": 7614464.0,
+            "median_paired_effect": 0.9992,
+            "bootstrap_95_percent": [
+              0.9914666666666667,
+              1.0086067778375472
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "input_blocks": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 262160.0,
+            "right_median_round_cost": 262160.0,
+            "median_paired_effect": 1.0,
+            "bootstrap_95_percent": [
+              1.0,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "output_blocks": {
+            "protected": true,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 8.0,
+            "right_median_round_cost": 8.0,
+            "median_paired_effect": 1.0,
+            "bootstrap_95_percent": [
+              1.0,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "minor_page_faults": {
+            "protected": false,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 1519.0,
+            "right_median_round_cost": 1518.0,
+            "median_paired_effect": 0.999671052631579,
+            "bootstrap_95_percent": [
+              0.9990127244989946,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "major_page_faults": {
+            "protected": false,
+            "effect_kind": "right_minus_left_absolute_difference",
+            "left_median_round_cost": 0.0,
+            "right_median_round_cost": 0.0,
+            "median_paired_effect": 0.0,
+            "bootstrap_95_percent": [
+              0.0,
+              0.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": null,
+            "interval_crosses_5_percent_cost_increase": null,
+            "relative_5_percent_screen_inapplicable": true
+          },
+          "voluntary_context_switches": {
+            "protected": false,
+            "effect_kind": "right_over_left_ratio",
+            "left_median_round_cost": 8204.0,
+            "right_median_round_cost": 8204.0,
+            "median_paired_effect": 1.000121862052157,
+            "bootstrap_95_percent": [
+              0.999756312982679,
+              1.000365742153142
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false,
+            "interval_crosses_5_percent_cost_increase": false,
+            "relative_5_percent_screen_inapplicable": false
+          },
+          "involuntary_context_switches": {
+            "protected": false,
+            "effect_kind": "right_minus_left_absolute_difference",
+            "left_median_round_cost": 1.5,
+            "right_median_round_cost": 1.0,
+            "median_paired_effect": 0.0,
+            "bootstrap_95_percent": [
+              -2.5,
+              1.0
+            ],
+            "adverse_interval_excludes_equality": false,
+            "favorable_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": null,
+            "interval_crosses_5_percent_cost_increase": null,
+            "relative_5_percent_screen_inapplicable": true
+          }
+        },
+        "wall_tail_intervals": {
+          "p95": {
+            "right_over_left_cost_ratio": 0.984156314110526,
+            "paired_or_round_bootstrap_95_percent": [
+              0.8730308963740915,
+              1.091404311231453
+            ],
+            "adverse_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false
+          },
+          "p99": {
+            "right_over_left_cost_ratio": 0.9983106342136742,
+            "paired_or_round_bootstrap_95_percent": [
+              0.9204071978741761,
+              1.0891228969055466
+            ],
+            "adverse_interval_excludes_equality": false,
+            "interval_entirely_above_5_percent_cost_increase": false
+          }
+        }
+      }
+    }
+  },
+  "all_adverse_flags": {
+    "warm": {
+      "adverse_protected_resource_intervals": [],
+      "adverse_wall_tail_intervals": []
+    },
+    "cold": {
+      "adverse_protected_resource_intervals": [],
+      "adverse_wall_tail_intervals": [
+        "p99"
+      ]
+    },
+    "aa_pass1": {
+      "adverse_protected_resource_intervals": [],
+      "adverse_wall_tail_intervals": []
+    },
+    "aa_final": {
+      "adverse_protected_resource_intervals": [],
+      "adverse_wall_tail_intervals": []
+    }
+  },
+  "interpretation": {
+    "warm": "The final artifact retains a measured complete-comparison wall and total-CPU improvement over the first-pass artifact; the paired intervals lie below equal cost.",
+    "cold_medians": "No protected median cost has an adverse interval excluding equality in the final controlled window. Wall, total CPU and system CPU intervals remain broad; a cold speedup or strict small-margin noninferiority is not established. The earlier adverse system-CPU result did not repeat and remains retained in its separate receipt.",
+    "cold_tail": "The cold per-process p99 estimate is adverse: ratio 1.0495495016620209 with interval [1.0027476934247594,1.0778950651704113]. This is explicitly flagged despite its point estimate being below 5%. Same-window identical-program p99 A/A intervals include the observed cross-version tail ratio, showing limited tail repeatability; they do not identify a host cause or automatically cancel the flag.",
+    "claims": "No universal speedup, guaranteed cold nonregression, measured peak-memory reduction or established host-noise explanation is claimed.",
+    "rejected_diagnostic": "The fixed-request diagnostic did not improve full comparison or tiny-file audit and failed the untouched strict consumption-bound test as expected. It was reverted in the isolated worktree. Shipping source retains the observed-length-plus-one-byte bound."
+  },
+  "prior_evidence_preserved_separately": {
+    "three_version_252_process_summary_sha256": "26f7df0b452703f2d2feb5fcdd7e205622eb84a208ddcbd4c79ff8689308d1df",
+    "15_pair_cold_followup_summary_sha256": "a976d4027f413faa166d245356fbf15a443abd49111699940ecb17273cb3633e",
+    "36_process_rejected_diagnostic_summary_sha256": "ccb85fa97ae6665621759a165fe58bb6fc32cddaba86885850e9773bcafd2914",
+    "existing_data_cpu_analysis_sha256": "ed3bfb4cd132b39f4d5c9f54401d32bfe4780c8e0697b4e1fa5807cd5e2e3b62"
+  },
+  "private_receipt_sha256": {
+    "final_110_process_cohort": "0609d19e587c6c9907bb21642715a9126ff62d39de8d891a51907a1de1a6b9e1",
+    "local_acceptance": "16ce8c93a1c722862beb379744eb20d930b14145def0282a422a1d1225244339",
+    "shrink_acceptance": "71d28003db0e014f88a893242dc44e3d2d67a740dc88f496fde189f9fc66da7f",
+    "named_tool_execution": "5d77cb7260d8144bf1872b3b5a594fad1a6cd16db48d1f209c30d09f909b1ee9"
+  },
+  "publication_scope": "Allowlisted source/tool/artifact identities, validation totals and aggregate distributions/intervals only. No absolute local paths, host identity, process identifiers, raw samples, command dumps or test-name inventory."
+}

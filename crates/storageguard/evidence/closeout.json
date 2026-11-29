@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "scope": "Authorized, verified task-owned resource closeout only",
+  "runtime_source_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
+  "source_equivalent_public_checkpoint": "78f56866af686df70d141912186f2cfe5ee9fda3",
+  "execution_engine_sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+  "completed": true,
+  "selection": {
+    "reviewed_files": 9360,
+    "deleted_files": 9360,
+    "explicit_native_batches": 47,
+    "maximum_batch_entries": 200,
+    "no_files_omitted_or_added": true,
+    "changed_protected_unknown_or_partial_files": 0,
+    "removed_file_allocation_bytes": 160763904,
+    "retained_scope_evidence_files": 158,
+    "consolidated_manifest_sha256": "e575047d3c7a73ea2c1ee4aec649e9d1fc51e3297964b9c215883199491abc06",
+    "every_child_receipt_mapped_and_verified": true,
+    "all_original_retained_evidence_files_hash_verified": 196
+  },
+  "official_cleanup": {
+    "cargo_clean_exact_task_target": true,
+    "clean_integrated_worktree_removed_without_force": true,
+    "ignored_worktree_evidence_files_preserved": 3
+  },
+  "allocation": {
+    "before_observed_unique_file_allocated_bytes": 2893180928,
+    "after_observed_unique_file_allocated_bytes": 1425784832,
+    "observed_file_allocation_delta_bytes": 1467396096,
+    "before_regular_files": 21028,
+    "after_regular_files": 6128,
+    "before_inventory_complete": false,
+    "after_inventory_complete": false,
+    "before_unsupported_entries": 13,
+    "after_unsupported_entries": 13,
+    "before_protected_skipped_entries": 0,
+    "after_protected_skipped_entries": 0,
+    "actual_filesystem_reclaimed_bytes": null
+  },
+  "retained": [
+    "Current source and private checkpoint history",
+    "All complete raw/public proof and final portable artifacts",
+    "Original 0.1, first-pass, pre-help and final executables plus native measurement helper",
+    "Reusable pinned toolchains, dependency caches and reviewed CLI tools",
+    "Recovery fixtures/repositories and all unselected or unsupported data"
+  ],
+  "preservation_hashes_verified": true,
+  "task_policy_restored_exactly": true,
+  "private_complete_receipt_sha256": "69945a4420efb59102489d25d5fd374fc17a1730dbe45a53d7f536acf940167b",
+  "limits": "File allocation accounting only. Whole-root inventory explicitly reports unsupported proxy links and never follows them. Before/after inventories precede writing their own output and final summaries; new preserved evidence and receipts affect the net delta. Filesystem metadata, reflinks, compression, snapshots and live allocation changes prevent a physical free-space claim. Empty source directories and all unselected resources remain retained.",
+  "private_retained_evidence_verification_sha256": "de2f013f4b6fa9abb3533ccc3faf4f1ddaf7e42d9a0e481d819e4f30eceeb444"
+}

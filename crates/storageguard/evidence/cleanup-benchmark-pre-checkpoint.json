@@ -1,0 +1,346 @@
+{
+  "schema_version": 2,
+  "evidence_scope": "Sanitized aggregate results for the first optimization pass; raw execution logs and workspace metadata remain private. These are historical measurements, not the final second-pass executable.",
+  "platform": "Linux x86_64",
+  "raw_samples_public": false,
+  "raw_evidence_sha256": "efe15a693bc4a1334b91866f9fec8ae1e579bc017d70e45217c7efbda349f205",
+  "rounds": 11,
+  "method": "Fresh tool processes, interleaved AB/BA rounds, native wait4 child resource measurements. Controller workflow includes all JSON/receipt validation and independent staged/restored content hashes. No discarded warm-up samples; no cache manipulation. Source/state fixtures persist across samples equally for both variants.",
+  "limits": "Synthetic Linux small-file cleanup. Filesystem cache is uncontrolled and no physical-disk-cold or Windows speed claim is made. Quantiles describe this finite sample; bootstrap intervals reflect matched round variability, not every machine/workload. Durable full-journal checkpoint writes remain O(n^2) even with compact serialization.",
+  "baseline": {
+    "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
+    "bytes": 2254456
+  },
+  "candidate": {
+    "sha256": "6e2993dcf0b98689a76e0a1f277b28c7babdbc4e28b55e3a4c391939eed70ddb",
+    "bytes": 2245880
+  },
+  "workloads": {
+    "plan-quarantine-restore-50-files": {
+      "regular_disposable_files": 50,
+      "logical_disposable_bytes": 206025,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.14184925299999998,
+            "p95": 0.14577441600000002,
+            "p99": 0.1462196856,
+            "min": 0.13106327,
+            "max": 0.14633100300000002
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.15409958000054758,
+            "p95": 0.15843246949953027,
+            "p99": 0.1588471451002988,
+            "min": 0.1423300519982149,
+            "max": 0.15895081400049094
+          },
+          "cpu_seconds": {
+            "p50": 0.042157,
+            "p95": 0.043762,
+            "p99": 0.0439844,
+            "min": 0.039058,
+            "max": 0.04404
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2670592,
+            "p95": 2699264.0,
+            "p99": 2699264.0,
+            "min": 2617344,
+            "max": 2699264
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 10776,
+            "p95": 10776.0,
+            "p99": 10776.0,
+            "min": 10776,
+            "max": 10776
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 53318,
+            "p95": 53318.0,
+            "p99": 53318.0,
+            "min": 53318,
+            "max": 53318
+          },
+          "restored_receipt_bytes": {
+            "p50": 53415,
+            "p95": 53415.0,
+            "p99": 53415.0,
+            "min": 53415,
+            "max": 53415
+          },
+          "plan_seconds": {
+            "p50": 0.004226151,
+            "p95": 0.005255208,
+            "p99": 0.0055697392
+          },
+          "quarantine_seconds": {
+            "p50": 0.071856482,
+            "p95": 0.07923267049999999,
+            "p99": 0.0795127517
+          },
+          "restore_seconds": {
+            "p50": 0.06454257,
+            "p95": 0.07065858650000001,
+            "p99": 0.0725718677
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.185712336,
+            "p95": 0.190817872,
+            "p99": 0.19152884720000002,
+            "min": 0.171738882,
+            "max": 0.191706591
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.19755728199925215,
+            "p95": 0.203329875500458,
+            "p99": 0.20374506950083743,
+            "min": 0.18382294999901205,
+            "max": 0.20384886800093227
+          },
+          "cpu_seconds": {
+            "p50": 0.047265,
+            "p95": 0.051157499999999995,
+            "p99": 0.0518915,
+            "min": 0.042986,
+            "max": 0.052074999999999996
+          },
+          "peak_child_rss_bytes": {
+            "p50": 2777088,
+            "p95": 2838528.0,
+            "p99": 2838528.0,
+            "min": 2777088,
+            "max": 2838528
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 4.0,
+            "p99": 7.200000000000003,
+            "min": 0,
+            "max": 8
+          },
+          "output_blocks": {
+            "p50": 8048,
+            "p95": 8048.0,
+            "p99": 8048.0,
+            "min": 8048,
+            "max": 8048
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 38744,
+            "p95": 38744.0,
+            "p99": 38744.0,
+            "min": 38744,
+            "max": 38744
+          },
+          "restored_receipt_bytes": {
+            "p50": 38841,
+            "p95": 38841.0,
+            "p99": 38841.0,
+            "min": 38841,
+            "max": 38841
+          },
+          "plan_seconds": {
+            "p50": 0.003836337,
+            "p95": 0.0049772545,
+            "p99": 0.0053942613000000006
+          },
+          "quarantine_seconds": {
+            "p50": 0.090061291,
+            "p95": 0.094245039,
+            "p99": 0.0950096446
+          },
+          "restore_seconds": {
+            "p50": 0.088774859,
+            "p95": 0.0966699725,
+            "p99": 0.0970909273
+          }
+        },
+        "paired_tool_speedup_median": 0.7652669287408025,
+        "paired_speedup_bootstrap_95_percent": [
+          0.7536157085860521,
+          0.7938682550890979
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    },
+    "plan-quarantine-restore-200-files": {
+      "regular_disposable_files": 200,
+      "logical_disposable_bytes": 828527,
+      "protected_sentinels": 2,
+      "all_parity_checks_passed": true,
+      "summary": {
+        "baseline": {
+          "tool_seconds": {
+            "p50": 0.59148113,
+            "p95": 0.6251649495,
+            "p99": 0.6288885899,
+            "min": 0.561729687,
+            "max": 0.6298195
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.6245486839998193,
+            "p95": 0.6607578809998813,
+            "p99": 0.6671285794000141,
+            "min": 0.5919652720003796,
+            "max": 0.6687212540000473
+          },
+          "cpu_seconds": {
+            "p50": 0.211081,
+            "p95": 0.233039,
+            "p99": 0.2401614,
+            "min": 0.203993,
+            "max": 0.241942
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3129344,
+            "p95": 3194880.0,
+            "p99": 3194880.0,
+            "min": 3096576,
+            "max": 3194880
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 4.0,
+            "p99": 7.200000000000003,
+            "min": 0,
+            "max": 8
+          },
+          "output_blocks": {
+            "p50": 154456,
+            "p95": 154456.0,
+            "p99": 154456.0,
+            "min": 154456,
+            "max": 154456
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 210518,
+            "p95": 210518.0,
+            "p99": 210518.0,
+            "min": 210518,
+            "max": 210518
+          },
+          "restored_receipt_bytes": {
+            "p50": 210915,
+            "p95": 210915.0,
+            "p99": 210915.0,
+            "min": 210915,
+            "max": 210915
+          },
+          "plan_seconds": {
+            "p50": 0.009005037,
+            "p95": 0.010073462,
+            "p99": 0.0105183684
+          },
+          "quarantine_seconds": {
+            "p50": 0.300502661,
+            "p95": 0.34034423449999995,
+            "p99": 0.3496064653
+          },
+          "restore_seconds": {
+            "p50": 0.275643572,
+            "p95": 0.289970513,
+            "p99": 0.294382189
+          }
+        },
+        "candidate": {
+          "tool_seconds": {
+            "p50": 0.757149474,
+            "p95": 0.789203619,
+            "p99": 0.7902654998,
+            "min": 0.727759488,
+            "max": 0.79053097
+          },
+          "workflow_controller_seconds": {
+            "p50": 0.7893800919991918,
+            "p95": 0.8201924220002184,
+            "p99": 0.8224283676003324,
+            "min": 0.7596219759998348,
+            "max": 0.8229873540003609
+          },
+          "cpu_seconds": {
+            "p50": 0.247718,
+            "p95": 0.262467,
+            "p99": 0.264351,
+            "min": 0.24329099999999998,
+            "max": 0.264822
+          },
+          "peak_child_rss_bytes": {
+            "p50": 3170304,
+            "p95": 3203072.0,
+            "p99": 3226009.6,
+            "min": 3108864,
+            "max": 3231744
+          },
+          "input_blocks": {
+            "p50": 0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "min": 0,
+            "max": 0
+          },
+          "output_blocks": {
+            "p50": 114056,
+            "p95": 114056.0,
+            "p99": 114056.0,
+            "min": 114056,
+            "max": 114056
+          },
+          "quarantine_receipt_bytes": {
+            "p50": 152444,
+            "p95": 152444.0,
+            "p99": 152444.0,
+            "min": 152444,
+            "max": 152444
+          },
+          "restored_receipt_bytes": {
+            "p50": 152841,
+            "p95": 152841.0,
+            "p99": 152841.0,
+            "min": 152841,
+            "max": 152841
+          },
+          "plan_seconds": {
+            "p50": 0.005965547,
+            "p95": 0.0075087665,
+            "p99": 0.0080354941
+          },
+          "quarantine_seconds": {
+            "p50": 0.375204111,
+            "p95": 0.4165346685,
+            "p99": 0.43505770730000004
+          },
+          "restore_seconds": {
+            "p50": 0.368183582,
+            "p95": 0.39217236200000005,
+            "p99": 0.39336624200000003
+          }
+        },
+        "paired_tool_speedup_median": 0.7718617156661516,
+        "paired_speedup_bootstrap_95_percent": [
+          0.7560078408349734,
+          0.8062737151884956
+        ]
+      },
+      "sample_counts": {
+        "baseline": 11,
+        "candidate": 11
+      }
+    }
+  }
+}

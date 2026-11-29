@@ -58,6 +58,17 @@ stdout/stderr paths are rejected. The CLI checks current protection and active
 leases under the project lock, including ancestors of future protected paths.
 Git internals, the local policy and reserved state are not raw-output destinations;
 an existing `.storageguard/logs/` directory is the explicit state-directory exception.
+The command-line timeout range is 1 through 86,400 seconds. `backup --help` lists
+the accepted actions, including the retained `backup`, `list` and `retention-plan`
+aliases; restore requires both snapshot and destination arguments.
+
+Backup creation excludes the actual selected policy file, including a relative
+`--config` resolved from the caller's working directory, and both live raw-output
+paths. Exclusions match their literal names rather than similarly spelled siblings.
+Restore rejects overlap between its destination and either raw-output path before
+creating output files. The library preserves `build_command` and
+`build_command_with_policy`; callers supplying capture paths should use
+`build_command_with_outputs` so they receive the same preflight and exclusions.
 
 ## Process execution guarantees and boundaries
 
