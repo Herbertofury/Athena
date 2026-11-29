@@ -167,7 +167,8 @@ fn an_os_locked_file_is_preserved_until_released() {
 fn readonly_windows_file_is_not_moved_or_unprotected() {
     let (temp, root) = fixture();
     let path = temp.path().join("source");
-    let mut permissions = fs::metadata(&path).unwrap().permissions();
+    let original_permissions = fs::metadata(&path).unwrap().permissions();
+    let mut permissions = original_permissions.clone();
     permissions.set_readonly(true);
     fs::set_permissions(&path, permissions).unwrap();
     let expected = root.inspect(Path::new("source"), true).unwrap();
@@ -177,9 +178,7 @@ fn readonly_windows_file_is_not_moved_or_unprotected() {
     );
     assert!(fs::metadata(&path).unwrap().permissions().readonly());
     // Only restore the fixture's original permissions so TempDir can dispose it.
-    let mut permissions = fs::metadata(&path).unwrap().permissions();
-    permissions.set_readonly(false);
-    fs::set_permissions(&path, permissions).unwrap();
+    fs::set_permissions(&path, original_permissions).unwrap();
 }
 
 #[cfg(windows)]
