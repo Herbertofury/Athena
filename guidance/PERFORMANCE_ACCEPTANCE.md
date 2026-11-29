@@ -73,6 +73,12 @@ For changes that can affect scheduling, expensive work, shared resources or resp
 
 For mascots and other animated scenes, start a representative batch and interact while the first assets decode and during sustained animation. Compare at the same active count, original assets, animation timing, resolution, effects, sound and controls. Profile the causal path: decoding, rendering/compositing, frame dispatch or resource contention. Favor shared immutable assets/caches, incremental work and bounded scheduling that completes the same batch; use a verified Rust/native hot path when it wins end to end. A mascot cap, skipped poses/frames, reduced fidelity or hiding busy mascots is not the fix.
 
+### Incremental refresh after installation
+
+For MO2-style mod managers and other installable libraries, keep downloads, archive verification, extraction and indexing off the interaction loop. Stage independent installs concurrently where safe; publish each committed delta immediately to the affected rows, files, filters, counts, dependency/conflict views and load-order entries only where their data actually changed. Preserve selection, focus, scroll and open panels. Never put the app behind a modal refresh or rebuild every list after an ordinary install. Route a genuinely necessary full reconciliation through a background snapshot; keep the last consistent view usable and mark only affected data stale until it commits.
+
+Verify a representative single install and a multi-install batch with sorting, filtering, browsing and reordering while work is in flight. Briefly serialize only overlapping writes to the same profile/resource; preserve unrelated reorder edits across installs and ignore late results based on superseded revisions. Compare final files, dependencies, conflict winners and load order against a full rebuild, and measure commit-to-visible-update time and busy interaction latency without reducing coverage. Exercise cancellation or one failed install without rolling back another successful one.
+
 ## Ratchet rule
 Once a candidate wins the zero-loss gate, promote it as the reusable baseline and preserve the benchmark/regression evidence when practical. Future work compares against the strongest verified baseline, not an older slower one.
 

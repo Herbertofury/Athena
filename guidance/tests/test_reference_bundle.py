@@ -39,6 +39,8 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('20. Independent actions and responsive controls', rules)
         self.assertIn('PRODUCT_INVARIANTS.md#20-independent-actions-and-responsive-controls', index)
         self.assertIn('## Concurrent interaction proof', perf)
+        self.assertIn('PERFORMANCE_ACCEPTANCE.md#incremental-refresh-after-installation', index)
+        self.assertIn('### Incremental refresh after installation', perf)
 
     def test_tamper_not_accepted_even_with_self_consistent_archive(self):
         data = self.changed(lambda name, data: (name, data.replace(b'Athena', b'athena')))
