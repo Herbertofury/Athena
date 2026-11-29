@@ -63,3 +63,64 @@ test('SHA-512 verifies before publication, rejects redirects and preserves last-
     assert.deepEqual(await readFile(file),bytes);
   }finally{await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true});}
 });
+
+test('opt-in exact transfer resumes one identity stream or restarts without appending a 200',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'athena-same-asset-'));
+  const tag='"release-v1"';
+  const offset=7;
+  const modes=['resume','restart','wrong-range','changed-validator','416','wrong-digest','weak','no-retry','compressed'];
+  const calls=new Map();
+  const server=createServer((req,res)=>{
+    const mode=req.url.slice(1);
+    const previous=calls.get(mode)??[];
+    calls.set(mode,[...previous,req.headers]);
+    if(!previous.length){
+      res.writeHead(200,{'Content-Length':bytes.length,ETag:mode==='weak'?'W/'+tag:tag});
+      res.write(bytes.subarray(0,offset),()=>setTimeout(()=>res.destroy(),65));
+    } else if(mode==='restart'){
+      res.writeHead(200,{ETag:'"release-v2"'});res.end(bytes);
+    } else if(mode==='416'){
+      res.writeHead(416,{'Content-Range':`bytes */${bytes.length}`});res.end();
+    } else {
+      const headers={
+        ETag:mode==='changed-validator'?'"release-v2"':tag,
+        'Content-Range':`bytes ${mode==='wrong-range'?offset+1:offset}-${bytes.length-1}/${bytes.length}`,
+        ...(mode==='compressed'?{'Content-Encoding':'gzip'}:{}),
+      };
+      res.writeHead(206,headers);
+      res.end(mode==='wrong-digest'?Buffer.alloc(bytes.length-offset,42):bytes.subarray(offset));
+    }
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const url='http://127.0.0.1:'+server.address().port;
+  const output=join(dir,'optional-archive.zip');
+  const expectedSha512=createHash('sha512').update(bytes).digest('hex');
+  const request={filename:'optional-archive.zip',expectedSizeBytes:bytes.length,expectedSha256:sha,expectedSha512};
+  try {
+    for (const mode of modes){
+      await writeFile(output,'last good');
+      const result=verifiedTransfer({...request,url:url+'/'+mode},dir,{...opts,resumeOnce:mode!=='no-retry'});
+      if(mode==='resume'||mode==='restart'){
+        const receipt=await result;
+        assert.equal(receipt.sha256,sha);
+        assert.equal(receipt.sha512,expectedSha512);
+        assert.deepEqual(await readFile(output),bytes);
+      } else {
+        await assert.rejects(result);
+        assert.equal(await readFile(output,'utf8'),'last good');
+      }
+      const seen=calls.get(mode);
+      assert.equal(seen[0].range,undefined,mode);
+      if(mode==='weak'||mode==='no-retry'){assert.equal(seen.length,1,mode);}
+      else {
+        assert.equal(seen.length,2,mode);
+        assert.equal(seen[0]['accept-encoding'],'identity');
+        assert.equal(seen[1].range,`bytes=${offset}-`,mode);
+        assert.equal(seen[1]['if-range'],tag,mode);
+      }
+      assert.deepEqual(await readdir(dir),['optional-archive.zip'],mode);
+    }
+    await assert.rejects(verifiedTransfer({filename:request.filename,url},dir,{...opts,resumeOnce:true}),/exact expected size and digest/);
+    await assert.rejects(verifiedTransfer({...request,url,headers:{range:'bytes=7-'}},dir,{...opts,resumeOnce:true}),/Range headers are controlled/);
+  } finally {await new Promise(resolve=>server.close(resolve));await rm(dir,{recursive:true,force:true});}
+});
