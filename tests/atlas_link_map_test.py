@@ -113,6 +113,23 @@ class MappingSemantics(unittest.TestCase):
         for url in ['https://github.com/Herbertofury/Engineering-Atlas/pull/99999',
                     'https://github.com.example.org/Herbertofury/Engineering-Atlas/blob/main/README.md']:
             self.assertIsNone(self.mapped(url)['preserved_or_native_destination'])
+    def test_discussions_use_exact_type_number_and_clickable_archive(self):
+        archive = mapper.ATHENA + '/blob/main/' + (SNAPSHOT.relative_to(ROOT) / 'issues.json').as_posix()
+        for kind, number in [('issues', '15'), ('pull', '1'), ('pull', '2'), ('pull', '3'), ('pull', '14')]:
+            with self.subTest(kind=kind, number=number):
+                row = self.mapped('https://github.com' + mapper.LEGACY + '/' + kind + '/' + number)
+                self.assertEqual(row['preserved_or_native_destination'], archive)
+                self.assertIn('#' + number, row['target_check'])
+        row = self.mapped('https://github.com' + mapper.LEGACY + '/pull/3#issuecomment-123')
+        self.assertEqual(row['preserved_or_native_destination'], archive)
+        self.assertIn('fragment or query retained only in source citation', row['target_check'])
+
+    def test_same_number_or_numeric_suffix_does_not_prove_discussion_identity(self):
+        for path in ['issues/1', 'pull/15', 'pull/2/files/3', 'issues/newspaper', 'issues/01']:
+            with self.subTest(path=path):
+                row = self.mapped('https://github.com' + mapper.LEGACY + '/' + path)
+                self.assertIsNone(row['preserved_or_native_destination'])
+
     def test_current_snapshot_is_reproducible(self):
         self.assertEqual(mapper.update(check=True), {'rows': 826, 'unresolved': 19})
 
