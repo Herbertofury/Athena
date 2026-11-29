@@ -35,6 +35,7 @@ class ReferenceBundleTests(unittest.TestCase):
             rules = archive.read('PRODUCT_INVARIANTS.md').decode('utf-8')
             index = archive.read('PORTFOLIO_PILLARS.md').decode('utf-8')
             perf = archive.read('PERFORMANCE_ACCEPTANCE.md').decode('utf-8')
+            help_text = archive.read('FIVE_PRODUCT_EXPERIENCE_PILLARS.md').decode('utf-8')
         self.assertIn(20, bundle.checked_release(ROOT)['invariantIds'])
         self.assertIn('20. Independent actions and responsive controls', rules)
         self.assertIn('PRODUCT_INVARIANTS.md#20-independent-actions-and-responsive-controls', index)
@@ -42,6 +43,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('**Scoped updates are the default.**', rules)
         self.assertIn('**Additions must pay their way.**', rules)
         self.assertIn('New features and new pillars', index)
+        self.assertIn('FIVE_PRODUCT_EXPERIENCE_PILLARS.md#detailed-help-for-every-actionable-control', index)
+        self.assertIn('### Detailed help for every actionable control', help_text)
+        self.assertIn('without activating the original action', help_text)
+
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#incremental-refresh-after-installation', index)

@@ -280,6 +280,72 @@ fn first_use_error_and_backup_help_explain_the_actual_next_step() {
     ] {
         assert!(help.contains(action), "missing action {action}");
     }
+    let help_words = help.split_whitespace().collect::<Vec<_>>().join(" ");
+    for meaning in [
+        "Without --execute",
+        "no backend is launched",
+        "initialize the configured recovery repository",
+        "create an incremental backup",
+        "list stored snapshots and their full IDs",
+        "read all repository data",
+        "existing blobs are not recompressed",
+        "no snapshots are deleted",
+        "64-character hexadecimal snapshot ID",
+        "Pair with --destination",
+        "fresh nonexistent directory strictly inside the development root",
+        "Existing data is never overwritten",
+        "choose another new destination",
+        "BACKUP-RESEARCH.md",
+    ] {
+        assert!(
+            help_words.contains(meaning),
+            "missing help meaning {meaning}"
+        );
+    }
+    for (arguments, default) in [
+        (vec!["backup", "--help"], "3600"),
+        (vec!["tools", "doctor", "--help"], "15"),
+        (vec!["tools", "run", "--help"], "60"),
+    ] {
+        let result = invoke(&policy, &arguments);
+        assert!(result.status.success());
+        let text = String::from_utf8(result.stdout).unwrap();
+        let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        for meaning in [
+            "1 through 86400",
+            "stops the owned process group/job",
+            "timed_out: true",
+            "success: false",
+            "exits 6",
+            "Inspect that result before retrying",
+            "not undone",
+        ] {
+            assert!(words.contains(meaning), "missing timeout help {meaning}");
+        }
+        assert!(words.contains(&format!("[default: {default}]")));
+    }
+    let budget_help = invoke(&policy, &["config", "budget", "--help"]);
+    assert!(budget_help.status.success());
+    let budget_text = String::from_utf8(budget_help.stdout).unwrap();
+    let budget_words = budget_text.split_whitespace().collect::<Vec<_>>().join(" ");
+    for meaning in [
+        "allocation in bytes",
+        "omit to clear the budget",
+        "gate fail with exit 4",
+        "never starts cleanup or deletes files",
+    ] {
+        assert!(
+            budget_words.contains(meaning),
+            "missing budget help {meaning}"
+        );
+    }
+    let audit_help = invoke(&policy, &["audit", "--help"]);
+    assert!(audit_help.status.success());
+    let audit_text = String::from_utf8(audit_help.stdout).unwrap();
+    let audit_words = audit_text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(audit_words.contains("relative to the development root"));
+    assert!(audit_words.contains("'.' or no selector scans the whole root"));
+    assert!(!policy.exists(), "asking for help must not create a policy");
     // Following the suggested explicit initialization succeeds without a GUI
     // or a guessed development location.
     let dev = temp.path().join("chosen-dev");

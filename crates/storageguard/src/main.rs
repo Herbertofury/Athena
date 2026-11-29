@@ -13,6 +13,10 @@ use storageguard::{
     hash_file, plan, read_json, scan, tools, write_new_json,
 };
 
+const EXECUTION_TIMEOUT_HELP: &str = "Maximum runtime for each invoked external command, in seconds. Allowed range: 1 through 86400.\n\nOn expiry, StorageGuard stops the owned process group/job, reports timed_out: true and success: false in the JSON result, and exits 6. Inspect that result before retrying: work already completed by the tool is not undone.";
+
+const BACKUP_ACTION_HELP: &str = "Actions:\n  init: initialize the configured recovery repository.\n  create (alias: backup): create an incremental backup of the development root.\n  snapshots (alias: list): list stored snapshots and their full IDs.\n  check: read all repository data to check integrity.\n  configure: change Rustic compression for future writes; existing blobs are not recompressed.\n  restore: restore one exact snapshot into a fresh nonexistent destination.\n  retention-preview (alias: retention-plan): show the backend's retention dry run; no snapshots are deleted.\n\nWithout --execute, every action only previews its exact argument vector; no backend is launched. With --execute, the selected operation runs. Check the JSON result before treating an operation as complete or retrying it.\n\nExamples:\n  storageguard backup snapshots --execute\n  storageguard backup restore --snapshot FULL_64_HEX_ID --destination NEW_RELATIVE_PATH\nInspect the restore preview, then add --execute to run it. Use --config PATH to select another local policy.\n\nGuide: https://github.com/Herbertofury/Athena/blob/main/crates/storageguard/docs/BACKUP-RESEARCH.md";
+
 #[derive(Parser)]
 #[command(
     version,
@@ -106,17 +110,31 @@ enum Commands {
         #[command(subcommand)]
         command: ToolCommand,
     },
-    /// Build/execute approved recovery commands. Rustic is the default; no auto-prune.
+    /// Preview recovery commands; --execute runs them. Rustic is the default; no auto-prune.
+    #[command(after_long_help = BACKUP_ACTION_HELP)]
     Backup {
+        /// Select the recovery operation; the action guide below explains its effects and aliases.
         #[arg(value_parser = ["init", "create", "backup", "snapshots", "list", "check", "configure", "restore", "retention-preview", "retention-plan"])]
         action: String,
+        /// Exact 64-character hexadecimal snapshot ID, only for restore.
+        ///
+        /// Pair with --destination. Obtain a full ID with backup snapshots --execute;
+        /// moving selectors such as latest are rejected.
         #[arg(long, required_if_eq("action", "restore"), requires = "destination")]
         snapshot: Option<String>,
+        /// Restore into a fresh nonexistent directory strictly inside the development root.
+        ///
+        /// Relative paths resolve from that root. Existing data is never overwritten;
+        /// choose another new destination if the path already exists. Required with
+        /// --snapshot, only for restore. Protected paths and the current raw-output
+        /// files must not overlap the destination.
         #[arg(long, required_if_eq("action", "restore"), requires = "snapshot")]
         destination: Option<PathBuf>,
+        /// Run the selected operation; omit to preview without launching a backend.
         #[arg(long)]
         execute: bool,
-        #[arg(long, default_value_t = 3600, value_parser = clap::value_parser!(u64).range(1..=86_400))]
+        /// Limit the runtime of the selected backend operation in seconds.
+        #[arg(long, default_value_t = 3600, long_help = EXECUTION_TIMEOUT_HELP, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
         #[arg(long, requires = "execute")]
@@ -142,6 +160,10 @@ enum ConfigCommand {
     },
     /// Set the file-allocation budget; omit --bytes to clear the budget.
     Budget {
+        /// Maximum audited file allocation in bytes; omit to clear the budget.
+        ///
+        /// Exceeding the budget makes gate fail with exit 4. Setting or clearing
+        /// this policy value never starts cleanup or deletes files.
         #[arg(long)]
         bytes: Option<u64>,
     },
@@ -195,16 +217,19 @@ enum ToolCommand {
         id: String,
     },
     Doctor {
-        #[arg(long, default_value_t = 15, value_parser = clap::value_parser!(u64).range(1..=86_400))]
+        /// Limit each configured tool probe's runtime in seconds.
+        #[arg(long, default_value_t = 15, long_help = EXECUTION_TIMEOUT_HELP, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
     },
     Run {
         id: String,
         #[arg(value_parser=["probe","audit"])]
         operation: String,
+        /// Run the configured tool; omit to preview without launching it.
         #[arg(long)]
         execute: bool,
-        #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..=86_400))]
+        /// Limit the configured tool's runtime in seconds.
+        #[arg(long, default_value_t = 60, long_help = EXECUTION_TIMEOUT_HELP, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
         #[arg(long, requires = "execute")]
