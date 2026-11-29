@@ -211,6 +211,36 @@ def verify_native_jobs(c):
     return evidence
 
 
+def verify_project_workflow(c):
+    workflow = "athena-learning-checks.yml"
+    query = urllib.parse.urlencode({"head_sha": c["head"], "event": "push", "status": "success", "per_page": 100})
+    result = api(f"repos/{c['repository']}/actions/workflows/{workflow}/runs?{query}")
+    require(result is not None, "required Athena learning workflow is unavailable")
+    candidates = [run for run in result["workflow_runs"]
+                  if run["head_sha"] == c["head"] and run["event"] == "push"
+                  and run["status"] == "completed" and run["conclusion"] == "success"
+                  and run.get("head_repository", {}).get("full_name") == c["repository"]
+                  and run["path"] == f".github/workflows/{workflow}"]
+    require(candidates, "no successful Athena learning checks push run exists for this exact candidate; release blocked")
+    run = max(candidates, key=lambda item: item["id"])
+    jobs = api(f"repos/{c['repository']}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+    matches = [job for job in jobs if job["name"] == "learning"]
+    require(len(matches) == 1 and matches[0]["conclusion"] == "success", "required Athena learning job did not pass")
+    job = matches[0]
+    steps = {step["name"]: step for step in job["steps"]}
+    required = ["Run npm run build", "Run npm test", "Generated curriculum is current",
+                "Test exact Pages artifact readiness", "Test isolated read-only storage experiment",
+                "Install browser for actual runtime checks", "Verify progress import persistence and recovery in Chromium",
+                "Verify native project continuity", "Verify native project browser",
+                "Verify native guidance reader and reference exports", "Verify safe browser-only training missions",
+                "Test unified public app in Chromium"]
+    for name in required:
+        require(steps.get(name, {}).get("conclusion") == "success", f"required Athena learning step not passed: {name}")
+    return {"workflow": workflow, "run_id": run["id"], "head": run["head_sha"],
+            "branch": run["head_branch"], "url": run["html_url"], "job_url": job["html_url"],
+            "conclusion": run["conclusion"], "verified_steps": required}
+
+
 def verify_wiki(c):
     STATE.mkdir(exist_ok=True)
     destination = STATE / "wiki"
@@ -233,6 +263,7 @@ def verify_wiki(c):
 
 def verify(c):
     native = verify_native_jobs(c)
+    project_workflow = verify_project_workflow(c)
     artifacts = verify_artifacts()
     wiki = verify_wiki(c)
     baseline = git("rev-parse", "HEAD^")
@@ -258,7 +289,7 @@ def verify(c):
         core[name] = record
     stack = json.loads((PACKAGE / "evidence/stack.json").read_text())
     checks = {
-        "project_checks": {"status": "passed", "evidence": f"{run_url}: both native jobs and required formatting, full tests, strict lint, release build and CLI smoke steps independently read back as successful."},
+        "project_checks": {"status": "passed", "evidence": f"{run_url}: both native jobs and required formatting, full tests, strict lint, release build and CLI smoke steps independently read back as successful. {project_workflow['url']}: exact-candidate Athena learning build, tests, generated-content freshness and mandatory browser/runtime steps independently verified successful."},
         "workflow_acceptance": {"status": "passed", "evidence": f"{run_url}: Linux and Windows native Rustic init/backup/check/list/restore/retention/configure tests; archive receipts verified, with independent restored hashes and exclusion sentinels."},
         "artifact_integrity": {"status": "passed", "evidence": "Downloaded artifacts from this run: both archive SHA-256 records and bundled binary SHA-256 records verified; one top-level StorageGuard folder; packaged guide/license/docs compared with candidate source; exact hashes in artifacts."},
         "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore and no-overwrite regression suite passed. This initial portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
@@ -274,7 +305,7 @@ def verify(c):
     receipt = {"schemaVersion": 6, "head": c["head"], "baseline": baseline, "lane": "high-risk",
                "scope": "Initial StorageGuard native Rust storage/recovery CLI; Linux and Windows portable artifacts; no user-machine cleanup, installed deployment or Constellation GUI integration.",
                "hard_blockers": [], "retained_optimization": assessment["retained_optimization"], "core_tools": core,
-               "checks": checks, "ci_run": run_url, "native_jobs": native, "artifacts": artifacts,
+               "checks": checks, "ci_run": run_url, "native_jobs": native, "project_workflow": project_workflow, "artifacts": artifacts,
                "limitations": ["Generated functional fixtures do not establish a representative speed ranking.",
                    "No full ACL, ADS, EFS, sparse-layout or system-image restoration certification.",
                    "Uncooperative filesystem writers must be quiescent for cleanup; no universal power-loss transaction guarantee.",

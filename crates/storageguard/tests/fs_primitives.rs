@@ -43,6 +43,36 @@ fn single_character_destinations_stage_and_restore_correctly() {
     assert_eq!(fs::read(temp.path().join("x")).unwrap(), b"reviewed bytes");
 }
 
+#[cfg(windows)]
+#[test]
+fn windows_rename_uses_the_selected_directory_and_utf16_filename() {
+    let (temp, root) = fixture();
+    let name = "\u{5907}\u{4efd}-\u{1f4e6}";
+    let decoy = temp.path().join(name);
+    fs::write(&decoy, b"unselected same-name file").unwrap();
+    let expected = root.inspect(Path::new("source"), true).unwrap();
+    let destination = Path::new("stage").join(name);
+    let staged = root
+        .stage_file(Path::new("source"), &destination, &expected)
+        .unwrap();
+    assert_eq!(staged.identity, expected.identity);
+    assert_eq!(staged.sha256, expected.sha256);
+    assert!(!temp.path().join("source").exists());
+    assert_eq!(fs::read(&decoy).unwrap(), b"unselected same-name file");
+    assert_eq!(
+        fs::read(temp.path().join(&destination)).unwrap(),
+        b"reviewed bytes"
+    );
+    let restored = root
+        .stage_file(&destination, Path::new("source"), &staged)
+        .unwrap();
+    assert_eq!(restored.identity, expected.identity);
+    root.remove_staged_file(Path::new("source"), &restored)
+        .unwrap();
+    assert!(!temp.path().join("source").exists());
+    assert_eq!(fs::read(decoy).unwrap(), b"unselected same-name file");
+}
+
 #[test]
 fn staged_modification_blocks_exact_file_removal() {
     let (temp, root) = fixture();

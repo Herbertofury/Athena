@@ -549,35 +549,84 @@ fn rename_no_replace(
         mem::{offset_of, size_of},
         os::windows::{ffi::OsStrExt, io::AsRawHandle},
     };
-    use windows_sys::Win32::Storage::FileSystem::*;
+    use windows_sys::{
+        Wdk::Storage::FileSystem::{
+            FILE_RENAME_INFORMATION, FileRenameInformation, NtSetInformationFile,
+        },
+        Win32::{
+            Foundation::{RtlNtStatusToDosError, STATUS_PENDING, STATUS_SUCCESS, WAIT_OBJECT_0},
+            System::{
+                IO::IO_STATUS_BLOCK,
+                Threading::{INFINITE, WaitForSingleObject},
+            },
+        },
+    };
     let name: Vec<u16> = to.as_os_str().encode_wide().collect();
-    // Reserve a terminating zero and the complete padded fixed structure even
-    // for one-character names. FileNameLength itself excludes the terminator.
-    let bytes = (offset_of!(FILE_RENAME_INFO, FileName) + (name.len() + 1) * size_of::<u16>())
-        .max(size_of::<FILE_RENAME_INFO>());
-    // u64 storage supplies alignment for every FILE_RENAME_INFO field.
+    let name_bytes = name
+        .len()
+        .checked_mul(size_of::<u16>())
+        .context("rename filename is too long")?;
+    let name_length = u32::try_from(name_bytes).context("rename filename is too long")?;
+    // The native contract requires sizeof(struct) plus the filename bytes,
+    // including its padded fixed structure even for one-character names.
+    // Reserve an additional terminator; FileNameLength excludes that zero.
+    let bytes = size_of::<FILE_RENAME_INFORMATION>()
+        .checked_add(name_bytes)
+        .and_then(|bytes| bytes.checked_add(size_of::<u16>()))
+        .context("rename buffer is too large")?;
+    let buffer_length = u32::try_from(bytes).context("rename buffer is too large")?;
+    // u64 storage supplies alignment for every FILE_RENAME_INFORMATION field.
     let mut storage = vec![0u64; bytes.div_ceil(size_of::<u64>())];
-    let ptr = storage.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+    let ptr = storage.as_mut_ptr().cast::<FILE_RENAME_INFORMATION>();
+    let mut io_status = Box::new(IO_STATUS_BLOCK::default());
     // SAFETY: allocation is aligned and sized for the variable-length structure;
     // names and directory handles are validated; ReplaceIfExists remains false.
-    let ok = unsafe {
+    // The native API documents a held RootDirectory plus a simple relative name.
+    // It avoids the Win32 wrapper's ERROR_INVALID_PARAMETER observed on CI,
+    // without reconstructing an ambient path or reopening the source by name.
+    let mut status = unsafe {
         (*ptr).Anonymous.ReplaceIfExists = false;
         (*ptr).RootDirectory = target.as_raw_handle();
-        (*ptr).FileNameLength = (name.len() * size_of::<u16>()) as u32;
+        (*ptr).FileNameLength = name_length;
         let filename = ptr
             .cast::<u8>()
-            .add(offset_of!(FILE_RENAME_INFO, FileName))
+            .add(offset_of!(FILE_RENAME_INFORMATION, FileName))
             .cast::<u16>();
         std::ptr::copy_nonoverlapping(name.as_ptr(), filename, name.len());
-        SetFileInformationByHandle(
+        NtSetInformationFile(
             file.as_raw_handle(),
-            FileRenameInfo,
+            &mut *io_status,
             ptr.cast(),
-            bytes as u32,
+            buffer_length,
+            FileRenameInformation,
         )
     };
-    if ok == 0 {
-        return Err(std::io::Error::last_os_error().into());
+    // open_leaf never sets FILE_FLAG_OVERLAPPED, so cap-primitives opens a
+    // synchronous handle with SYNCHRONIZE. Still retain both buffers until
+    // completion if a provider unexpectedly reports STATUS_PENDING.
+    if status == STATUS_PENDING {
+        // SAFETY: the borrowed file handle remains live and has SYNCHRONIZE;
+        // the native request's input/output buffers remain allocated.
+        let wait = unsafe { WaitForSingleObject(file.as_raw_handle(), INFINITE) };
+        if wait != WAIT_OBJECT_0 {
+            // Do not release buffers that a pending kernel request may still
+            // reference if waiting on a valid synchronous handle fails.
+            let error = std::io::Error::last_os_error();
+            std::mem::forget(storage);
+            std::mem::forget(io_status);
+            return Err(error).context("waiting for native rename completion failed");
+        }
+        // SAFETY: the completion wait returned successfully; Status is the
+        // documented output member for the completed native request.
+        status = unsafe { io_status.Anonymous.Status };
+    }
+    if status != STATUS_SUCCESS {
+        // SAFETY: this API converts an NTSTATUS value and does not dereference
+        // caller-owned memory. Native status must not be read via GetLastError.
+        let code = unsafe { RtlNtStatusToDosError(status) };
+        return Err(std::io::Error::from_raw_os_error(code as i32)).with_context(|| {
+            format!("NtSetInformationFile(FileRenameInformation) returned NTSTATUS {status:#010x}")
+        });
     }
     Ok(())
 }

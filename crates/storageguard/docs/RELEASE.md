@@ -33,7 +33,10 @@ exact tested commit; an existing release is never replaced. A new version requir
 a deliberate version bump. Tags and assets are never force-updated or overwritten.
 
 Before publication, the release job independently reads back both native job
-conclusions, verifies archive and bundled executable hashes, checks the packaged
+conclusions and requires a successful Athena learning checks push run for the
+exact candidate commit, including generated-content freshness and its mandatory
+browser checks. A successful feature-branch run at that same commit is valid;
+an earlier commit's result is not. It verifies archive and bundled executable hashes, checks the packaged
 exact package file set and guide/license/notices/docs/evidence, and clones the actual public Wiki. Its `StorageGuard.md`
 must byte-match `wiki/StorageGuard.md` from the candidate and the live `Home.md`
 must link to it. A missing or stale live Wiki blocks publication even when its
