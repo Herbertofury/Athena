@@ -5809,9 +5809,9 @@
     "locations": [
       "engineering/experiments/research-explorer-validation/published-2026-10-28.json"
     ],
-    "preserved_or_native_destination": "migration/engineering-atlas/metadata-2026-11-14/issues.json",
+    "preserved_or_native_destination": "https://github.com/Herbertofury/Athena/blob/main/migration/engineering-atlas/metadata-2026-11-14/issues.json",
     "classification": "preserved discussion identity/body, not GitHub issue redirect",
-    "target_check": "record number 1 exists in preserved issue metadata"
+    "target_check": "exact archived pull request #1; destination is the archive file"
   },
   {
     "original": "https://github.com/Herbertofury/Engineering-Atlas/pull/2",
@@ -5819,9 +5819,9 @@
       "engineering/experiments/research-explorer-validation/README.md",
       "engineering/experiments/research-explorer-validation/stack-publication-2026-10-28.json"
     ],
-    "preserved_or_native_destination": "migration/engineering-atlas/metadata-2026-11-14/issues.json",
+    "preserved_or_native_destination": "https://github.com/Herbertofury/Athena/blob/main/migration/engineering-atlas/metadata-2026-11-14/issues.json",
     "classification": "preserved discussion identity/body, not GitHub issue redirect",
-    "target_check": "record number 2 exists in preserved issue metadata"
+    "target_check": "exact archived pull request #2; destination is the archive file"
   },
   {
     "original": "https://github.com/Herbertofury/Engineering-Atlas/pull/3",
@@ -5829,9 +5829,9 @@
       "engineering/experiments/site-adapter-discovery/methods-validation-2026-10-28.json",
       "engineering/experiments/site-adapter-discovery/wiki-methods-publication-verified-2026-10-28.json"
     ],
-    "preserved_or_native_destination": "migration/engineering-atlas/metadata-2026-11-14/issues.json",
+    "preserved_or_native_destination": "https://github.com/Herbertofury/Athena/blob/main/migration/engineering-atlas/metadata-2026-11-14/issues.json",
     "classification": "preserved discussion identity/body, not GitHub issue redirect",
-    "target_check": "record number 3 exists in preserved issue metadata"
+    "target_check": "exact archived pull request #3; destination is the archive file"
   },
   {
     "original": "https://github.com/Herbertofury/Engineering-Atlas/tree/00b2635fad181821402f0b360baa604c4e568243/experiments/worker-bundle-lab",
