@@ -6,11 +6,14 @@ promise that old GitHub service identities survive source deletion.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = Path('migration/engineering-atlas/metadata-2026-11-14')
 ATHENA = 'https://github.com/Herbertofury/Athena'
+LEGACY = '/Herbertofury/Engineering-Atlas'
+DISCUSSION_PATH = re.compile(re.escape(LEGACY) + r'/(issues|pull)/([1-9][0-9]*)/?')
 PAGES = 'https://herbertofury.github.io/Athena/'
 # The Pages preview does not publish engineering/docs/. These are reviewed
 # historical snapshots, not an implicit mapping for other repository files.
@@ -45,17 +48,25 @@ def reconcile(row, root=ROOT):
             page = 'Engineering-' + path.removeprefix('/Herbertofury/Engineering-Atlas/wiki/')
             file_target('wiki/' + page + '.md', ATHENA + '/wiki/' + page + ('#' + url.fragment if url.fragment else ''),
                         'native wiki projection; old source URL does not redirect')
-        elif path.startswith('/Herbertofury/Engineering-Atlas/issues/new'):
+        elif path.rstrip('/') in (LEGACY + '/issues/new', LEGACY + '/issues/new/choose'):
             result.update(preserved_or_native_destination=ATHENA + '/issues/new/choose',
                           classification='active destination issue creation, not preserved discussion',
                           target_check='destination repository route; no issue body claimed')
-        elif path.startswith(('/Herbertofury/Engineering-Atlas/issues/', '/Herbertofury/Engineering-Atlas/pull/')):
-            suffix = path.rsplit('/', 1)[-1]
-            issues = json.loads((root / SNAPSHOT / 'issues.json').read_text())
-            if suffix.isdigit() and any(r['number'] == int(suffix) for r in issues):
-                relative = (SNAPSHOT / 'issues.json').as_posix()
-                file_target(relative, relative, 'preserved discussion identity/body, not GitHub issue redirect')
-                result['target_check'] = 'record number ' + suffix + ' exists in preserved issue metadata'
+        elif match := DISCUSSION_PATH.fullmatch(path):
+            kind, number = match.groups()
+            canonical = 'https://github.com' + LEGACY + '/' + kind + '/' + number
+            relative = (SNAPSHOT / 'issues.json').as_posix()
+            issues = json.loads((root / relative).read_text(encoding='utf-8'))
+            matching = [row for row in issues
+                        if str(row['number']) == number and row['html_url'] == canonical]
+            if len(matching) == 1:
+                file_target(relative, ATHENA + '/blob/main/' + relative,
+                            'preserved discussion identity/body, not GitHub issue redirect')
+                if result['preserved_or_native_destination']:
+                    result['target_check'] = ('exact archived ' + ('pull request' if kind == 'pull' else 'issue')
+                                              + ' #' + number + '; destination is the archive file')
+                    if url.fragment or url.query:
+                        result['target_check'] += '; fragment or query retained only in source citation'
     elif url.netloc.lower() == 'herbertofury.github.io' and path.startswith('/Engineering-Atlas/'):
         relative = path.removeprefix('/Engineering-Atlas/')
         routes = {'card-lab/':'cards', 'card-receiver-lab/':'receiver', 'explorer/':'research', 'media-lab/':'media'}
