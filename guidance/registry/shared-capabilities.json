@@ -983,6 +983,33 @@
         }
       ],
       "nextAction": "Compare typed effect vocabulary, trigger ordering, stacking policy, content linting and causality trace as language-neutral contracts. Do not adopt the Godot runtime outside a compatible host."
+    },
+    {
+      "id": "storage.development-governance",
+      "name": "Development storage governance, reviewed cleanup and Rustic recovery",
+      "status": "candidate",
+      "canonicalImplementation": null,
+      "contractRefs": [
+        "AGENTS.md",
+        "crates/storageguard/README.md"
+      ],
+      "researchRefs": [
+        "crates/storageguard/docs/BACKUP-RESEARCH.md",
+        "crates/storageguard/docs/CLI-TOOLS.md"
+      ],
+      "candidates": [
+        {
+          "repository": "Herbertofury/Athena",
+          "commit": "c495410687408af599018bcb310b05830d6537e2",
+          "path": "crates/storageguard",
+          "source": "https://github.com/Herbertofury/Athena/tree/c495410687408af599018bcb310b05830d6537e2/crates/storageguard",
+          "evidence": "native_fixture_verified",
+          "observed": "Athena-owned native Rust library and JSON CLI: explicit two-root policy, editable exclusions/deployment targets, no-follow allocated-file inventory, leases, hash-bound reviewed batches, quarantine/restore and exact-file deletion; Rustic 0.12.0 default backup/check/restore with independent restored hashes; bounded CLI adapters and verified full report files. Local Linux: 51 tests plus real Rustic round trip passed; native Windows: 42 functional tests passed. Portable release additionally requires real Rustic recovery on both native platforms and the existing Athena app checks; consult the versioned release receipt.",
+          "testCommand": "cd crates/storageguard && cargo test --locked --all-targets --no-fail-fast; real Rustic round trip is separately selected with STORAGEGUARD_RUSTIC_BIN as documented in the native workflow.",
+          "limits": "Synthetic functional evidence; no universal speed ranking, full ACL/ADS fidelity, hostile-writer safety, automatic pruning, fleet hook installation or Project Constellation GUI acceptance. Runtime code is maintained here; two real consumer-host acceptances are required before canonical shared promotion."
+        }
+      ],
+      "nextAction": "Project Constellation should orchestrate this exact versioned CLI and consume JSON rather than copy the engine. Configure each real project using its existing owner-selected paths; record host acceptance and preservation of its data, builds and authorized deployment before adopting hooks."
     }
   ],
   "coverage": {

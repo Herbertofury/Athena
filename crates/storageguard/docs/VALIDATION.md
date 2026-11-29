@@ -19,12 +19,21 @@ tests, researched command interfaces, and remaining platform/integration work.
 - Independent restored-tree comparison detects missing, extra and modified entries;
   it explicitly does not attest ACLs, alternate streams, sparse layout or every
   filesystem metadata property.
-- Windows GNU target type-checking passed. This is not native Windows runtime proof.
+- Native Windows acceptance: **42 tests plus the real Rustic round trip passed**
+  at revision `c495410687408af599018bcb310b05830d6537e2`, including exact
+  rename/delete, quarantine/restore, Unicode names, locked/readonly files and
+  junction/path-alias protections. Formatting, strict native lint, release build,
+  executable smoke and single-folder packaging also passed on both platforms.
+  [Successful native pipeline](https://github.com/Herbertofury/Athena/actions/runs/46292814885).
+  An earlier native run caught a test-cleanup lint issue; the fixture now restores
+  its saved original permissions without weakening strict lint.
 
 ## Real Rustic recovery evidence
 
 The [machine-readable Linux receipt](../evidence/rustic-linux-roundtrip.json)
 records a real Rustic 0.12.0 run through StorageGuard's command builder and runner.
+The native Windows pipeline passed the same real backend test; both platform
+packages include their own `rustic-round-trip.json` receipt.
 It covers initialization, a fresh backup, unchanged incremental backup, full-data
 integrity check, snapshot listing, nondestructive retention preview, fresh restore,
 independent SHA-256 comparison, exact exclusions, a protected Unicode file, an empty
@@ -36,11 +45,21 @@ or the user's mod collection. Single-run durations are diagnostic observations;
 they do not establish statistical speed superiority. See the receipt for exact
 versions, digests and observations. No real user data was cleaned or backed up.
 
-Two concrete integration problems were repaired during implementation: using an
-absolute Rustic backup source made anchored disposable-output exclusions ineffective;
-using source `.` with the configured development root as cwd fixes that. Windows
-information structures use a mix of BOOL and boolean fields; the target compilation
-checks caught and corrected those API types.
+The real workflow found and repaired the following integration defects:
+
+- An absolute Rustic backup source made anchored disposable exclusions ineffective;
+  source `.` with the configured development root as cwd restored correct exclusion.
+- Windows prefix normalization queried an incomplete drive prefix; it now validates
+  complete absolute roots and rejects junctions even before a nonexistent tail.
+- A directory-only sharing option conflicted with the tool's own locked regular-file
+  handle. Regular-file verification now uses compatible sharing while the mutation
+  lock continues to block writes and deletion.
+- The Win32 rename wrapper returned error 87 on native Windows. The native
+  handle-relative rename API, correctly sized UTF-16 structure, explicit completion
+  handling and exact status reporting passed all native filesystem regressions.
+- Interrupted restore recovery now recognizes a verified file move completed before
+  its journal update. Large CLI output can be preserved in explicit verified files.
+- Athena's canonical documentation generator now preserves StorageGuard navigation.
 
 ## Source-backed tool choices
 
@@ -76,6 +95,13 @@ smokes and the explicit Restic alternative are recorded alongside the primary
 Rustic evidence. The [optimization assessment](../evidence/optimization-assessment.json)
 and [stack inventory](../evidence/stack.json) document the required bounded review.
 
-Native Windows execution and published artifact links remain pending until the
-workflow completes. Its native release packages include their actual Rustic
-round-trip receipt; a cross-compile is not substituted for that result.
+Publication is conditional on the **entire** native workflow and Athena's existing
+learning/build/browser workflow succeeding for the exact candidate. The
+[versioned release](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.1.0)
+contains the actual Linux and Windows Rustic receipts, archive checksums and an
+external schema-6 release receipt when those gates have completed. That receipt
+identifies the exact source, successful jobs, artifact hashes and verified live Wiki
+commit. Source code or a queued workflow alone does not establish publication.
+
+The runtime fixes above are retained with regression tests; no functional checks
+were disabled and no cleanup/restore test was replaced by a compile-only check.
