@@ -17,6 +17,10 @@ adversarial review. See [performance evidence](https://github.com/Herbertofury/A
   inconsistent recovery receipts; preserve interrupted 0.1 restoration records.
 - Keep complete private journals in compact JSON and refuse a batch before any
   mutation when its completed receipt would exceed the existing reader limit.
+  Batch reversible-move checkpoints while keeping the complete initial manifest,
+  phase/error/final barriers, per-file verification and filesystem synchronization;
+  retain every irreversible-deletion checkpoint. Injected abrupt-process exits
+  exercise recovery between persisted checkpoints.
   Report partial restoration of a deletion receipt with exit code 5 as well as
   the complete JSON record of unavailable files.
 - Preserve nested state/policy templates in Rustic backups and match disposable

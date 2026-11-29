@@ -332,8 +332,39 @@ impl SafeRoot {
     /// remain relative to the held parent. Failed writes leave a distinguishable
     /// unique temporary file rather than blocking the next operation's temp name.
     pub fn atomic_replace(&self, relative: &Path, bytes: &[u8]) -> Result<()> {
+        self.replace_state(relative, bytes, false)
+    }
+
+    /// Persist private state, creating only a genuinely absent leaf. Reuse the
+    /// verified opening for replacement instead of inspecting and reopening the
+    /// same file and all its ancestors before every checkpoint.
+    pub(crate) fn persist_file(&self, relative: &Path, bytes: &[u8]) -> Result<()> {
+        self.replace_state(relative, bytes, true)
+    }
+
+    fn replace_state(&self, relative: &Path, bytes: &[u8], create: bool) -> Result<()> {
         let (parent, name) = self.parent(relative)?;
-        let existing = self.open_leaf(&parent, Path::new(&name), false)?;
+        let existing = match self.open_leaf(&parent, Path::new(&name), false) {
+            Ok(file) => file,
+            Err(error)
+                if create
+                    && error.chain().any(|cause| {
+                        cause
+                            .downcast_ref::<std::io::Error>()
+                            .is_some_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+                    }) =>
+            {
+                // An absent leaf may be created; a later replacement failure
+                // must never fall back to creation. create_new also refuses a
+                // leaf that appeared since the failed no-follow open.
+                let mut file = create_new_file(&parent, Path::new(&name), false)?;
+                self.check_file(&file)?;
+                file.write_all(bytes)?;
+                file.sync_all()?;
+                return sync_directory(&parent);
+            }
+            Err(error) => return Err(error),
+        };
         let expected = snapshot_file(&existing)?;
         ensure!(
             expected.kind == EntryKind::File && expected.nlink == 1,

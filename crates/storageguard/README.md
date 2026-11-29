@@ -25,6 +25,9 @@ policy schema, default Rustic backend, and readable 0.1 recovery receipts.
 - Restore verifies recorded completed moves again and preserves interrupted 0.1
   recovery compatibility. Private journal JSON is compact; the complete possible
   receipt is checked against the reader's existing size bound before any move.
+  A complete initial receipt supports recovery between checkpoints; reversible
+  moves checkpoint in groups of at most 16, with phase, error and final flushes.
+  Irreversible deletion retains a checkpoint after every file.
   A restore with unavailable deleted files reports them in JSON and exits with 5.
 - Rustic excludes only this project's actual state and literal disposable paths.
   Nested policy/state templates and names containing glob characters survive the

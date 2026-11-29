@@ -143,6 +143,29 @@ fn changed_policy_and_wrong_approval_are_rejected() {
 }
 
 #[test]
+fn approved_payload_must_match_literal_inventory_paths_and_classification() {
+    let f = Fixture::new();
+    for change_path in [true, false] {
+        let mut p = f.make(Action::Quarantine);
+        let entry = p
+            .payload
+            .entries
+            .iter_mut()
+            .find(|entry| entry.path == std::path::Path::new("build-output/a.bin"))
+            .unwrap();
+        if change_path {
+            entry.path = "build-output/./a.bin".into();
+        } else {
+            entry.classification = "changed classification".into();
+        }
+        p.id = storageguard::hash_json(&p.payload).unwrap();
+        assert!(f.apply(&p).is_err());
+        assert!(f.config.dev_root.join("build-output/a.bin").exists());
+        assert!(!f.config.state_dir().join("receipts").exists());
+    }
+}
+
+#[test]
 fn edited_policy_file_is_rechecked_even_if_callers_config_is_stale() {
     let f = Fixture::new();
     let p = f.make(Action::Delete);
@@ -168,6 +191,47 @@ fn exclusions_inside_disposable_roots_preserve_protected_files() {
         fs::read(protected.join("save.dat")).unwrap(),
         b"unique data"
     );
+}
+
+#[test]
+fn multiple_excluded_subtrees_allow_unchanged_plan_quarantine_and_restore() {
+    let mut f = Fixture::new();
+    for name in ["protected-a", "protected-b", "protected-c"] {
+        let protected = f.config.dev_root.join("build-output").join(name);
+        fs::create_dir(&protected).unwrap();
+        fs::write(protected.join("save.dat"), name.as_bytes()).unwrap();
+        set_path_list(&mut f.config, "exclusion", true, &protected).unwrap();
+    }
+    f.config.replace(&f.policy).unwrap();
+    let p = f.make(Action::Quarantine);
+    assert_eq!(p.payload.skipped.len(), 3);
+    let j = f.apply(&p).unwrap();
+    assert_eq!(j.status, "quarantined", "execution receipt: {j:#?}");
+    assert!(!f.config.dev_root.join("build-output/a.bin").exists());
+    let receipt = f
+        .config
+        .state_dir()
+        .join("receipts")
+        .join(format!("{}.json", p.id));
+    let restored = plan::restore_checked(&f.config, &f.policy, &receipt).unwrap();
+    assert_eq!(restored.status, "restored");
+    assert_eq!(
+        fs::read(f.config.dev_root.join("build-output/a.bin")).unwrap(),
+        b"disposable fixture bytes"
+    );
+    for name in ["protected-a", "protected-b", "protected-c"] {
+        assert_eq!(
+            fs::read(
+                f.config
+                    .dev_root
+                    .join("build-output")
+                    .join(name)
+                    .join("save.dat")
+            )
+            .unwrap(),
+            name.as_bytes()
+        );
+    }
 }
 
 #[test]

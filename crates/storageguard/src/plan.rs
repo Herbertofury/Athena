@@ -369,11 +369,33 @@ fn receipt_capacity_required(journal: &Journal) -> Result<u64> {
 
 fn persist(root: &SafeRoot, path: &Path, value: &impl Serialize) -> Result<()> {
     let bytes = json_bytes(value)?;
-    match root.inspect(path, false) {
-        Ok(_) => root.atomic_replace(path, &bytes),
-        Err(error) if is_missing(&error) => write_new(root, path, &bytes),
-        Err(error) => Err(error).context("state file cannot be replaced safely"),
-    }
+    root.persist_file(path, &bytes)
+        .context("state file cannot be persisted safely")
+}
+
+// The initial receipt records every source, staging path and expected hash.
+// Recovery can reconstruct reversible moves after interruption even when their
+// last per-entry state was not checkpointed. Bound that reconstruction work;
+// phase transitions, errors, final results and irreversible deletions still
+// receive immediate complete durable checkpoints.
+const REVERSIBLE_CHECKPOINT_FILES: usize = 16;
+
+#[cfg(test)]
+thread_local! {
+    static EXIT_AFTER_MOVES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    static EXIT_BEFORE_DELETION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn after_reversible_move() {
+    EXIT_AFTER_MOVES.with(|remaining| {
+        if let Some(count) = remaining.get() {
+            if count == 1 {
+                std::process::exit(91);
+            }
+            remaining.set(Some(count - 1));
+        }
+    });
 }
 
 /// Only the caller that received genuine approval may supply the exact plan
@@ -463,16 +485,36 @@ fn apply_with_receipt_limit(
         root.root_identity() == &plan.payload.root_identity,
         "development root identity changed"
     );
-    let fresh = scan::audit(
-        c,
-        &plan.payload.requested_paths,
-        true,
-        plan.payload.entries.len() + 1,
-    )?;
+    // Audits count protected selections as visited paths too. Reserve one
+    // extra path to detect growth beyond the complete reviewed inventory.
+    let fresh_limit = plan
+        .payload
+        .entries
+        .len()
+        .checked_add(plan.payload.skipped.len())
+        .and_then(|count| count.checked_add(1))
+        .context("plan entry count overflow")?;
+    let fresh = scan::audit(c, &plan.payload.requested_paths, true, fresh_limit)?;
     ensure!(
         fresh.complete
-            && hash_json(&fresh.entries)? == hash_json(&plan.payload.entries)?
-            && hash_json(&fresh.skipped)? == hash_json(&plan.payload.skipped)?,
+            && fresh.entries.len() == plan.payload.entries.len()
+            && fresh
+                .entries
+                .iter()
+                .zip(&plan.payload.entries)
+                .all(|(a, b)| {
+                    // Literal spelling is part of the approved payload. Path's
+                    // component equality would normalize some distinct spellings.
+                    a.path.as_os_str() == b.path.as_os_str()
+                        && a.snapshot == b.snapshot
+                        && a.classification == b.classification
+                })
+            && fresh.skipped.len() == plan.payload.skipped.len()
+            && fresh
+                .skipped
+                .iter()
+                .zip(&plan.payload.skipped)
+                .all(|(a, b)| { a.path.as_os_str() == b.path.as_os_str() && a.reason == b.reason }),
         "selected tree changed; review a new plan"
     );
     let mut file_identities = BTreeSet::new();
@@ -546,7 +588,11 @@ fn apply_with_receipt_limit(
             let staged = root.stage_file(&entry.source, &entry.staged, &entry.expected)?;
             journal.entries[i].staged_snapshot = Some(staged);
             journal.entries[i].state = "staged".into();
-            persist(&root, &receipt_path, &journal)?;
+            #[cfg(test)]
+            after_reversible_move();
+            if (i + 1) % REVERSIBLE_CHECKPOINT_FILES == 0 {
+                persist(&root, &receipt_path, &journal)?;
+            }
         }
         // Verify every staged file before starting the irreversible phase.
         for e in &journal.entries {
@@ -558,6 +604,10 @@ fn apply_with_receipt_limit(
         if plan.payload.action == Action::Delete {
             journal.status = "deleting".into();
             persist(&root, &receipt_path, &journal)?;
+            #[cfg(test)]
+            if EXIT_BEFORE_DELETION.get() {
+                std::process::exit(91);
+            }
             for i in 0..journal.entries.len() {
                 ensure!(
                     !crate::cancelled(),
@@ -672,75 +722,106 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
         .map(|e| e.source.clone())
         .collect::<Vec<_>>();
     let policy_digest = c.digest()?;
-    for i in 0..journal.entries.len() {
-        ensure!(
-            !crate::cancelled(),
-            "restore cancelled; remaining files stay recoverable"
-        );
-        if let Some(path) = policy_path {
+    let mut pending_updates = 0;
+    let mut attempted_move = false;
+    let outcome = (|| -> Result<()> {
+        for i in 0..journal.entries.len() {
             ensure!(
-                Config::load(path)?.digest()? == policy_digest,
-                "policy changed during restore; remaining files preserved"
+                !crate::cancelled(),
+                "restore cancelled; remaining files stay recoverable"
             );
-        }
-        check_leases(c, &paths)?;
-        let e = &journal.entries[i];
-        if e.state == "deleted" {
-            ensure!(
-                root.inspect(&e.staged, false)
-                    .is_err_and(|error| is_missing(&error)),
-                "deleted receipt entry still has staged data; inspect the receipt before recovery"
-            );
-            continue;
-        }
-        if e.state == "restored" {
-            ensure!(
-                root.inspect(&e.source, true)
-                    .is_ok_and(|s| same_contents(&s, &e.expected)),
-                "previously restored file is missing or changed; cannot reconfirm restoration"
-            );
-            ensure!(
-                root.inspect(&e.staged, false)
-                    .is_err_and(|error| is_missing(&error)),
-                "restored receipt entry still has staged data; inspect the receipt before recovery"
-            );
-            continue;
-        }
-        let observed = match root.inspect(&e.staged, true) {
-            Ok(s) => s,
-            Err(err) => {
-                // Recovery can be interrupted after the no-overwrite rename
-                // but before the updated receipt is persisted. An unchanged
-                // file at its original location proves that entry recovered;
-                // rename changes ctime, so compare identity and file contents.
-                // Permission, link, and changed-file errors are never absence.
-                if is_missing(&err)
-                    && matches!(e.state.as_str(), "pending" | "staged")
-                    && root
-                        .inspect(&e.source, true)
-                        .is_ok_and(|s| same_contents(&s, &e.expected))
-                {
-                    journal.entries[i].state = "restored".into();
-                    journal.status = "restoring".into();
-                    persist(&root, &expected_receipt, &journal)?;
-                    continue;
-                }
-                bail!("staged file unavailable; original receipt preserved: {err:#}")
+            if let Some(path) = policy_path {
+                ensure!(
+                    Config::load(path)?.digest()? == policy_digest,
+                    "policy changed during restore; remaining files preserved"
+                );
             }
-        };
-        ensure!(
-            same_contents(&observed, &e.expected),
-            "quarantined identity or content changed; cannot restore automatically"
-        );
-        if journal.status != "restoring" {
-            journal.status = "restoring".into();
-            persist(&root, &expected_receipt, &journal)?;
+            check_leases(c, &paths)?;
+            let e = &journal.entries[i];
+            if e.state == "deleted" {
+                ensure!(
+                    root.inspect(&e.staged, false)
+                        .is_err_and(|error| is_missing(&error)),
+                    "deleted receipt entry still has staged data; inspect the receipt before recovery"
+                );
+                continue;
+            }
+            if e.state == "restored" {
+                ensure!(
+                    root.inspect(&e.source, true)
+                        .is_ok_and(|s| same_contents(&s, &e.expected)),
+                    "previously restored file is missing or changed; cannot reconfirm restoration"
+                );
+                ensure!(
+                    root.inspect(&e.staged, false)
+                        .is_err_and(|error| is_missing(&error)),
+                    "restored receipt entry still has staged data; inspect the receipt before recovery"
+                );
+                continue;
+            }
+            let observed = match root.inspect(&e.staged, true) {
+                Ok(s) => s,
+                Err(err) => {
+                    // Recovery can be interrupted after the no-overwrite rename
+                    // but before the updated receipt is persisted. An unchanged
+                    // file at its original location proves that entry recovered;
+                    // rename changes ctime, so compare identity and file contents.
+                    // Permission, link, and changed-file errors are never absence.
+                    if is_missing(&err)
+                        && matches!(e.state.as_str(), "pending" | "staged")
+                        && root
+                            .inspect(&e.source, true)
+                            .is_ok_and(|s| same_contents(&s, &e.expected))
+                    {
+                        journal.entries[i].state = "restored".into();
+                        let phase_changed = journal.status != "restoring";
+                        journal.status = "restoring".into();
+                        pending_updates += 1;
+                        if phase_changed || pending_updates >= REVERSIBLE_CHECKPOINT_FILES {
+                            persist(&root, &expected_receipt, &journal)?;
+                            pending_updates = 0;
+                        }
+                        continue;
+                    }
+                    bail!("staged file unavailable; original receipt preserved: {err:#}")
+                }
+            };
+            ensure!(
+                same_contents(&observed, &e.expected),
+                "quarantined identity or content changed; cannot restore automatically"
+            );
+            if journal.status != "restoring" {
+                journal.status = "restoring".into();
+                persist(&root, &expected_receipt, &journal)?;
+                pending_updates = 0;
+            }
+            let e = &journal.entries[i];
+            attempted_move = true;
+            root.stage_file(&e.staged, &e.source, &observed).context(
+                "restore refused (destination must remain absent); quarantine preserved",
+            )?;
+            journal.entries[i].state = "restored".into();
+            pending_updates += 1;
+            #[cfg(test)]
+            after_reversible_move();
+            if pending_updates >= REVERSIBLE_CHECKPOINT_FILES {
+                persist(&root, &expected_receipt, &journal)?;
+                pending_updates = 0;
+            }
         }
-        let e = &journal.entries[i];
-        root.stage_file(&e.staged, &e.source, &observed)
-            .context("restore refused (destination must remain absent); quarantine preserved")?;
-        journal.entries[i].state = "restored".into();
-        persist(&root, &expected_receipt, &journal)?;
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        // Preserve untouched rejected receipts exactly. Once recovery has made
+        // or attempted progress, persist its complete current state before
+        // returning a handled error; abrupt process exit uses reconciliation.
+        if pending_updates != 0 || attempted_move {
+            journal.status = "partial_failure".into();
+            journal.error = Some(format!("{error:#}"));
+            persist(&root, &expected_receipt, &journal)
+                .with_context(|| format!("restore failed ({error:#}); checkpoint also failed"))?;
+        }
+        return Err(error);
     }
     journal.status = if journal.entries.iter().any(|e| e.state == "deleted") {
         "partially_restored_deleted_files_unavailable"
@@ -877,6 +958,369 @@ pub fn same_contents(a: &Snapshot, b: &Snapshot) -> bool {
         && a.nlink == b.nlink
         && a.sha256 == b.sha256
         && a.modified_ns == b.modified_ns
+}
+
+#[cfg(test)]
+mod checkpoint_tests {
+    use super::*;
+    use std::{fs, process::Command};
+
+    struct Fixture {
+        _temporary: tempfile::TempDir,
+        config: Config,
+        policy: PathBuf,
+        plan: PathBuf,
+        receipt: PathBuf,
+        expected: Vec<(PathBuf, Vec<u8>)>,
+    }
+
+    impl Fixture {
+        fn new(action: Action) -> Self {
+            let temporary = tempfile::tempdir().unwrap();
+            let dev = temporary.path().join("development");
+            fs::create_dir_all(dev.join("output/protected")).unwrap();
+            fs::write(dev.join("output/protected/keep"), b"protected sentinel").unwrap();
+            fs::write(dev.join("source"), b"unselected sentinel").unwrap();
+            let mut expected = Vec::new();
+            for index in 0..(REVERSIBLE_CHECKPOINT_FILES * 2 + 1) {
+                let path = PathBuf::from(format!("output/item-{index:03}"));
+                let bytes =
+                    format!("complete synthetic recoverable bytes for item {index}").into_bytes();
+                fs::write(dev.join(&path), &bytes).unwrap();
+                expected.push((path, bytes));
+            }
+            let mut config = Config::new("checkpoint-fixture".into(), &dev, None).unwrap();
+            crate::config::set_path_list(&mut config, "disposable", true, &dev.join("output"))
+                .unwrap();
+            crate::config::set_path_list(
+                &mut config,
+                "exclusion",
+                true,
+                &dev.join("output/protected"),
+            )
+            .unwrap();
+            let policy = dev.join(".storageguard.json");
+            config.save_new(&policy).unwrap();
+            let plan = create(
+                &config,
+                vec!["output".into()],
+                action,
+                "checkpoint-test".into(),
+                "task-owned synthetic crash recovery proof".into(),
+                100,
+            )
+            .unwrap();
+            let receipt = config
+                .state_dir()
+                .join("receipts")
+                .join(format!("{}.json", plan.id));
+            let plan_path = dev.join("reviewed-plan.json");
+            crate::write_new_json(&plan_path, &plan).unwrap();
+            Self {
+                _temporary: temporary,
+                config,
+                policy,
+                plan: plan_path,
+                receipt,
+                expected,
+            }
+        }
+
+        fn child(&self, action: &str, exit_after: Option<usize>) -> std::process::Output {
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command
+                .args([
+                    "--exact",
+                    "plan::checkpoint_tests::checkpoint_child",
+                    "--nocapture",
+                    "--test-threads=1",
+                ])
+                .env("STORAGEGUARD_CHECKPOINT_TEST_POLICY", &self.policy)
+                .env("STORAGEGUARD_CHECKPOINT_TEST_PLAN", &self.plan)
+                .env("STORAGEGUARD_CHECKPOINT_TEST_RECEIPT", &self.receipt)
+                .env("STORAGEGUARD_CHECKPOINT_TEST_ACTION", action)
+                .env(
+                    "STORAGEGUARD_CHECKPOINT_TEST_EXIT",
+                    exit_after.unwrap_or(0).to_string(),
+                );
+            command.output().unwrap()
+        }
+
+        fn journal(&self) -> Journal {
+            crate::read_json(&self.receipt).unwrap()
+        }
+
+        fn sentinels_unchanged(&self) {
+            assert_eq!(
+                fs::read(self.config.dev_root.join("output/protected/keep")).unwrap(),
+                b"protected sentinel"
+            );
+            assert_eq!(
+                fs::read(self.config.dev_root.join("source")).unwrap(),
+                b"unselected sentinel"
+            );
+        }
+
+        fn all_bytes_present(&self, journal: &Journal) {
+            assert_eq!(journal.entries.len(), self.expected.len());
+            for ((relative, bytes), entry) in self.expected.iter().zip(&journal.entries) {
+                assert_eq!(relative, &entry.source);
+                let source = self.config.dev_root.join(relative);
+                let staged = self.config.dev_root.join(&entry.staged);
+                assert_ne!(
+                    source.exists(),
+                    staged.exists(),
+                    "exactly one recovery location must exist"
+                );
+                assert_eq!(
+                    fs::read(if source.exists() { source } else { staged }).unwrap(),
+                    *bytes
+                );
+            }
+            self.sentinels_unchanged();
+        }
+
+        fn restored(&self) {
+            let journal = self.journal();
+            assert_eq!(journal.status, "restored");
+            assert!(
+                journal
+                    .entries
+                    .iter()
+                    .all(|entry| entry.state == "restored")
+            );
+            self.all_bytes_present(&journal);
+            for (relative, bytes) in &self.expected {
+                assert_eq!(
+                    fs::read(self.config.dev_root.join(relative)).unwrap(),
+                    *bytes
+                );
+            }
+        }
+    }
+
+    fn expect_code(output: std::process::Output, code: i32) {
+        assert_eq!(
+            output.status.code(),
+            Some(code),
+            "child stdout={} stderr={}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    // Only the test executable contains this entry point and the private crash
+    // hooks. process::exit bypasses Drop and every normal error/final checkpoint;
+    // recovery always runs in a different fresh process with no injected exit.
+    #[test]
+    fn checkpoint_child() {
+        let Some(policy) = std::env::var_os("STORAGEGUARD_CHECKPOINT_TEST_POLICY") else {
+            return;
+        };
+        let config = Config::load(Path::new(&policy)).unwrap();
+        let exit_after: usize = std::env::var("STORAGEGUARD_CHECKPOINT_TEST_EXIT")
+            .unwrap()
+            .parse()
+            .unwrap();
+        if exit_after != 0 {
+            EXIT_AFTER_MOVES.set(Some(exit_after));
+        }
+        let action = std::env::var("STORAGEGUARD_CHECKPOINT_TEST_ACTION").unwrap();
+        let result = if action == "restore" {
+            let receipt = std::env::var_os("STORAGEGUARD_CHECKPOINT_TEST_RECEIPT").unwrap();
+            restore_checked(&config, Path::new(&policy), Path::new(&receipt))
+        } else {
+            EXIT_BEFORE_DELETION.set(action == "delete-barrier");
+            let path = std::env::var_os("STORAGEGUARD_CHECKPOINT_TEST_PLAN").unwrap();
+            let plan: Plan = crate::read_json(Path::new(&path)).unwrap();
+            apply(
+                &config,
+                Path::new(&policy),
+                &plan,
+                &plan.id,
+                "authorized synthetic checkpoint fixture",
+            )
+        };
+        match result {
+            Ok(journal) => assert!(
+                matches!(
+                    journal.status.as_str(),
+                    "quarantined" | "deleted" | "restored"
+                ),
+                "unexpected result {journal:#?}"
+            ),
+            Err(error) => {
+                eprintln!("expected or unexpected test worker failure: {error:#}");
+                std::process::exit(92);
+            }
+        }
+    }
+
+    #[test]
+    fn staging_crashes_reconcile_first_boundary_and_later_moves_before_any_deletion() {
+        for count in [
+            1,
+            REVERSIBLE_CHECKPOINT_FILES,
+            REVERSIBLE_CHECKPOINT_FILES + 1,
+            REVERSIBLE_CHECKPOINT_FILES * 2 + 1,
+        ] {
+            let fixture = Fixture::new(Action::Delete);
+            expect_code(fixture.child("apply", Some(count)), 91);
+            let journal = fixture.journal();
+            assert_eq!(journal.status, "staging");
+            assert_eq!(
+                journal
+                    .entries
+                    .iter()
+                    .filter(|entry| entry.state == "staged")
+                    .count(),
+                (count - 1) / REVERSIBLE_CHECKPOINT_FILES * REVERSIBLE_CHECKPOINT_FILES
+            );
+            assert_eq!(
+                journal
+                    .entries
+                    .iter()
+                    .filter(|entry| fixture.config.dev_root.join(&entry.staged).exists())
+                    .count(),
+                count
+            );
+            assert!(journal.entries.iter().all(|entry| entry.state != "deleted"));
+            fixture.all_bytes_present(&journal);
+            expect_code(fixture.child("restore", None), 0);
+            fixture.restored();
+        }
+    }
+
+    #[test]
+    fn deleting_phase_persists_every_staged_snapshot_before_the_first_unlink() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let journal = fixture.journal();
+        assert_eq!(journal.status, "deleting");
+        assert!(
+            journal
+                .entries
+                .iter()
+                .all(|entry| entry.state == "staged" && entry.staged_snapshot.is_some())
+        );
+        fixture.all_bytes_present(&journal);
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[test]
+    fn restore_crashes_reconcile_first_boundary_and_later_moves_in_a_fresh_process() {
+        for count in [
+            1,
+            REVERSIBLE_CHECKPOINT_FILES,
+            REVERSIBLE_CHECKPOINT_FILES + 1,
+        ] {
+            let fixture = Fixture::new(Action::Quarantine);
+            expect_code(fixture.child("apply", None), 0);
+            expect_code(fixture.child("restore", Some(count)), 91);
+            let journal = fixture.journal();
+            assert_eq!(journal.status, "restoring");
+            assert_eq!(
+                journal
+                    .entries
+                    .iter()
+                    .filter(|entry| entry.state == "restored")
+                    .count(),
+                (count - 1) / REVERSIBLE_CHECKPOINT_FILES * REVERSIBLE_CHECKPOINT_FILES
+            );
+            assert_eq!(
+                fixture
+                    .expected
+                    .iter()
+                    .filter(|(path, _)| fixture.config.dev_root.join(path).exists())
+                    .count(),
+                count
+            );
+            fixture.all_bytes_present(&journal);
+            expect_code(fixture.child("restore", None), 0);
+            fixture.restored();
+        }
+    }
+
+    #[test]
+    fn handled_midbatch_conflict_checkpoints_progress_without_overwriting_the_destination() {
+        let fixture = Fixture::new(Action::Quarantine);
+        expect_code(
+            fixture.child("apply", Some(REVERSIBLE_CHECKPOINT_FILES + 1)),
+            91,
+        );
+        let entry = fixture.journal().entries[1].clone();
+        let source = fixture.config.dev_root.join(&entry.source);
+        fs::write(&source, b"independent destination must survive").unwrap();
+        expect_code(fixture.child("restore", None), 92);
+        let journal = fixture.journal();
+        assert_eq!(journal.status, "partial_failure");
+        assert_eq!(journal.entries[0].state, "restored");
+        assert_eq!(journal.entries[1].state, "staged");
+        assert_eq!(
+            fs::read(&source).unwrap(),
+            b"independent destination must survive"
+        );
+        assert_eq!(
+            fs::read(fixture.config.dev_root.join(&entry.staged)).unwrap(),
+            fixture.expected[1].1
+        );
+        fixture.sentinels_unchanged();
+        // Remove only the deliberately injected synthetic conflict. The same
+        // durable receipt then finishes recovery without discarding any bytes.
+        fs::remove_file(&source).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[test]
+    fn crash_recovery_rejects_changed_staged_and_uncheckpointed_restored_contents() {
+        for already_moved_back in [false, true] {
+            let fixture = Fixture::new(Action::Quarantine);
+            if already_moved_back {
+                expect_code(fixture.child("apply", None), 0);
+                expect_code(
+                    fixture.child("restore", Some(REVERSIBLE_CHECKPOINT_FILES + 1)),
+                    91,
+                );
+            } else {
+                expect_code(
+                    fixture.child("apply", Some(REVERSIBLE_CHECKPOINT_FILES + 1)),
+                    91,
+                );
+            }
+            let entry = fixture.journal().entries[REVERSIBLE_CHECKPOINT_FILES].clone();
+            let changed = fixture.config.dev_root.join(if already_moved_back {
+                &entry.source
+            } else {
+                &entry.staged
+            });
+            fs::write(
+                &changed,
+                b"changed bytes must be preserved for manual inspection",
+            )
+            .unwrap();
+            expect_code(fixture.child("restore", None), 92);
+            assert_eq!(
+                fs::read(changed).unwrap(),
+                b"changed bytes must be preserved for manual inspection"
+            );
+            assert!(
+                !fixture
+                    .config
+                    .dev_root
+                    .join(if already_moved_back {
+                        &entry.staged
+                    } else {
+                        &entry.source
+                    })
+                    .exists()
+            );
+            fixture.sentinels_unchanged();
+            let journal = fixture.journal();
+            assert_ne!(journal.status, "restored");
+        }
+    }
 }
 
 #[cfg(test)]
