@@ -6,7 +6,7 @@ Evaluate [all five product experience pillars](FIVE_PRODUCT_EXPERIENCE_PILLARS.m
 
 ## Establish the design target
 
-Use the user's references, audience, tasks, content density, platform and existing design system to choose a coherent direction. Record the relevant comparison and acceptance criteria before substantial redesign. Preserve brand and customization. A generic dashboard, gradients, animations or a popular component kit are not evidence of good design.
+Use the user's references, audience, tasks, content density, platform and existing design system to choose a coherent direction. Record the relevant comparison and acceptance criteria before substantial redesign. Preserve brand and customization. Apply the shared [Customizability by default](FIVE_PRODUCT_EXPERIENCE_PILLARS.md#customizability-by-default) rule when designing controls, layouts and appearance. A generic dashboard, gradients, animations or a popular component kit are not evidence of good design.
 
 Use deliberate hierarchy, type scale, spacing, alignment, color and interaction states. Reuse accessible primitives and the project's tokens when they fit. For greenfield work, compare suitable current approaches against the actual requirements rather than selecting a fashionable stack by default.
 

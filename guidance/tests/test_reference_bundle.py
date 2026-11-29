@@ -46,6 +46,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('FIVE_PRODUCT_EXPERIENCE_PILLARS.md#detailed-help-for-every-actionable-control', index)
         self.assertIn('### Detailed help for every actionable control', help_text)
         self.assertIn('without activating the original action', help_text)
+        self.assertIn('FIVE_PRODUCT_EXPERIENCE_PILLARS.md#customizability-by-default', index)
+        self.assertIn('### Customizability by default', help_text)
+        self.assertIn('turn almost every UI element or feature on or off', help_text)
+        self.assertIn('Hide is not disable', help_text)
 
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)
