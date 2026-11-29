@@ -31,6 +31,8 @@ The bundle preserves original commits, authors and refs. It does not accept the 
 
 The [historical Pages link recovery map](verification-2026-11-07/PAGES-LINK-RECOVERY.md) gives exact Athena copies or local bundle restore targets for the nine original Atlas GitHub destinations in that artifact. The original ZIP remains unchanged. This does not establish active website, provider playback, or source retirement readiness.
 
+For archived issues and pull requests, use the [source-link inventory](metadata-2026-11-14/source-link-inventory.json) and open the linked [discussion metadata](metadata-2026-11-14/issues.json). Find the exact issue or pull request number listed in the inventory. These links open the archived file, not a live GitHub thread or a specific comment.
+
 ## Name and compatibility
 
 Current interfaces are Athena-branded. The internal `atlas-lab` Rust crate, CLI and database path remain unchanged to avoid silently breaking scripts, saved data or experiment identities. Historic evidence retains original names. Research code lives under `engineering/`; run its existing tools from that directory.
