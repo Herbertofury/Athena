@@ -141,8 +141,8 @@
     },
     {
       "path": "source-link-inventory.json",
-      "bytes": 409543,
-      "sha256": "cc490596fd4dfc173056bdf7e35644e69729e95ade0a9ad2d806c21dde18638d"
+      "bytes": 409729,
+      "sha256": "aaedcccd6cdef9f553b1743b2756d1fdd4586fb51dc43d9821b9a305cf218b0e"
     },
     {
       "path": "tags.json",
