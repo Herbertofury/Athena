@@ -1,7 +1,33 @@
-# StorageGuard 0.1.0
+# StorageGuard 0.2.0
 
 Portable Rust command-line storage governance and recovery orchestration, with
 Rustic 0.12.0 as the selected default backend.
+
+This release improves complete native inventory and output performance while
+retaining all entries, hashes and existing commands. It also repairs concrete
+state, recovery, backup-exclusion and process-control defects found during the
+adversarial review. See [performance evidence](https://github.com/Herbertofury/Athena/blob/main/crates/storageguard/docs/PERFORMANCE.md) and
+[validation](https://github.com/Herbertofury/Athena/blob/main/crates/storageguard/docs/VALIDATION.md) for the exact comparison scope and tested outcomes.
+
+## Changes from 0.1.0
+
+- Reuse verified directory handles, check directory stability and buffer complete
+  JSON output. Explicit scan bounds count failed/protected paths as visited work.
+- Reject stale policy edits, linked/special state files, malformed leases and
+  inconsistent recovery receipts; preserve interrupted 0.1 restoration records.
+- Keep complete private journals in compact JSON and refuse a batch before any
+  mutation when its completed receipt would exceed the existing reader limit.
+- Preserve nested state/policy templates in Rustic backups and match disposable
+  paths literally even when names contain glob metacharacters. Keep cleanup
+  protection separate from backup inclusion and authorized deployment.
+- Pin native executable identity through process creation, preserve Unix native
+  proxy invocation names, improve Linux process/pipe readiness handling, and
+  validate all raw log destinations before creating files.
+- Surface configured-tool failures through `doctor` exit code 6, return structured
+  argument errors, and handle closed output pipes without a panic.
+- Test real Rustic recovery through the exact release-profile CLI and require
+  its binary hash to match the packaged executable. Retain release provenance
+  rejection tests and exact input coverage for all optimization source files.
 
 - Configurable development/backup roots, exclusions, deployment protections,
   disposable outputs, file-allocation budget, retention and executable bindings.
@@ -14,8 +40,8 @@ Rustic 0.12.0 as the selected default backend.
 - Optional CLI tool catalog, bounded process execution, cancellation and verified
   executable hashes. No GUI or continuously running service.
 
-The native workflow requires Linux and Windows functional tests, strict lint,
-release build, real Rustic backup/restore and binary smoke checks before attaching
+The native workflow requires Linux and Windows release-profile functional tests,
+release proof tests, strict lint, real Rustic backup/restore and binary smoke checks before attaching
 the archives. Each archive contains one top-level `StorageGuard` folder with the executable,
 guide, first-party license, dependency notices, validation documentation and native Rustic test receipt. Archive
 SHA-256 files are separate assets. Rustic itself is configured separately from
@@ -57,8 +83,14 @@ installation paths are compiled into the program. The tool never starts cleanup
 just because it is launched. A cleanup plan digest binds data; the caller must
 still obtain genuine user approval before supplying it to `apply`.
 
-This initial version requires quiescent nonparticipating writers for cleanup,
+This version requires quiescent nonparticipating writers for cleanup,
 reports unknown physical free-space recovery honestly, and does not claim full
 ACL/alternate-stream/xattr recovery verification, a graphical Constellation
 integration, automatic backend pruning, or automatic fleet hook installation.
 See docs/VALIDATION.md and the native CI receipt for measured scope and limitations.
+
+The existing 0.1.0 release, source tag, assets and checksums remain available as
+the comparison/rollback baseline. No installed program or user policy is silently
+replaced when this archive is downloaded. Unix `invoked_as` proxy metadata is an
+additive policy field understood by 0.2.0; retain the earlier policy when reverting
+a new proxy binding to 0.1.0.

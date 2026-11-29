@@ -142,3 +142,108 @@ fn missing_staged_file_with_changed_original_is_not_accepted_as_restored() {
     );
     assert_eq!(fs::read(&f.receipt).unwrap(), f.original);
 }
+
+#[test]
+fn corrupt_receipt_states_and_snapshots_fail_before_moving_any_file() {
+    let f = fixture();
+    let original: serde_json::Value = serde_json::from_slice(&f.original).unwrap();
+    let mut cases = Vec::new();
+    let mut changed = original.clone();
+    changed["entries"][0]["state"] = "restored".into();
+    changed["status"] = "restored".into();
+    cases.push(changed);
+    let mut changed = original.clone();
+    changed["entries"][0]["state"] = "unknown".into();
+    cases.push(changed);
+    let mut changed = original.clone();
+    changed["entries"][0]["state"] = "deleted".into();
+    cases.push(changed);
+    let mut changed = original.clone();
+    changed["entries"][0]["staged_snapshot"]["sha256"] = "0".repeat(64).into();
+    cases.push(changed);
+    let mut changed = original.clone();
+    changed["entries"][0]["extra_ignored_field"] = true.into();
+    cases.push(changed);
+    let mut changed = original.clone();
+    let duplicate = changed["entries"][0].clone();
+    changed["entries"].as_array_mut().unwrap().push(duplicate);
+    cases.push(changed);
+    for value in cases {
+        let bytes = serde_json::to_vec(&value).unwrap();
+        fs::write(&f.receipt, &bytes).unwrap();
+        assert!(
+            plan::restore(&f.config, &f.receipt).is_err(),
+            "corrupt receipt accepted: {value}"
+        );
+        assert!(!f.config.dev_root.join("output/item").exists());
+        assert_eq!(fs::read(&f.receipt).unwrap(), bytes);
+    }
+    fs::write(&f.receipt, &f.original).unwrap();
+    assert_eq!(
+        plan::restore(&f.config, &f.receipt).unwrap().status,
+        "restored"
+    );
+}
+
+#[test]
+fn previously_restored_receipt_cannot_reconfirm_missing_or_changed_data() {
+    let f = fixture();
+    plan::restore(&f.config, &f.receipt).unwrap();
+    let receipt = fs::read(&f.receipt).unwrap();
+    fs::write(f.config.dev_root.join("output/item"), b"new unique work").unwrap();
+    assert!(plan::restore(&f.config, &f.receipt).is_err());
+    assert_eq!(
+        fs::read(f.config.dev_root.join("output/item")).unwrap(),
+        b"new unique work"
+    );
+    assert_eq!(fs::read(&f.receipt).unwrap(), receipt);
+    fs::remove_file(f.config.dev_root.join("output/item")).unwrap();
+    assert!(plan::restore(&f.config, &f.receipt).is_err());
+    assert_eq!(fs::read(&f.receipt).unwrap(), receipt);
+}
+
+#[test]
+fn hardlinked_receipt_is_rejected_before_restore_mutates_source() {
+    let f = fixture();
+    fs::hard_link(&f.receipt, f.config.dev_root.join("receipt-alias")).unwrap();
+    assert!(plan::restore(&f.config, &f.receipt).is_err());
+    assert!(!f.config.dev_root.join("output/item").exists());
+    assert_eq!(fs::read(&f.receipt).unwrap(), f.original);
+}
+
+#[test]
+fn stale_current_policy_blocks_checked_restore() {
+    let f = fixture();
+    let policy = f.config.dev_root.join(".storageguard.json");
+    let mut changed = f.config.clone();
+    set_path_list(
+        &mut changed,
+        "exclusion",
+        true,
+        &f.config.dev_root.join("output"),
+    )
+    .unwrap();
+    changed.replace(&policy).unwrap();
+    assert!(plan::restore_checked(&f.config, &policy, &f.receipt).is_err());
+    assert!(!f.config.dev_root.join("output/item").exists());
+    assert_eq!(fs::read(&f.receipt).unwrap(), f.original);
+}
+
+#[test]
+fn legacy_interrupted_restore_receipt_remains_recoverable() {
+    let f = fixture();
+    plan::restore(&f.config, &f.receipt).unwrap();
+    let mut receipt: serde_json::Value =
+        serde_json::from_slice(&fs::read(&f.receipt).unwrap()).unwrap();
+    // Version 0.1 persisted per-entry restoration while leaving the prior
+    // overall "quarantined" status until its final write. Accept that genuine
+    // interrupted shape, but reconfirm every already-restored file's bytes.
+    receipt["status"] = "quarantined".into();
+    fs::write(&f.receipt, serde_json::to_vec(&receipt).unwrap()).unwrap();
+    let resumed = plan::restore(&f.config, &f.receipt).unwrap();
+    assert_eq!(resumed.status, "restored");
+    assert_eq!(
+        fs::read(f.config.dev_root.join("output/item")).unwrap(),
+        b"recoverable bytes"
+    );
+}

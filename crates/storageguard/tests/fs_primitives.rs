@@ -30,6 +30,101 @@ fn atomic_staging_never_overwrites_an_existing_destination() {
 }
 
 #[test]
+fn state_replacement_is_atomic_and_preserves_permissions_and_unrelated_files() {
+    use std::io::Write;
+    let (temp, root) = fixture();
+    root.create_dir_all(Path::new("state/nested")).unwrap();
+    let relative = Path::new("state/nested/receipt.json");
+    let mut file = root.create_file_new(relative).unwrap();
+    file.write_all(b"original state").unwrap();
+    file.sync_all().unwrap();
+    drop(file);
+    let path = temp.path().join(relative);
+    let permissions = fs::metadata(&path).unwrap().permissions();
+    // A temp name left by an older interrupted implementation must not lock
+    // every later state update out of this process.
+    let legacy_temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    fs::write(&legacy_temporary, b"prior interruption evidence").unwrap();
+    for bytes in [b"updated state".as_slice(), b"another complete update"] {
+        root.atomic_replace(relative, bytes).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+    assert_eq!(fs::metadata(&path).unwrap().permissions(), permissions);
+    assert_eq!(
+        fs::read(&legacy_temporary).unwrap(),
+        b"prior interruption evidence"
+    );
+    assert_eq!(
+        fs::read(temp.path().join("source")).unwrap(),
+        b"reviewed bytes"
+    );
+}
+
+#[test]
+fn hardlinked_state_and_lock_files_are_never_replaced_or_locked() {
+    let (temp, root) = fixture();
+    fs::hard_link(temp.path().join("source"), temp.path().join("alias")).unwrap();
+    assert!(
+        root.atomic_replace(Path::new("source"), b"replacement")
+            .is_err()
+    );
+    assert!(root.open_lock(Path::new("alias")).is_err());
+    assert_eq!(
+        fs::read(temp.path().join("source")).unwrap(),
+        b"reviewed bytes"
+    );
+    assert_eq!(
+        fs::read(temp.path().join("alias")).unwrap(),
+        b"reviewed bytes"
+    );
+    let lock = root.open_lock(Path::new("plain.lock")).unwrap();
+    lock.try_lock().unwrap();
+    lock.unlock().unwrap();
+}
+
+#[test]
+fn file_parent_capability_can_pin_a_filesystem_root_without_making_it_a_dev_root() {
+    let temp = TempDir::new().unwrap();
+    let anchor = temp.path().ancestors().last().unwrap();
+    let path = anchor.join("storageguard-parent-test-not-created");
+    let (parent, leaf) = SafeRoot::open_parent(&path).unwrap();
+    assert_eq!(parent.path(), anchor);
+    assert_eq!(leaf, Path::new("storageguard-parent-test-not-created"));
+    assert!(SafeRoot::open(anchor).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn state_io_rejects_leaf_and_ancestor_symlinks_including_dangling_links() {
+    use std::os::unix::fs::symlink;
+    let (temp, root) = fixture();
+    symlink("absent", temp.path().join("dangling")).unwrap();
+    symlink("source", temp.path().join("linked-state")).unwrap();
+    symlink("stage", temp.path().join("linked-parent")).unwrap();
+    assert!(root.open_lock(Path::new("dangling")).is_err());
+    assert!(root.read_regular_file(Path::new("linked-state")).is_err());
+    assert!(
+        root.atomic_replace(Path::new("linked-state"), b"bad")
+            .is_err()
+    );
+    assert!(
+        root.create_file_new(Path::new("linked-parent/new"))
+            .is_err()
+    );
+    assert!(
+        root.create_dir_all(Path::new("linked-parent/deep"))
+            .is_err()
+    );
+    assert!(!temp.path().join("absent").exists());
+    assert!(!temp.path().join("stage/new").exists());
+    assert!(!temp.path().join("stage/deep").exists());
+    assert_eq!(
+        fs::read(temp.path().join("source")).unwrap(),
+        b"reviewed bytes"
+    );
+}
+
+#[test]
 fn single_character_destinations_stage_and_restore_correctly() {
     let (temp, root) = fixture();
     let expected = root.inspect(Path::new("source"), true).unwrap();

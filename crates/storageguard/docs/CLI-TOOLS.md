@@ -19,6 +19,12 @@ storageguard --config POLICY.json tools unbind dust
 
 `tools list` works without a project policy. `bind` records the executable's current digest; it does not establish trust in an unknown download. Verify the release's upstream checksum/signature and provenance before binding it. `doctor` runs bounded capability probes only for configured tools. `tools run` prints the command plan until `--execute` is supplied. No automatic downloads, PATH changes, background watchers or blanket package installation occur.
 
+In 0.2, `doctor` still reports every configured/unconfigured entry and exits 6 if
+any configured probe fails. A missing optional binding alone is not a failure.
+Unix native proxy aliases such as Cargo/Rustup preserve their original invocation
+name in optional `invoked_as` policy/preview/result metadata while the real target
+bytes remain SHA-256 pinned. Windows bindings use the native `.exe` or proxy itself.
+
 On Windows, bind native `.exe` files. Batch wrappers such as `pnpm.cmd` and `uv.cmd` are rejected; use the upstream standalone executable. This preserves direct argument passing without a command shell. An update that changes executable bytes fails the SHA-256 check until explicitly reviewed and rebound. Unbinding a tool edits policy; it does not uninstall it or delete its data.
 
 ### Supported inspection recipes
@@ -46,13 +52,34 @@ The program does not parse every upstream display into one invented universal sc
 
 For large snapshot reports or binary output, `tools run` and `backup` accept optional `--stdout-file REPORT_PATH` and `--stderr-file ERROR_PATH`. Paths resolve relative to the configured development root, must stay inside it, and require existing plain parent directories. Files are created exclusively: existing files, links, ambiguous Windows names and path escapes are rejected before the tool starts. No folders or logs are created by default. Both streams remain bounded to 256 KiB in the JSON receipt while all raw bytes are written to the explicitly selected files, synced, and checked against the captured byte count and SHA-256. `stdout_file`/`stderr_file` identify those files; the corresponding `*_file_complete` fields must be true before consuming a complete report. A truncated in-memory summary can accompany `success: true` only when that stream's complete file was verified. Write, sync or verification failures remain explicit failures; read the raw file rather than parsing a truncated JSON summary. These output files are created only with `--execute`.
 
+Both destinations are validated before either file is created, and the flags
+require `--execute` rather than being silently ignored in previews. Identical
+stdout/stderr paths are rejected. The CLI checks current protection and active
+leases under the project lock, including ancestors of future protected paths.
+Git internals, the local policy and reserved state are not raw-output destinations;
+an existing `.storageguard/logs/` directory is the explicit state-directory exception.
+
 ## Process execution guarantees and boundaries
 
 The common Rust runner verifies the pinned executable before process creation, uses argument vectors directly, closes stdin, captures stdout and stderr concurrently, and limits retained output to 256 KiB per stream while draining excess output. It exposes a finite configurable timeout and handles cancellation by stopping and reaping its child process tree. The execution receipt does not contain environment-variable values, backup passwords, or a reconstructed shell command.
 
+On Linux, native executables launch through the retained verified descriptor,
+with their selected invocation name. Hashing is bounded to the observed file size
+and detects concurrent growth or identity/metadata changes. Trusted Unix `#!`
+wrappers keep their canonical pathname so `$0` and sibling-helper lookups retain
+their existing semantics; that compatibility route rechecks identity immediately
+before launch and requires cooperative executable writers. Windows retains a
+deny-write/delete executable handle. These mechanisms do not validate every loader,
+interpreter or dependency used by a trusted program.
+
 For Rustic and Restic, inherited `RUSTIC_*` and `RESTIC_*` environment settings are removed. These settings can otherwise inject password commands, hooks, filters or a different repository. The dedicated backup adapter supplies the reviewed repository, cache, profile and password-file arguments explicitly; removing inherited settings does not reveal their values.
 
 On Unix, each invocation gets its own process group; timeout and closeout terminate that group and reap the direct child. On Windows, the child starts suspended, is assigned to a kill-on-close Job Object, then resumes through documented Win32 APIs. Failure to establish containment stops the child before its code runs. Pipe reads remain bounded and cancellable so an inherited output handle cannot hang the caller indefinitely. The runner does not leave an intentional daemon running after a one-shot command.
+
+Linux waits for process/pipe readiness and keeps the exited group leader
+unreaped until owned-group cleanup, preventing cleanup from targeting a recycled
+PID. Windows uses its native job and process handles; its pipe polling behavior
+differs, so Linux wrapper latency measurements are not Windows speed claims.
 
 This is trusted-tool orchestration, not a hostile-code sandbox. A checksum identifies the selected executable; it does not verify dynamically loaded libraries, subprocesses, scripts configured by an external tool, or the semantics of a new version. Unix process groups cannot contain a program that deliberately detaches into another session. The adapter recipes avoid operations whose purpose is starting persistent services. Review external configuration and use operating-system sandboxing if running untrusted programs.
 

@@ -208,3 +208,89 @@ fn gate_failure_is_an_automation_visible_nonzero_exit() {
     let result: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(result["passed"], false);
 }
+
+#[test]
+fn invalid_command_arguments_are_machine_readable_and_help_stays_available() {
+    let temp = tempfile::tempdir().unwrap();
+    let policy = temp.path().join("absent.json");
+    for args in [
+        vec!["unknown-command"],
+        vec!["tools", "run", "git", "probe", "--stdout-file", "log.json"],
+        vec!["audit", "--max-entries", "invalid"],
+    ] {
+        let output = invoke(&policy, &args);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        let error: Value = serde_json::from_slice(&output.stderr).unwrap();
+        assert_eq!(error["ok"], false);
+        assert!(error["kind"].is_string());
+    }
+    let help = invoke(&policy, &["--help"]);
+    assert!(help.status.success());
+    assert!(String::from_utf8(help.stdout).unwrap().contains("verify-restore"));
+}
+
+#[test]
+fn configured_tool_failure_makes_doctor_fail_without_hiding_other_results() {
+    use storageguard::config::{Config, ToolBinding};
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let policy = dev.join("policy.json");
+    let mut config = Config::new("fixture".into(), &dev, None).unwrap();
+    config.tools.insert("git".into(), ToolBinding {
+        executable: dev.join("missing-native-tool"),
+        sha256: "0".repeat(64),
+        invoked_as: None,
+    });
+    config.save_new(&policy).unwrap();
+    let output = invoke(&policy, &["tools", "doctor"]);
+    assert_eq!(output.status.code(), Some(6));
+    let values: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rows = values.as_array().unwrap();
+    assert_eq!(rows.len(), storageguard::tools::catalog().len());
+    assert!(rows.iter().any(|row| row["id"] == "git" && row["error"].is_string()));
+    assert!(rows.iter().any(|row| row["id"] == "rustic" && row["configured"] == false));
+}
+
+#[test]
+fn reports_cannot_write_protected_or_active_task_paths() {
+    use storageguard::config::Config;
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    for name in ["protected", "leased", ".git"] { fs::create_dir(dev.join(name)).unwrap(); }
+    let policy = dev.join("policy.json");
+    let mut config = Config::new("fixture".into(), &dev, None).unwrap();
+    config.exclusions.push(dev.join("protected"));
+    config.exclusions.push(dev.join("future-protected/child"));
+    config.save_new(&policy).unwrap();
+    storageguard::plan::acquire(&config, "active".into(), "other-worker".into(), vec!["leased".into()]).unwrap();
+    for directory in ["protected", "leased", ".git"] {
+        let destination = dev.join(directory).join("report.json");
+        let output = invoke(&policy, &["audit", "--output", destination.to_str().unwrap()]);
+        assert_eq!(output.status.code(), Some(2), "{directory}");
+        assert!(!destination.exists(), "{directory}");
+    }
+    let ancestor = dev.join("future-protected");
+    let output = invoke(&policy, &["audit", "--output", ancestor.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(!ancestor.exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn closed_output_pipe_is_an_error_without_a_panic() {
+    use std::process::Stdio;
+    let (reader, writer) = std::os::unix::net::UnixStream::pair().unwrap();
+    drop(reader);
+    let output = Command::new(env!("CARGO_BIN_EXE_storageguard"))
+        .args(["tools", "list"])
+        .stdout(Stdio::from(std::os::fd::OwnedFd::from(writer)))
+        .stderr(Stdio::piped())
+        .output().unwrap();
+    assert!(!output.status.success());
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("panicked"));
+    let value: Value = serde_json::from_slice(&output.stderr).unwrap();
+    assert_eq!(value["ok"], false);
+}

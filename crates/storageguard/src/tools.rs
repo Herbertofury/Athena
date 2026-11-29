@@ -5,17 +5,17 @@
 //! supplied through environment variables.
 
 use crate::config::{Config, ToolBinding};
-use crate::fsutil::SafeRoot;
+use crate::fsutil::{SafeRoot, Snapshot, snapshot_std_file};
 use anyhow::{Context, Result, bail, ensure};
 use cap_fs_ext::{FollowSymlinks, OpenOptionsFollowExt};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -23,10 +23,12 @@ use std::time::{Duration, Instant};
 pub const OUTPUT_LIMIT: usize = 256 * 1024;
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommandSpec {
     pub tool: String,
     pub executable: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoked_as: Option<PathBuf>,
     pub args: Vec<String>,
     pub cwd: PathBuf,
 }
@@ -322,6 +324,7 @@ fn spec(config: &Config, id: &str, args: Vec<String>) -> Result<CommandSpec> {
     Ok(CommandSpec {
         tool: id.to_owned(),
         executable: binding.executable.clone(),
+        invoked_as: binding.invoked_as.clone(),
         args,
         cwd: config.dev_root.clone(),
     })
@@ -396,63 +399,150 @@ pub fn audit(config: &Config, id: &str) -> Result<CommandSpec> {
 /// Verify the exact executable chosen by local policy. This is provenance
 /// checking, not a sandbox or verification of an executable's dependencies.
 pub fn verify_binding(binding: &ToolBinding) -> Result<()> {
-    ensure!(
-        binding.executable.is_absolute(),
-        "tool executable must be an absolute path"
-    );
-    ensure!(
-        binding.sha256.len() == 64 && binding.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
-        "tool SHA-256 must contain exactly 64 hexadecimal characters"
-    );
-    #[cfg(windows)]
-    {
-        let extension = binding
-            .executable
-            .extension()
-            .and_then(|value| value.to_str())
-            .unwrap_or_default();
-        ensure!(
-            extension.eq_ignore_ascii_case("exe"),
-            "Windows tools must be native .exe files; .cmd/.bat shell wrappers are unsupported (use standalone pnpm.exe)"
-        );
-    }
-    let mut file = File::open(&binding.executable).with_context(|| {
-        format!(
-            "cannot open tool executable {}",
-            binding.executable.display()
-        )
-    })?;
-    let before = file.metadata()?;
-    ensure!(before.is_file(), "tool executable must be a regular file");
-    let mut digest = Sha256::new();
-    let mut buffer = [0_u8; 64 * 1024];
-    loop {
-        let count = file
-            .read(&mut buffer)
-            .context("cannot read tool executable for SHA-256")?;
-        if count == 0 {
-            break;
-        }
-        digest.update(&buffer[..count]);
-    }
-    let after = file.metadata()?;
-    ensure!(
-        before.len() == after.len() && before.modified()? == after.modified()?,
-        "tool executable changed while hashing; bind and review it again"
-    );
-    let actual = hex::encode(digest.finalize());
-    ensure!(
-        actual.eq_ignore_ascii_case(&binding.sha256),
-        "tool executable SHA-256 mismatch; expected {}, found {actual}; review and explicitly rebind the tool",
-        binding.sha256
-    );
-    Ok(())
+    VerifiedExecutable::open(binding).map(|_| ())
 }
 
-#[derive(Debug, Serialize)]
+/// Retain the verified file through process creation. Linux executes through
+/// the held descriptor, so exchanging the pathname cannot substitute another
+/// executable; Windows refuses write/delete sharing until the process exits.
+/// Executables and their interpreters/dependencies are still trusted code.
+struct VerifiedExecutable {
+    file: File,
+    snapshot: Snapshot,
+    #[cfg(target_os = "linux")]
+    script: bool,
+}
+
+impl VerifiedExecutable {
+    fn open(binding: &ToolBinding) -> Result<Self> {
+        ensure!(
+            binding.executable.is_absolute(),
+            "tool executable must be an absolute path"
+        );
+        ensure!(
+            binding.sha256.len() == 64 && binding.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
+            "tool SHA-256 must contain exactly 64 hexadecimal characters"
+        );
+        #[cfg(windows)]
+        {
+            let extension = binding
+                .executable
+                .extension()
+                .and_then(|value| value.to_str())
+                .unwrap_or_default();
+            ensure!(
+                extension.eq_ignore_ascii_case("exe"),
+                "Windows tools must be native .exe files; .cmd/.bat shell wrappers are unsupported (use standalone pnpm.exe)"
+            );
+        }
+        let (parent, leaf) = SafeRoot::open_parent(&binding.executable)?;
+        let mut file = parent.read_regular_file(&leaf).with_context(|| {
+            format!(
+                "cannot open tool executable {}",
+                binding.executable.display()
+            )
+        })?;
+        #[cfg(windows)]
+        {
+            use cap_std::fs::OpenOptionsExt;
+            let expected = snapshot_std_file(&file)?;
+            let mut options = cap_std::fs::OpenOptions::new();
+            options
+                .read(true)
+                .follow(FollowSymlinks::No)
+                .share_mode(windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ);
+            file = parent
+                .open_dir(Path::new(""))?
+                .open_with(&leaf, &options)?
+                .into_std();
+            ensure!(
+                snapshot_std_file(&file)? == expected,
+                "tool executable changed while pinning"
+            );
+        }
+        #[cfg(unix)]
+        file.try_lock_shared()
+            .context("tool executable has an active writer lock")?;
+        let before = snapshot_std_file(&file)?;
+        let mut digest = Sha256::new();
+        let mut buffer = [0_u8; 64 * 1024];
+        let mut total = 0_u64;
+        #[cfg(target_os = "linux")]
+        let mut header = Vec::with_capacity(2);
+        loop {
+            ensure!(!crate::cancelled(), "tool verification cancelled");
+            let count = file
+                .read(&mut buffer)
+                .context("cannot read tool executable for SHA-256")?;
+            if count == 0 {
+                break;
+            }
+            total = total
+                .checked_add(count as u64)
+                .context("tool executable size overflow")?;
+            ensure!(total <= before.len, "tool executable grew while hashing");
+            #[cfg(target_os = "linux")]
+            header.extend_from_slice(&buffer[..count.min(2 - header.len())]);
+            digest.update(&buffer[..count]);
+        }
+        let after = snapshot_std_file(&file)?;
+        ensure!(
+            before == after && total == before.len,
+            "tool executable changed while hashing; bind and review it again"
+        );
+        let actual = hex::encode(digest.finalize());
+        ensure!(
+            actual.eq_ignore_ascii_case(&binding.sha256),
+            "tool executable SHA-256 mismatch; expected {}, found {actual}; review and explicitly rebind the tool",
+            binding.sha256
+        );
+        Ok(Self {
+            file,
+            snapshot: after,
+            #[cfg(target_os = "linux")]
+            script: header == b"#!",
+        })
+    }
+
+    fn command(&self, binding: &ToolBinding) -> Result<Command> {
+        ensure!(
+            snapshot_std_file(&self.file)? == self.snapshot,
+            "tool executable changed after verification"
+        );
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::fd::AsRawFd;
+            use std::os::unix::process::CommandExt;
+            if self.script {
+                // The kernel substitutes the script's filename into the
+                // interpreter argv, so /proc/self/fd would change $0 and break
+                // location-relative wrappers. Preserve that supported behavior;
+                // scripts require the documented cooperative-writer precondition.
+                let (parent, leaf) = SafeRoot::open_parent(&binding.executable)?;
+                ensure!(
+                    parent.inspect(&leaf, false)? == self.snapshot,
+                    "script pathname changed after verification"
+                );
+                let mut command = Command::new(&binding.executable);
+                command.arg0(binding.invoked_as.as_deref().unwrap_or(&binding.executable));
+                return Ok(command);
+            }
+            let fd = self.file.as_raw_fd();
+            let mut command = Command::new(format!("/proc/self/fd/{fd}"));
+            command.arg0(binding.invoked_as.as_deref().unwrap_or(&binding.executable));
+            Ok(command)
+        }
+        #[cfg(not(target_os = "linux"))]
+        Ok(Command::new(&binding.executable))
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct CommandResult {
     pub tool: String,
     pub executable: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoked_as: Option<PathBuf>,
     pub exit_code: Option<i32>,
     /// The child exited zero before timeout, regardless of capture completeness.
     pub command_succeeded: bool,
@@ -564,6 +654,28 @@ impl LogTarget {
             !relative.as_os_str().is_empty(),
             "raw output destination must be a new file, not the development root"
         );
+        let components: Vec<_> = relative.components().collect();
+        ensure!(
+            !components.iter().any(|component| component
+                .as_os_str()
+                .to_string_lossy()
+                .eq_ignore_ascii_case(".git")),
+            "raw output files must not enter Git metadata"
+        );
+        let first = components[0].as_os_str().to_string_lossy();
+        ensure!(
+            !first.eq_ignore_ascii_case(".storageguard.json"),
+            "raw output files must not replace local policy"
+        );
+        ensure!(
+            !first.eq_ignore_ascii_case(crate::STATE_DIR)
+                || (components.len() >= 3
+                    && components[1]
+                        .as_os_str()
+                        .to_string_lossy()
+                        .eq_ignore_ascii_case("logs")),
+            "raw output may use .storageguard/logs, but must not enter other reserved state or credentials"
+        );
         for component in relative.components() {
             let Component::Normal(name) = component else {
                 bail!("raw output path contains an unsafe component");
@@ -648,6 +760,43 @@ impl LogTarget {
     }
 }
 
+fn prepare_log_paths(
+    cwd: &Path,
+    stdout_path: Option<&Path>,
+    stderr_path: Option<&Path>,
+) -> Result<(Option<LogTarget>, Option<LogTarget>)> {
+    let stdout = stdout_path
+        .map(|path| LogTarget::prepare(cwd, path))
+        .transpose()?;
+    let stderr = stderr_path
+        .map(|path| LogTarget::prepare(cwd, path))
+        .transpose()?;
+    if let (Some(stdout), Some(stderr)) = (&stdout, &stderr) {
+        ensure!(
+            !(crate::config::within(&stdout.path, &stderr.path)
+                && crate::config::within(&stderr.path, &stdout.path)),
+            "stdout and stderr raw output files must be different new paths"
+        );
+    }
+    Ok((stdout, stderr))
+}
+
+/// Validate the complete requested output batch without creating files. The
+/// caller can additionally enforce current policy and worker leases on the
+/// returned normalized paths; execution revalidates all names immediately.
+pub fn validate_log_paths(
+    cwd: &Path,
+    stdout_path: Option<&Path>,
+    stderr_path: Option<&Path>,
+) -> Result<Vec<PathBuf>> {
+    let (stdout, stderr) = prepare_log_paths(cwd, stdout_path, stderr_path)?;
+    Ok([stdout, stderr]
+        .into_iter()
+        .flatten()
+        .map(|target| target.path)
+        .collect())
+}
+
 struct RawLog {
     target: LogTarget,
     file: File,
@@ -661,6 +810,7 @@ impl RawLog {
         self.file
             .sync_all()
             .context("cannot sync raw output file")?;
+        self.target.root.sync_parent(&self.target.relative)?;
         if self.failed || !fully_captured {
             return Ok(false);
         }
@@ -713,11 +863,26 @@ fn capture<R: Read + std::os::fd::AsRawFd>(
             Ok(count) => result.push(&buffer[..count], &mut log),
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-                if done.load(Ordering::Acquire) {
-                    result.incomplete = true;
-                    break;
+                // Read readiness wakes immediately. Fixed sleeps previously
+                // added a 20 ms floor to even an instantaneous command and
+                // could falsely mark a just-terminated descendant incomplete.
+                let mut descriptor = libc::pollfd {
+                    fd,
+                    events: libc::POLLIN | libc::POLLHUP,
+                    revents: 0,
+                };
+                // SAFETY: poll only observes this owned pipe and writes its
+                // stack-local event flags; the descriptor remains open.
+                let ready =
+                    unsafe { libc::poll(&mut descriptor, 1, POLL_INTERVAL.as_millis() as i32) };
+                if ready < 0 {
+                    let error = io::Error::last_os_error();
+                    if error.kind() != io::ErrorKind::Interrupted {
+                        result.record_error(error.to_string());
+                        result.incomplete = true;
+                        break;
+                    }
                 }
-                thread::sleep(POLL_INTERVAL);
             }
             Err(error) => {
                 result.record_error(error.to_string());
@@ -769,10 +934,8 @@ fn capture<R: Read + std::os::windows::io::AsRawHandle>(
             break;
         }
         if available == 0 {
-            if done.load(Ordering::Acquire) {
-                result.incomplete = true;
-                break;
-            }
+            // Allow the killed process tree to finish closing inherited pipe
+            // handles before declaring output incomplete at the grace deadline.
             thread::sleep(POLL_INTERVAL);
             continue;
         }
@@ -976,6 +1139,57 @@ fn resume_primary_thread(process_id: u32) -> Result<()> {
     result
 }
 
+/// Wait for kernel exit notification without reaping the child. Keeping the
+/// leader waitable until group termination prevents its PID/group identifier
+/// from being recycled between exit detection and process-tree cleanup.
+fn exit_notification(child: &Child) -> (mpsc::Receiver<io::Result<()>>, thread::JoinHandle<()>) {
+    let (sender, receiver) = mpsc::sync_channel(1);
+    #[cfg(unix)]
+    let identifier = child.id();
+    #[cfg(windows)]
+    let identifier = {
+        use std::os::windows::io::AsRawHandle;
+        child.as_raw_handle() as usize
+    };
+    let thread = thread::spawn(move || {
+        #[cfg(unix)]
+        let result = loop {
+            let mut information: libc::siginfo_t = unsafe { std::mem::zeroed() };
+            // SAFETY: identifier is the exact unreaped direct child, and the
+            // initialized output structure has the required platform layout.
+            let status = unsafe {
+                libc::waitid(
+                    libc::P_PID,
+                    identifier,
+                    &mut information,
+                    libc::WEXITED | libc::WNOWAIT,
+                )
+            };
+            if status == 0 {
+                break Ok(());
+            }
+            let error = io::Error::last_os_error();
+            if error.kind() != io::ErrorKind::Interrupted {
+                break Err(error);
+            }
+        };
+        #[cfg(windows)]
+        let result = {
+            use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+            use windows_sys::Win32::System::Threading::{INFINITE, WaitForSingleObject};
+            // SAFETY: child retains ownership until this waiter is joined.
+            let status = unsafe { WaitForSingleObject(identifier as _, INFINITE) };
+            if status == WAIT_OBJECT_0 {
+                Ok(())
+            } else {
+                Err(io::Error::last_os_error())
+            }
+        };
+        let _ = sender.send(result);
+    });
+    (receiver, thread)
+}
+
 /// Run one preconstructed command. The caller retains the child's true outcome;
 /// a nonzero exit status is a result, not a fabricated successful audit.
 pub fn run(spec: &CommandSpec, binding: &ToolBinding, timeout_secs: u64) -> Result<CommandResult> {
@@ -1003,21 +1217,13 @@ pub fn run_with_logs(
         fs::canonicalize(&spec.executable)? == fs::canonicalize(&binding.executable)?,
         "command executable does not match its configured binding"
     );
-    verify_binding(binding)?;
-    let stdout_target = stdout_path
-        .map(|path| LogTarget::prepare(&spec.cwd, path))
-        .transpose()?;
-    let stderr_target = stderr_path
-        .map(|path| LogTarget::prepare(&spec.cwd, path))
-        .transpose()?;
-    if let (Some(stdout), Some(stderr)) = (&stdout_target, &stderr_target) {
-        ensure!(
-            !(crate::config::within(&stdout.path, &stderr.path)
-                && crate::config::within(&stderr.path, &stdout.path)),
-            "stdout and stderr raw output files must be different new paths"
-        );
-    }
-    let mut command = Command::new(&binding.executable);
+    ensure!(
+        spec.invoked_as == binding.invoked_as,
+        "command invocation name does not match its configured binding"
+    );
+    let executable = VerifiedExecutable::open(binding)?;
+    let (stdout_target, stderr_target) = prepare_log_paths(&spec.cwd, stdout_path, stderr_path)?;
+    let mut command = executable.command(binding)?;
     command
         .args(&spec.args)
         .current_dir(&spec.cwd)
@@ -1065,35 +1271,41 @@ pub fn run_with_logs(
     let stderr_done = Arc::clone(&done);
     let stdout_reader = thread::spawn(move || capture(stdout, stdout_done, stdout_log));
     let stderr_reader = thread::spawn(move || capture(stderr, stderr_done, stderr_log));
+    let (exit, waiter) = exit_notification(&child);
     let mut timed_out = false;
     let mut cancelled = false;
-    let outcome = (|| -> Result<std::process::ExitStatus> {
+    let outcome = (|| -> Result<()> {
         loop {
             if crate::cancelled() {
                 cancelled = true;
                 tree.terminate()?;
                 let _ = child.kill();
-                return child.wait().context("cannot reap cancelled CLI process");
+                return Ok(());
             }
-            if let Some(status) = child.try_wait().context("cannot read CLI exit status")? {
-                return Ok(status);
+            let remaining = Duration::from_secs(timeout_secs).saturating_sub(started.elapsed());
+            match exit.recv_timeout(remaining.min(POLL_INTERVAL)) {
+                Ok(result) => return result.context("cannot wait for CLI exit notification"),
+                Err(mpsc::RecvTimeoutError::Disconnected) => bail!("CLI exit waiter disconnected"),
+                Err(mpsc::RecvTimeoutError::Timeout) if remaining <= POLL_INTERVAL => {
+                    timed_out = true;
+                    tree.terminate()?;
+                    let _ = child.kill();
+                    return Ok(());
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
-            if started.elapsed() >= Duration::from_secs(timeout_secs) {
-                timed_out = true;
-                tree.terminate()?;
-                let _ = child.kill();
-                return child.wait().context("cannot reap timed-out CLI process");
-            }
-            thread::sleep(POLL_INTERVAL);
         }
     })();
     // No one-shot inspection is allowed to leave a background worker behind.
     // This also closes inherited pipes in ordinary grandchildren.
     let termination = tree.terminate();
-    if outcome.is_err() {
+    if outcome.is_err() || termination.is_err() {
         let _ = child.kill();
-        let _ = child.wait();
     }
+    let wait_result = waiter
+        .join()
+        .map_err(|_| anyhow::anyhow!("CLI exit waiter panicked"));
+    let status = child.wait().context("cannot reap CLI process");
     done.store(true, Ordering::Release);
     let stdout = stdout_reader
         .join()
@@ -1101,7 +1313,9 @@ pub fn run_with_logs(
     let stderr = stderr_reader
         .join()
         .map_err(|_| anyhow::anyhow!("CLI stderr capture thread panicked"))?;
-    let status = outcome?;
+    outcome?;
+    wait_result?;
+    let status = status?;
     termination?;
     let stdout_lossy_utf8 = std::str::from_utf8(&stdout.data).is_err();
     let stderr_lossy_utf8 = std::str::from_utf8(&stderr.data).is_err();
@@ -1130,6 +1344,7 @@ pub fn run_with_logs(
     Ok(CommandResult {
         tool: spec.tool.clone(),
         executable: binding.executable.clone(),
+        invoked_as: binding.invoked_as.clone(),
         exit_code: status.code(),
         command_succeeded,
         success,
@@ -1187,10 +1402,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let executable = fs::canonicalize(std::env::current_exe().unwrap()).unwrap();
         let binding = ToolBinding {
+            invoked_as: None,
             executable: executable.clone(),
             sha256: hex::encode(Sha256::digest(fs::read(&executable).unwrap())),
         };
         let spec = CommandSpec {
+            invoked_as: None,
             tool: "test-fixture".to_owned(),
             executable,
             args: vec!["--list".to_owned()],
@@ -1227,10 +1444,12 @@ mod tests {
         let executable = fs::canonicalize("/bin/sh").unwrap();
         let sha256 = hex::encode(Sha256::digest(fs::read(&executable).unwrap()));
         let binding = ToolBinding {
+            invoked_as: None,
             executable: executable.clone(),
             sha256,
         };
         let spec = CommandSpec {
+            invoked_as: None,
             tool: "test-fixture".to_owned(),
             executable,
             args: vec!["-c".to_owned(), script.to_owned()],
@@ -1273,11 +1492,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let executable = fs::canonicalize("/bin/echo").unwrap();
         let binding = ToolBinding {
+            invoked_as: None,
             executable: executable.clone(),
             sha256: hex::encode(Sha256::digest(fs::read(&executable).unwrap())),
         };
         let argument = "$(touch should-not-exist); `touch also-absent`";
         let spec = CommandSpec {
+            invoked_as: None,
             tool: "test-fixture".to_owned(),
             executable,
             args: vec![argument.to_owned()],
@@ -1387,6 +1608,182 @@ mod tests {
         assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
     }
 
+    #[test]
+    fn raw_output_cannot_plant_git_hooks_policy_or_reserved_state() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(".git/hooks")).unwrap();
+        fs::create_dir_all(dir.path().join(".storageguard/credentials")).unwrap();
+        fs::create_dir_all(dir.path().join(".storageguard/receipts")).unwrap();
+        fs::create_dir_all(dir.path().join(".storageguard/logs")).unwrap();
+        for path in [
+            ".git/hooks/pre-commit",
+            ".storageguard.json",
+            ".storageguard/credentials/password",
+            ".storageguard/receipts/forged.json",
+            ".storageguard/rustic-managed-profile.toml",
+            ".storageguard/leases.json",
+        ] {
+            assert!(
+                validate_log_paths(dir.path(), Some(Path::new(path)), None).is_err(),
+                "{path}"
+            );
+            assert!(!dir.path().join(path).exists());
+        }
+        assert_eq!(
+            validate_log_paths(
+                dir.path(),
+                Some(Path::new(".storageguard/logs/stdout.raw")),
+                None
+            )
+            .unwrap()
+            .len(),
+            1
+        );
+        assert!(
+            validate_log_paths(
+                dir.path(),
+                Some(Path::new("same.raw")),
+                Some(Path::new("same.raw"))
+            )
+            .is_err()
+        );
+        assert!(!dir.path().join("same.raw").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn executable_symlink_swap_is_rejected_before_spawn() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("bound-tool");
+        fs::write(&executable, "#!/bin/sh\nprintf original\n").unwrap();
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+        let binding = ToolBinding {
+            invoked_as: None,
+            executable: executable.clone(),
+            sha256: crate::hash_file(&executable).unwrap(),
+        };
+        fs::rename(&executable, dir.path().join("original-tool")).unwrap();
+        symlink(dir.path().join("original-tool"), &executable).unwrap();
+        let spec = CommandSpec {
+            invoked_as: None,
+            tool: "test-fixture".into(),
+            executable,
+            args: vec![],
+            cwd: dir.path().to_owned(),
+        };
+        assert!(run(&spec, &binding, 5).is_err());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn verified_descriptor_prevents_pathname_replacement_from_changing_child() {
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("bound-tool");
+        fs::copy(fs::canonicalize("/bin/echo").unwrap(), &executable).unwrap();
+        let binding = ToolBinding {
+            invoked_as: None,
+            executable: executable.clone(),
+            sha256: crate::hash_file(&executable).unwrap(),
+        };
+        let verified = VerifiedExecutable::open(&binding).unwrap();
+        // Prepare the command while the binding still matches. Rename and
+        // replace the path at the precise hash-to-spawn boundary.
+        let mut command = verified.command(&binding).unwrap();
+        command.arg("original");
+        fs::rename(&executable, dir.path().join("original-tool")).unwrap();
+        fs::copy(fs::canonicalize("/bin/false").unwrap(), &executable).unwrap();
+        let output = command.output().unwrap();
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"original\n");
+        assert!(!Command::new(executable).status().unwrap().success());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn trusted_script_keeps_its_filename_for_sibling_resources() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("wrapper");
+        fs::write(dir.path().join("resource"), "sibling resource").unwrap();
+        fs::write(
+            &executable,
+            "#!/bin/sh\nparent=${0%/*}\ncat \"$parent/resource\"\n",
+        )
+        .unwrap();
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+        let binding = ToolBinding {
+            invoked_as: None,
+            executable: executable.clone(),
+            sha256: crate::hash_file(&executable).unwrap(),
+        };
+        let spec = CommandSpec {
+            invoked_as: None,
+            tool: "test-fixture".into(),
+            executable,
+            args: vec![],
+            cwd: dir.path().to_owned(),
+        };
+        let result = run(&spec, &binding, 5).unwrap();
+        assert!(result.success, "{result:?}");
+        assert_eq!(result.stdout, "sibling resource");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn native_proxy_preserves_the_configured_invocation_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let executable = fs::canonicalize("/bin/sh").unwrap();
+        let alias = dir.path().join("native-proxy");
+        std::os::unix::fs::symlink(&executable, &alias).unwrap();
+        let mut config = Config::new("proxy-test".into(), dir.path(), None).unwrap();
+        config.bind_tool("git", &alias).unwrap();
+        let binding = &config.tools["git"];
+        assert_eq!(binding.executable, executable);
+        assert_eq!(binding.invoked_as.as_deref(), Some(alias.as_path()));
+        let spec = CommandSpec {
+            invoked_as: binding.invoked_as.clone(),
+            tool: "git".into(),
+            executable,
+            args: vec!["-c".into(), "printf '%s' \"$0\"".into()],
+            cwd: dir.path().to_owned(),
+        };
+        let result = run(&spec, binding, 5).unwrap();
+        assert!(result.success, "{result:?}");
+        assert_eq!(result.stdout, alias.to_str().unwrap());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn verified_executable_handle_denies_writes_and_replacement() {
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("bound-tool.exe");
+        fs::copy(std::env::current_exe().unwrap(), &executable).unwrap();
+        let binding = ToolBinding {
+            invoked_as: None,
+            executable: executable.clone(),
+            sha256: crate::hash_file(&executable).unwrap(),
+        };
+        let verified = VerifiedExecutable::open(&binding).unwrap();
+        assert!(
+            fs::OpenOptions::new()
+                .write(true)
+                .open(&executable)
+                .is_err()
+        );
+        assert!(fs::rename(&executable, dir.path().join("moved.exe")).is_err());
+        assert!(
+            verified
+                .command(&binding)
+                .unwrap()
+                .arg("--list")
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn timeout_reaps_parent_and_stops_group_without_hanging_on_pipes() {
@@ -1408,6 +1805,43 @@ mod tests {
                     Some("Z")
                 );
             }
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn exit_notification_keeps_the_group_leader_unreaped_until_cleanup() {
+        let mut command = Command::new(fs::canonicalize("/bin/true").unwrap());
+        let (mut child, tree) = ProcessTree::spawn(&mut command).unwrap();
+        let (receiver, waiter) = exit_notification(&child);
+        receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap()
+            .unwrap();
+        waiter.join().unwrap();
+        let stat = fs::read_to_string(format!("/proc/{}/stat", child.id())).unwrap();
+        assert_eq!(
+            stat.rsplit_once(") ").unwrap().1.split_whitespace().next(),
+            Some("Z")
+        );
+        tree.terminate().unwrap();
+        assert!(child.wait().unwrap().success());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn successful_parent_cannot_leave_a_background_worker() {
+        let dir = tempfile::tempdir().unwrap();
+        let (spec, binding) = shell_fixture("sleep 30 & printf '%s' $!", dir.path());
+        let result = run(&spec, &binding, 5).unwrap();
+        assert!(result.success, "{result:?}");
+        assert!(!result.output_incomplete && !result.timed_out);
+        #[cfg(target_os = "linux")]
+        if let Ok(stat) = fs::read_to_string(format!("/proc/{}/stat", result.stdout)) {
+            assert_eq!(
+                stat.rsplit_once(") ").unwrap().1.split_whitespace().next(),
+                Some("Z")
+            );
         }
     }
 }

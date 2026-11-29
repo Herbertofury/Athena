@@ -13,9 +13,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     ffi::OsString,
-    io::Read,
+    io::{Read, Write},
     path::{Component, Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct FileIdentity {
@@ -102,6 +105,21 @@ fn regular_kind(meta: &Metadata) -> Result<EntryKind> {
 
 impl SafeRoot {
     pub fn open(path: &Path) -> Result<Self> {
+        Self::open_impl(path, false)
+    }
+
+    /// Pin the verified parent of an absolute file path, including files whose
+    /// parent is a filesystem root. This does not relax development-root policy.
+    pub fn open_parent(path: &Path) -> Result<(Self, PathBuf)> {
+        ensure!(path.is_absolute(), "file path must be absolute");
+        let leaf = path.file_name().context("file path has no leaf")?;
+        let leaf = PathBuf::from(leaf);
+        ensure!(components(&leaf, false)?.len() == 1, "invalid file leaf");
+        let parent = path.parent().context("file path has no parent")?;
+        Ok((Self::open_impl(parent, true)?, leaf))
+    }
+
+    fn open_impl(path: &Path, allow_filesystem_root: bool) -> Result<Self> {
         ensure!(path.is_absolute(), "development root must be absolute");
         let mut anchor = PathBuf::new();
         let mut names = Vec::new();
@@ -113,7 +131,7 @@ impl SafeRoot {
             }
         }
         ensure!(
-            !names.is_empty(),
+            allow_filesystem_root || !names.is_empty(),
             "a filesystem root cannot be a development root"
         );
         let mut dir = Dir::open_ambient_dir(&anchor, cap_std::ambient_authority())
@@ -191,6 +209,179 @@ impl SafeRoot {
             self.check_dir(&dir)?;
         }
         Ok(dir)
+    }
+
+    pub(crate) fn open_child_dir(&self, parent: &Dir, name: &Path) -> Result<Dir> {
+        ensure!(
+            components(name, false)?.len() == 1,
+            "expected one child name"
+        );
+        ensure!(
+            regular_kind(&parent.symlink_metadata(name)?)? == EntryKind::Directory,
+            "child is not a plain directory"
+        );
+        let child = parent.open_dir_nofollow(name)?;
+        self.check_dir(&child)?;
+        Ok(child)
+    }
+
+    pub(crate) fn inspect_child(&self, parent: &Dir, name: &Path, hash: bool) -> Result<Snapshot> {
+        ensure!(
+            components(name, false)?.len() == 1,
+            "expected one child name"
+        );
+        let mut file = self.open_leaf(parent, name, false)?;
+        hash_snapshot(&mut file, hash)
+    }
+
+    pub(crate) fn inspect_dir(&self, dir: &Dir) -> Result<Snapshot> {
+        self.check_dir(dir)?;
+        snapshot_dir(dir)
+    }
+
+    pub(crate) fn list_dir(&self, dir: &Dir) -> Result<Vec<OsString>> {
+        self.check_dir(dir)?;
+        let mut names = Vec::new();
+        for entry in dir.entries()? {
+            let name = entry?.file_name();
+            ensure!(
+                components(Path::new(&name), false)?.len() == 1,
+                "invalid child name"
+            );
+            names.push(name);
+        }
+        names.sort();
+        Ok(names)
+    }
+
+    /// Open a regular file through held, no-follow directory capabilities.
+    pub fn read_regular_file(&self, relative: &Path) -> Result<std::fs::File> {
+        let (parent, name) = self.parent(relative)?;
+        let file = self.open_leaf(&parent, Path::new(&name), false)?;
+        ensure!(
+            snapshot_file(&file)?.kind == EntryKind::File,
+            "expected a regular file"
+        );
+        Ok(file.into_std())
+    }
+
+    pub fn create_file_new(&self, relative: &Path) -> Result<std::fs::File> {
+        let (parent, name) = self.parent(relative)?;
+        let file = create_new_file(&parent, Path::new(&name), false)?;
+        self.check_file(&file)?;
+        Ok(file.into_std())
+    }
+
+    /// State directories are created one component at a time, and opened with
+    /// no-follow semantics before they can become an ancestor of another write.
+    pub fn create_dir_all(&self, relative: &Path) -> Result<()> {
+        let mut dir = self.dir.try_clone()?;
+        self.check_dir(&dir)?;
+        for name in components(relative, true)? {
+            match dir.create_dir(&name) {
+                Ok(()) => sync_directory(&dir)?,
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error.into()),
+            }
+            dir = self.open_child_dir(&dir, Path::new(&name))?;
+        }
+        Ok(())
+    }
+
+    /// A lock must name one plain file, never an alias or special object. The
+    /// caller acquires the advisory OS lock on this same returned handle.
+    pub fn open_lock(&self, relative: &Path) -> Result<std::fs::File> {
+        let (parent, name) = self.parent(relative)?;
+        match parent.symlink_metadata(&name) {
+            Ok(meta) => ensure!(
+                regular_kind(&meta)? == EntryKind::File,
+                "lock is not a plain file"
+            ),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
+        let mut options = OpenOptions::new();
+        options
+            .read(true)
+            .write(true)
+            .create(true)
+            .follow(FollowSymlinks::No);
+        #[cfg(unix)]
+        {
+            use cap_fs_ext::OpenOptionsSyncExt;
+            use cap_std::fs::OpenOptionsExt;
+            options.nonblock(true).mode(0o600);
+        }
+        #[cfg(windows)]
+        {
+            use cap_std::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
+            options.share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE);
+        }
+        let file = parent.open_with(&name, &options)?;
+        self.check_file(&file)?;
+        let snapshot = snapshot_file(&file)?;
+        ensure!(
+            snapshot.kind == EntryKind::File && snapshot.nlink == 1,
+            "lock must be a singly-linked regular file"
+        );
+        Ok(file.into_std())
+    }
+
+    /// Replace one existing, singly-linked state file atomically. All names
+    /// remain relative to the held parent. Failed writes leave a distinguishable
+    /// unique temporary file rather than blocking the next operation's temp name.
+    pub fn atomic_replace(&self, relative: &Path, bytes: &[u8]) -> Result<()> {
+        let (parent, name) = self.parent(relative)?;
+        let existing = self.open_leaf(&parent, Path::new(&name), false)?;
+        let expected = snapshot_file(&existing)?;
+        ensure!(
+            expected.kind == EntryKind::File && expected.nlink == 1,
+            "state must be a singly-linked regular file"
+        );
+        #[cfg(windows)]
+        {
+            use cap_std::fs::MetadataExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_READONLY;
+            ensure!(
+                existing.metadata()?.file_attributes() & FILE_ATTRIBUTE_READONLY == 0,
+                "read-only state file cannot be replaced"
+            );
+        }
+        let (temporary, mut file) = loop {
+            let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+            let temporary = PathBuf::from(format!(
+                ".storageguard-write-{}-{sequence}.tmp",
+                std::process::id()
+            ));
+            match create_new_file(&parent, &temporary, true) {
+                Ok(file) => break (temporary, file),
+                Err(error)
+                    if error
+                        .downcast_ref::<std::io::Error>()
+                        .is_some_and(|e| e.kind() == std::io::ErrorKind::AlreadyExists) =>
+                {
+                    continue;
+                }
+                Err(error) => return Err(error),
+            }
+        };
+        self.check_file(&file)?;
+        file.set_permissions(existing.metadata()?.permissions())?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        let current = self.open_leaf(&parent, Path::new(&name), false)?;
+        ensure!(
+            snapshot_file(&current)? == expected,
+            "state changed before atomic replacement"
+        );
+        rename_file(&parent, &temporary, &parent, Path::new(&name), &file, true)?;
+        sync_directory(&parent)
+    }
+
+    pub fn sync_parent(&self, relative: &Path) -> Result<()> {
+        let (parent, _) = self.parent(relative)?;
+        sync_directory(&parent)
     }
 
     fn parent(&self, relative: &Path) -> Result<(Dir, OsString)> {
@@ -286,12 +477,13 @@ impl SafeRoot {
             &hash_snapshot(&mut file, true)? == expected,
             "source changed after review"
         );
-        rename_no_replace(
+        rename_file(
             &source,
             Path::new(&source_name),
             &target,
             Path::new(&target_name),
             &file,
+            false,
         )
         .context("atomic no-overwrite rename; no destination was replaced")?;
         #[cfg(target_os = "linux")]
@@ -345,6 +537,52 @@ impl SafeRoot {
                 .context("sync parent directory after unlink")?;
         }
         Ok(())
+    }
+}
+
+fn create_new_file(parent: &Dir, name: &Path, _for_rename: bool) -> Result<File> {
+    let mut options = OpenOptions::new();
+    options
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    {
+        use cap_std::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    #[cfg(windows)]
+    if _for_rename {
+        use cap_std::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            DELETE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_READ,
+        };
+        options
+            .access_mode(FILE_GENERIC_READ | FILE_GENERIC_WRITE | DELETE)
+            .share_mode(FILE_SHARE_READ);
+    }
+    Ok(parent.open_with(name, &options)?)
+}
+
+fn sync_directory(_dir: &Dir) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    _dir.open(".")?
+        .sync_all()
+        .context("sync containing directory")?;
+    Ok(())
+}
+
+/// Stable identity and mutation-sensitive metadata from the already opened
+/// handle, so callers can reject files changed while reading or hashing them.
+pub fn snapshot_std_file(file: &std::fs::File) -> Result<Snapshot> {
+    #[cfg(windows)]
+    {
+        snapshot_handle(file)
+    }
+    #[cfg(unix)]
+    {
+        snapshot_file(&File::from_std(file.try_clone()?))
     }
 }
 
@@ -424,12 +662,13 @@ fn mount_id(handle: &impl std::os::fd::AsRawFd) -> Result<u64> {
 }
 
 #[cfg(target_os = "linux")]
-fn rename_no_replace(
+fn rename_file(
     source: &Dir,
     from: &Path,
     target: &Dir,
     to: &Path,
     _file: &File,
+    replace: bool,
 ) -> Result<()> {
     use std::{
         ffi::CString,
@@ -445,7 +684,7 @@ fn rename_no_replace(
             from.as_ptr(),
             target.as_raw_fd(),
             to.as_ptr(),
-            libc::RENAME_NOREPLACE,
+            if replace { 0 } else { libc::RENAME_NOREPLACE },
         )
     };
     if status != 0 {
@@ -455,12 +694,13 @@ fn rename_no_replace(
 }
 
 #[cfg(all(not(target_os = "linux"), not(windows)))]
-fn rename_no_replace(
+fn rename_file(
     _source: &Dir,
     _from: &Path,
     _target: &Dir,
     _to: &Path,
     _file: &File,
+    _replace: bool,
 ) -> Result<()> {
     bail!("verified no-overwrite rename is not implemented on this platform")
 }
@@ -538,12 +778,13 @@ fn snapshot_file(file: &File) -> Result<Snapshot> {
 }
 
 #[cfg(windows)]
-fn rename_no_replace(
+fn rename_file(
     _source: &Dir,
     _from: &Path,
     target: &Dir,
     to: &Path,
     file: &File,
+    replace: bool,
 ) -> Result<()> {
     use std::{
         mem::{offset_of, size_of},
@@ -580,12 +821,13 @@ fn rename_no_replace(
     let ptr = storage.as_mut_ptr().cast::<FILE_RENAME_INFORMATION>();
     let mut io_status = Box::new(IO_STATUS_BLOCK::default());
     // SAFETY: allocation is aligned and sized for the variable-length structure;
-    // names and directory handles are validated; ReplaceIfExists remains false.
+    // Names and directory handles are validated. Replacement is permitted only
+    // by atomic state-file persistence, never by cleanup/restore staging.
     // The native API documents a held RootDirectory plus a simple relative name.
     // It avoids the Win32 wrapper's ERROR_INVALID_PARAMETER observed on CI,
     // without reconstructing an ambient path or reopening the source by name.
     let mut status = unsafe {
-        (*ptr).Anonymous.ReplaceIfExists = false;
+        (*ptr).Anonymous.ReplaceIfExists = replace;
         (*ptr).RootDirectory = target.as_raw_handle();
         (*ptr).FileNameLength = name_length;
         let filename = ptr

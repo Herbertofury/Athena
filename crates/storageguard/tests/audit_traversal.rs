@@ -1,0 +1,165 @@
+use std::{fs, path::PathBuf};
+use storageguard::{config::Config, fsutil::EntryKind, scan};
+
+#[test]
+fn overlapping_selections_preserve_full_sorted_inventory_and_hashes() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    let mut path = dev.join("tree");
+    fs::create_dir_all(&path).unwrap();
+    for _ in 0..24 {
+        for name in ["z", "a", "é", "空"] {
+            fs::write(path.join(name), b"abc").unwrap();
+        }
+        path.push("n");
+        fs::create_dir(&path).unwrap();
+    }
+    let config = Config::new("scan fixture".into(), &dev, None).unwrap();
+    let whole = scan::audit(&config, &["tree".into()], true, 1000).unwrap();
+    let overlapping = scan::audit(
+        &config,
+        &[
+            "tree/n/n".into(),
+            "tree".into(),
+            "tree/n".into(),
+            "tree".into(),
+        ],
+        true,
+        1000,
+    )
+    .unwrap();
+    assert!(whole.complete);
+    assert_eq!(whole.entries.len(), 121);
+    assert_eq!(whole.logical_file_bytes, 288);
+    assert_eq!(
+        serde_json::to_value(&whole).unwrap(),
+        serde_json::to_value(&overlapping).unwrap()
+    );
+    for pair in whole.entries.windows(2) {
+        assert!(pair[0].path < pair[1].path);
+    }
+    for entry in &whole.entries {
+        if entry.snapshot.kind == EntryKind::File {
+            assert_eq!(
+                entry.snapshot.sha256.as_deref(),
+                Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+            );
+        }
+    }
+}
+
+#[test]
+fn deep_trees_resume_evicted_handles_without_losing_entries() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let mut path = dev.clone();
+    // Exceeds the descriptor cache while remaining below Windows path limits.
+    // Each parent has a late sibling, so evicted frames must resume correctly.
+    for _ in 0..80 {
+        fs::write(path.join("z"), b"tail").unwrap();
+        path.push("a");
+        fs::create_dir(&path).unwrap();
+    }
+    let config = Config::new("deep scan fixture".into(), &dev, None).unwrap();
+    let report = scan::audit(&config, &[], true, 1000).unwrap();
+    assert!(report.complete, "{:?}", report.errors);
+    assert_eq!(report.entries.len(), 160);
+    assert_eq!(report.logical_file_bytes, 320);
+    assert_eq!(
+        report
+            .entries
+            .iter()
+            .filter(|entry| entry.snapshot.kind == EntryKind::File)
+            .count(),
+        80
+    );
+}
+
+#[test]
+fn entry_limit_marks_partial_audit_and_preserves_exact_inventory_prefix() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    for i in 0..100 {
+        fs::write(dev.join(format!("{i:03}")), [i as u8]).unwrap();
+    }
+    let config = Config::new("limit fixture".into(), &dev, None).unwrap();
+    let report = scan::audit(&config, &[], true, 37).unwrap();
+    assert!(!report.complete);
+    assert_eq!(report.entries.len(), 37);
+    assert_eq!(report.errors.len(), 1);
+    assert_eq!(report.errors[0].path, PathBuf::from("037"));
+    assert!(report.errors[0].reason.contains("entry limit"));
+    assert_eq!(report.logical_file_bytes, 37);
+}
+
+#[test]
+fn explicit_entry_limit_includes_protected_paths() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let mut config = Config::new("protected limit fixture".into(), &dev, None).unwrap();
+    for i in 0..10 {
+        let path = dev.join(format!("{i:03}"));
+        fs::write(&path, b"excluded").unwrap();
+        storageguard::config::set_path_list(&mut config, "exclusion", true, &path).unwrap();
+    }
+    let report = scan::audit(&config, &[], false, 1).unwrap();
+    assert!(!report.complete);
+    assert!(report.entries.is_empty());
+    assert_eq!(report.skipped.len(), 1);
+    assert_eq!(report.errors.len(), 1);
+    assert_eq!(report.errors[0].path, PathBuf::from("001"));
+    assert!(report.errors[0].reason.contains("entry limit"));
+}
+
+#[cfg(unix)]
+#[test]
+fn explicit_entry_limit_includes_failed_paths() {
+    use std::os::unix::fs::symlink;
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    for i in 0..10 {
+        symlink(temp.path(), dev.join(format!("{i:03}"))).unwrap();
+    }
+    let config = Config::new("error limit fixture".into(), &dev, None).unwrap();
+    let report = scan::audit(&config, &[], false, 1).unwrap();
+    assert!(!report.complete);
+    assert!(report.entries.is_empty());
+    assert_eq!(report.errors.len(), 2);
+    assert_eq!(report.errors[0].path, PathBuf::from("000"));
+    assert_eq!(report.errors[1].path, PathBuf::from("001"));
+    assert!(report.errors[1].reason.contains("entry limit"));
+}
+
+#[cfg(unix)]
+#[test]
+fn held_parent_traversal_does_not_follow_child_links() {
+    use std::os::unix::fs::symlink;
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    let outside = temp.path().join("outside");
+    fs::create_dir_all(dev.join("tree")).unwrap();
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("unique"), b"protected bytes").unwrap();
+    fs::write(dev.join("tree/plain"), b"regular").unwrap();
+    symlink(&outside, dev.join("tree/linked")).unwrap();
+    let config = Config::new("nofollow fixture".into(), &dev, None).unwrap();
+    let report = scan::audit(&config, &["tree".into()], true, 100).unwrap();
+    assert!(!report.complete);
+    assert_eq!(report.entries.len(), 2);
+    assert_eq!(report.logical_file_bytes, 7);
+    assert_eq!(report.errors[0].path, PathBuf::from("tree/linked"));
+    assert!(
+        !report
+            .entries
+            .iter()
+            .any(|entry| entry.path.ends_with("unique"))
+    );
+    assert_eq!(
+        fs::read(outside.join("unique")).unwrap(),
+        b"protected bytes"
+    );
+}

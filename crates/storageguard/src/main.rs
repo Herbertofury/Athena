@@ -3,6 +3,7 @@ use clap::{Parser, Subcommand};
 use serde::Serialize;
 use serde_json::json;
 use std::{
+    io::Write,
     path::{Path, PathBuf},
     process::ExitCode,
 };
@@ -116,10 +117,10 @@ enum Commands {
         #[arg(long, default_value_t = 3600)]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
-        #[arg(long)]
+        #[arg(long, requires = "execute")]
         stdout_file: Option<PathBuf>,
         /// Store complete raw stderr in a new file under the development root.
-        #[arg(long)]
+        #[arg(long, requires = "execute")]
         stderr_file: Option<PathBuf>,
     },
     /// SHA-256 a local executable or artifact for provenance.
@@ -203,16 +204,19 @@ enum ToolCommand {
         #[arg(long, default_value_t = 60)]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
-        #[arg(long)]
+        #[arg(long, requires = "execute")]
         stdout_file: Option<PathBuf>,
         /// Store complete raw stderr in a new file under the development root.
-        #[arg(long)]
+        #[arg(long, requires = "execute")]
         stderr_file: Option<PathBuf>,
     },
 }
 
 fn emit(value: &impl Serialize) -> Result<()> {
-    println!("{}", serde_json::to_string_pretty(value)?);
+    let mut stdout = std::io::BufWriter::with_capacity(64 * 1024, std::io::stdout().lock());
+    serde_json::to_writer_pretty(&mut stdout, value)?;
+    stdout.write_all(b"\n")?;
+    stdout.flush()?;
     Ok(())
 }
 fn output(value: &impl Serialize, path: Option<&Path>) -> Result<()> {
@@ -228,7 +232,43 @@ fn local_output(c: &Config, path: &Path) -> Result<PathBuf> {
         storageguard::config::within(&path, &c.dev_root),
         "reports and plans must remain inside the configured development root"
     );
+    let relative = path.strip_prefix(&c.dev_root)?;
+    ensure!(
+        !storageguard::config::reserved(relative),
+        "reports and plans must not replace or populate internal state or Git data"
+    );
+    validate_write_scope(c, &path)?;
     Ok(path)
+}
+
+fn validate_write_scope(c: &Config, path: &Path) -> Result<()> {
+    ensure!(
+        !c.exclusions.iter().chain(&c.deployment_targets).chain(&c.backup_root)
+            .any(|protected| storageguard::config::overlaps(path, protected)),
+        "output overlaps a protected path"
+    );
+    let relative = path.strip_prefix(&c.dev_root)?;
+    for lease in plan::leases(c)? {
+        ensure!(
+            !lease.paths.iter().any(|p| storageguard::config::overlaps(relative, p)),
+            "output overlaps active lease {} owned by {}",
+            lease.id,
+            lease.owner
+        );
+    }
+    Ok(())
+}
+
+fn validate_raw_outputs(c: &Config, stdout: Option<&Path>, stderr: Option<&Path>) -> Result<()> {
+    for path in tools::validate_log_paths(&c.dev_root, stdout, stderr)? {
+        validate_write_scope(c, &path)?;
+    }
+    Ok(())
+}
+
+fn unchanged_policy(c: &Config, path: &Path) -> Result<()> {
+    ensure!(Config::load(path)?.digest()? == c.digest()?, "policy changed before execution");
+    Ok(())
 }
 
 fn run(cli: Cli) -> Result<u8> {
@@ -255,6 +295,7 @@ fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
     let mut c = Config::load(&cli.config)?;
+    let original_policy_digest = c.digest()?;
     let policy_location = std::fs::canonicalize(&cli.config)?;
     ensure!(
         !c.disposable_roots
@@ -299,7 +340,7 @@ fn run(cli: Cli) -> Result<u8> {
                     });
                 }
             }
-            c.replace(&cli.config)?;
+            c.replace_if_unchanged(&cli.config, &original_policy_digest)?;
             emit(&c)?;
         }
         Commands::Audit {
@@ -310,6 +351,11 @@ fn run(cli: Cli) -> Result<u8> {
         } => {
             let out = out.map(|p| local_output(&c, &p)).transpose()?;
             let report = scan::audit(&c, &path, hash, max_entries)?;
+            let _output_lock = out.as_ref().map(|_| c.lock()).transpose()?;
+            if let Some(out) = &out {
+                unchanged_policy(&c, &cli.config)?;
+                local_output(&c, out)?;
+            }
             output(&report, out.as_deref())?;
             if !report.complete {
                 return Ok(3);
@@ -354,6 +400,9 @@ fn run(cli: Cli) -> Result<u8> {
                 "plan output must be outside the selected cleanup paths"
             );
             let p = plan::create(&c, path, action, owner, reason, max_entries)?;
+            let _output_lock = c.lock()?;
+            unchanged_policy(&c, &cli.config)?;
+            local_output(&c, &out)?;
             write_new_json(&out, &p)?;
             emit(&p)?;
         }
@@ -373,7 +422,7 @@ fn run(cli: Cli) -> Result<u8> {
                 return Ok(5);
             }
         }
-        Commands::Restore { receipt } => emit(&plan::restore(&c, &receipt)?)?,
+        Commands::Restore { receipt } => emit(&plan::restore_checked(&c, &cli.config, &receipt)?)?,
         Commands::Lease { command } => match command {
             LeaseCommand::List => emit(&plan::leases(&c)?)?,
             LeaseCommand::Acquire { id, owner, path } => {
@@ -388,23 +437,30 @@ fn run(cli: Cli) -> Result<u8> {
             ToolCommand::List => unreachable!(),
             ToolCommand::Bind { id, executable } => {
                 c.bind_tool(&id, &executable)?;
-                c.replace(&cli.config)?;
+                c.replace_if_unchanged(&cli.config, &original_policy_digest)?;
                 emit(&c.tools)?;
             }
             ToolCommand::Unbind { id } => {
                 c.tools.remove(&id);
-                c.replace(&cli.config)?;
+                c.replace_if_unchanged(&cli.config, &original_policy_digest)?;
                 emit(&c.tools)?;
             }
             ToolCommand::Doctor { timeout_secs } => {
                 let mut results = vec![];
+                let mut all_configured_tools_passed = true;
                 for t in tools::catalog() {
                     let r = if let Some(b) = c.tools.get(t.id) {
                         match tools::probe(&c, t.id)
                             .and_then(|spec| tools::run(&spec, b, timeout_secs))
                         {
-                            Ok(result) => json!({"id":t.id,"configured":true,"result":result}),
-                            Err(e) => json!({"id":t.id,"configured":true,"error":format!("{e:#}")}),
+                            Ok(result) => {
+                                all_configured_tools_passed &= result.success;
+                                json!({"id":t.id,"configured":true,"result":result})
+                            }
+                            Err(e) => {
+                                all_configured_tools_passed = false;
+                                json!({"id":t.id,"configured":true,"error":format!("{e:#}")})
+                            }
                         }
                     } else {
                         json!({"id":t.id,"configured":false})
@@ -412,6 +468,9 @@ fn run(cli: Cli) -> Result<u8> {
                     results.push(r);
                 }
                 emit(&results)?;
+                if !all_configured_tools_passed {
+                    return Ok(6);
+                }
             }
             ToolCommand::Run {
                 id,
@@ -429,6 +488,9 @@ fn run(cli: Cli) -> Result<u8> {
                 if !execute {
                     emit(&spec)?
                 } else {
+                    let _lock = c.lock()?;
+                    unchanged_policy(&c, &cli.config)?;
+                    validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
                     let result = tools::run_with_logs(
                         &spec,
                         c.tools.get(&id).context("tool is unconfigured")?,
@@ -462,16 +524,18 @@ fn run(cli: Cli) -> Result<u8> {
                 )?)?
             } else {
                 let _lock = c.lock()?;
-                ensure!(
-                    Config::load(&cli.config)?.digest()? == c.digest()?,
-                    "policy changed before backup execution"
-                );
+                unchanged_policy(&c, &cli.config)?;
+                validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
                 let spec = backup::build_command(
                     &c,
                     &action,
                     snapshot.as_deref(),
                     destination.as_deref(),
                 )?;
+                if action == "restore" {
+                    let destination = c.resolve(destination.as_deref().context("restore destination required")?)?;
+                    validate_write_scope(&c, &destination)?;
+                }
                 let result = tools::run_with_logs(
                     &spec,
                     c.tools
@@ -494,19 +558,31 @@ fn run(cli: Cli) -> Result<u8> {
 }
 
 fn main() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            if matches!(error.kind(), clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion) {
+                return if error.print().is_ok() { ExitCode::SUCCESS } else { ExitCode::from(2) };
+            }
+            let _ = writeln!(std::io::stderr().lock(), "{}", json!({
+                "ok":false, "kind":format!("{:?}", error.kind()), "error":error.to_string()
+            }));
+            return ExitCode::from(2);
+        }
+    };
     if let Err(e) = ctrlc::set_handler(|| {
         storageguard::CANCELLED.store(true, std::sync::atomic::Ordering::Relaxed)
     }) {
-        eprintln!(
+        let _ = writeln!(std::io::stderr().lock(),
             "{}",
             json!({"ok":false,"error":format!("cannot install cancellation handler: {e}")})
         );
         return ExitCode::from(2);
     }
-    match run(Cli::parse()) {
+    match run(cli) {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
-            eprintln!("{}", json!({"ok":false,"error":format!("{e:#}")}));
+            let _ = writeln!(std::io::stderr().lock(), "{}", json!({"ok":false,"error":format!("{e:#}")}));
             ExitCode::from(2)
         }
     }

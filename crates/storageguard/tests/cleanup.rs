@@ -327,3 +327,60 @@ fn json_policy_typo_is_an_error_instead_of_silent_ignored_protection() {
     fs::write(&f.policy, serde_json::to_vec(&value).unwrap()).unwrap();
     assert!(Config::load(&f.policy).is_err());
 }
+
+#[test]
+fn malformed_lease_state_blocks_cleanup_instead_of_silently_dropping_protection() {
+    let f = Fixture::new();
+    let p = f.make(Action::Delete);
+    let path = f.config.state_dir().join("leases.json");
+    for value in [
+        serde_json::json!([{"id":"worker", "owner":"builder", "paths":[], "created_unix":0}]),
+        serde_json::json!([{"id":"worker", "owner":"builder", "paths":["../outside"], "created_unix":0}]),
+        serde_json::json!([
+            {"id":"worker", "owner":"builder", "paths":["keep.txt"], "created_unix":0},
+            {"id":"worker", "owner":"other", "paths":["another"], "created_unix":0}
+        ]),
+    ] {
+        fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+        assert!(plan::leases(&f.config).is_err());
+        assert!(f.apply(&p).is_err());
+        assert_eq!(
+            fs::read(f.config.dev_root.join("build-output/a.bin")).unwrap(),
+            b"disposable fixture bytes"
+        );
+    }
+}
+
+#[test]
+fn hardlinked_lease_state_blocks_cleanup() {
+    let f = Fixture::new();
+    let p = f.make(Action::Delete);
+    let path = f.config.state_dir().join("leases.json");
+    fs::write(&path, b"[]").unwrap();
+    fs::hard_link(&path, f.config.dev_root.join("lease-alias")).unwrap();
+    assert!(f.apply(&p).is_err());
+    assert!(f.config.dev_root.join("build-output/a.bin").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn dangling_lease_file_is_not_treated_as_no_active_leases() {
+    use std::os::unix::fs::symlink;
+    let f = Fixture::new();
+    let p = f.make(Action::Delete);
+    symlink("missing-leases", f.config.state_dir().join("leases.json")).unwrap();
+    assert!(plan::leases(&f.config).is_err());
+    assert!(f.apply(&p).is_err());
+    assert!(!f.config.state_dir().join("missing-leases").exists());
+    assert!(f.config.dev_root.join("build-output/a.bin").exists());
+}
+
+#[test]
+fn forged_extended_expiration_is_rejected_even_when_its_digest_is_recomputed() {
+    let f = Fixture::new();
+    let mut p = f.make(Action::Delete);
+    p.payload.expires_unix = p.payload.created_unix + 3601;
+    p.id = storageguard::hash_json(&p.payload).unwrap();
+    assert!(f.apply(&p).is_err());
+    assert!(f.config.dev_root.join("build-output/a.bin").exists());
+}

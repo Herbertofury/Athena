@@ -3,10 +3,12 @@ use crate::{
     config::{Config, reserved, safe_relative},
     fsutil::{EntryKind, FileIdentity, SafeRoot, Snapshot},
 };
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
+use cap_std::fs::Dir;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
+    ffi::OsString,
     path::{Path, PathBuf},
 };
 
@@ -43,109 +45,262 @@ pub struct Audit {
     pub accounting_note: String,
 }
 
-pub fn audit(config: &Config, paths: &[PathBuf], hash: bool, max_entries: usize) -> Result<Audit> {
-    let root = SafeRoot::open(&config.dev_root)?;
-    let mut output = Audit {schema_version:SCHEMA_VERSION,root:config.dev_root.clone(),root_identity:root.root_identity().clone(),
-        complete:true,logical_file_bytes:0,unique_file_allocated_bytes:0,allocation_unknown_files:0,hardlinked_paths:0,
-        estimated_disposable_file_allocation_bytes:0,actual_reclaimed_bytes:None,budget_bytes:config.budget_bytes,budget_exceeded:false,
-        entries:vec![],skipped:vec![],errors:vec![],accounting_note:"File allocation only; excludes directory/filesystem overhead and skipped paths. Hardlinks counted once by identity. Reflinks, compression and snapshots can change physical sharing. Estimated disposable allocation is not guaranteed free-space recovery; unknown is never zero proof.".into()};
-    let mut pending = if paths.is_empty() {
-        root.list(Path::new(""))?
-    } else {
-        for p in paths {
-            safe_relative(p)?;
-        }
-        paths.to_vec()
-    };
-    pending.sort();
-    pending.reverse();
-    let mut visited = BTreeSet::new();
-    let mut identities = BTreeSet::new();
-    while let Some(path) = pending.pop() {
+/// Validated directory handles are retained in a bounded traversal cache. Descendants are inspected
+/// relative to these verified handles instead of reopening every ancestor for
+/// every file. Paths remain the public inventory keys; mutation still reopens
+/// and revalidates the exact approved selections independently.
+const HELD_DIRECTORY_CACHE: usize = 64;
+
+struct DirectoryFrame {
+    path: PathBuf,
+    dir: Option<Dir>,
+    names: std::vec::IntoIter<OsString>,
+    snapshot: Snapshot,
+}
+
+struct AuditWalk<'a> {
+    config: &'a Config,
+    root: &'a SafeRoot,
+    output: Audit,
+    visited: BTreeSet<PathBuf>,
+    identities: BTreeSet<FileIdentity>,
+    hash: bool,
+    max_entries: usize,
+    limit_reached: bool,
+}
+
+impl AuditWalk<'_> {
+    fn directory_frame(
+        &self,
+        path: &Path,
+        parent: Option<&Dir>,
+        snapshot: &Snapshot,
+    ) -> Result<DirectoryFrame> {
+        let dir = match parent {
+            Some(parent) => self.root.open_child_dir(
+                parent,
+                Path::new(
+                    path.file_name()
+                        .context("directory entry has no file name")?,
+                ),
+            )?,
+            None => self.root.open_dir(path)?,
+        };
+        ensure!(
+            self.root.inspect_dir(&dir)? == *snapshot,
+            "directory changed before enumeration"
+        );
+        let names = self.root.list_dir(&dir)?;
+        ensure!(
+            self.root.inspect_dir(&dir)? == *snapshot,
+            "directory changed during enumeration"
+        );
+        Ok(DirectoryFrame {
+            path: path.to_owned(),
+            dir: Some(dir),
+            names: names.into_iter(),
+            snapshot: snapshot.clone(),
+        })
+    }
+
+    fn visit(&mut self, path: PathBuf, parent: Option<&Dir>) -> Result<Option<DirectoryFrame>> {
         ensure!(!crate::cancelled(), "inventory cancelled");
-        if !visited.insert(path.clone()) {
-            continue;
+        if !self.visited.insert(path.clone()) {
+            return Ok(None);
         }
-        if output.entries.len() >= max_entries {
-            output.complete = false;
-            output.errors.push(Issue {
+        if self.visited.len() > self.max_entries {
+            self.output.complete = false;
+            self.output.errors.push(Issue {
                 path,
                 reason: "entry limit reached; inventory is incomplete and cannot authorize cleanup"
                     .into(),
             });
-            break;
+            self.limit_reached = true;
+            return Ok(None);
         }
-        if config.protected(&config.dev_root.join(&path)) {
-            output.skipped.push(Issue {
+        if self.config.protected(&self.config.dev_root.join(&path)) {
+            self.output.skipped.push(Issue {
                 path,
                 reason: "excluded or deployment-protected path".into(),
             });
-            continue;
+            return Ok(None);
         }
-        let snapshot = match root.inspect(&path, hash) {
+        let inspected = match parent {
+            Some(parent) => self.root.inspect_child(
+                parent,
+                Path::new(
+                    path.file_name()
+                        .context("directory entry has no file name")?,
+                ),
+                self.hash,
+            ),
+            None => self.root.inspect(&path, self.hash),
+        };
+        let snapshot = match inspected {
             Ok(s) => s,
             Err(e) => {
-                output.complete = false;
-                output.errors.push(Issue {
+                self.output.complete = false;
+                self.output.errors.push(Issue {
                     path,
                     reason: format!("{e:#}"),
                 });
-                continue;
+                return Ok(None);
             }
         };
-        if snapshot.kind == EntryKind::Directory {
-            match root.list(&path) {
-                Ok(mut children) => {
-                    children.sort();
-                    children.reverse();
-                    pending.extend(children)
-                }
+        let disposable = self.config.disposable(&path);
+        let frame = if snapshot.kind == EntryKind::Directory {
+            match self.directory_frame(&path, parent, &snapshot) {
+                Ok(frame) => Some(frame),
                 Err(e) => {
-                    output.complete = false;
-                    output.errors.push(Issue {
+                    self.output.complete = false;
+                    self.output.errors.push(Issue {
                         path: path.clone(),
                         reason: format!("{e:#}"),
-                    })
+                    });
+                    None
                 }
             }
         } else {
-            output.logical_file_bytes = output.logical_file_bytes.saturating_add(snapshot.len);
+            self.output.logical_file_bytes =
+                self.output.logical_file_bytes.saturating_add(snapshot.len);
             if snapshot.nlink > 1 {
-                output.hardlinked_paths += 1
+                self.output.hardlinked_paths += 1;
             }
-            if identities.insert(snapshot.identity.clone()) {
+            if self.identities.insert(snapshot.identity.clone()) {
                 match snapshot.allocated_bytes {
                     Some(bytes) => {
-                        output.unique_file_allocated_bytes =
-                            output.unique_file_allocated_bytes.saturating_add(bytes)
+                        self.output.unique_file_allocated_bytes = self
+                            .output
+                            .unique_file_allocated_bytes
+                            .saturating_add(bytes)
                     }
-                    None => output.allocation_unknown_files += 1,
+                    None => self.output.allocation_unknown_files += 1,
                 }
-                if config.disposable(&path) && snapshot.nlink == 1 {
-                    output.estimated_disposable_file_allocation_bytes = output
+                if disposable && snapshot.nlink == 1 {
+                    self.output.estimated_disposable_file_allocation_bytes = self
+                        .output
                         .estimated_disposable_file_allocation_bytes
                         .saturating_add(snapshot.allocated_bytes.unwrap_or(0));
                 }
             }
-        }
+            None
+        };
         let classification = if reserved(&path) {
             "reserved"
-        } else if config.disposable(&path) {
+        } else if disposable {
             "configured_disposable"
         } else {
             "retained"
         };
-        output.entries.push(Entry {
+        self.output.entries.push(Entry {
             path,
             snapshot,
             classification: classification.into(),
         });
+        Ok(frame)
     }
-    output.entries.sort_by(|a, b| a.path.cmp(&b.path));
-    output.budget_exceeded = config
+}
+
+pub fn audit(config: &Config, paths: &[PathBuf], hash: bool, max_entries: usize) -> Result<Audit> {
+    let root = SafeRoot::open(&config.dev_root)?;
+    let output = Audit {schema_version:SCHEMA_VERSION,root:config.dev_root.clone(),root_identity:root.root_identity().clone(),
+        complete:true,logical_file_bytes:0,unique_file_allocated_bytes:0,allocation_unknown_files:0,hardlinked_paths:0,
+        estimated_disposable_file_allocation_bytes:0,actual_reclaimed_bytes:None,budget_bytes:config.budget_bytes,budget_exceeded:false,
+        entries:vec![],skipped:vec![],errors:vec![],accounting_note:"File allocation only; excludes directory/filesystem overhead and skipped paths. Hardlinks counted once by identity. Reflinks, compression and snapshots can change physical sharing. Estimated disposable allocation is not guaranteed free-space recovery; unknown is never zero proof.".into()};
+    let mut walk = AuditWalk {
+        config,
+        root: &root,
+        output,
+        visited: BTreeSet::new(),
+        identities: BTreeSet::new(),
+        hash,
+        max_entries,
+        limit_reached: false,
+    };
+    let mut selections = paths.to_vec();
+    for path in &selections {
+        safe_relative(path)?;
+    }
+    selections.sort();
+    selections.reverse();
+    let mut frames = Vec::new();
+    if paths.is_empty() {
+        frames.push(walk.directory_frame(
+            Path::new(""),
+            None,
+            &root.inspect(Path::new(""), false)?,
+        )?);
+    }
+    loop {
+        let next_frame = if let Some(frame) = frames.last_mut() {
+            if frame.dir.is_none() {
+                match root.open_dir(&frame.path).and_then(|dir| {
+                    ensure!(
+                        root.inspect_dir(&dir)? == frame.snapshot,
+                        "directory changed while its handle was evicted"
+                    );
+                    Ok(dir)
+                }) {
+                    Ok(dir) => frame.dir = Some(dir),
+                    Err(error) => {
+                        walk.output.complete = false;
+                        walk.output.errors.push(Issue {
+                            path: frame.path.clone(),
+                            reason: format!("{error:#}"),
+                        });
+                        frames.pop();
+                        continue;
+                    }
+                }
+            }
+            match frame.names.next() {
+                Some(name) => walk.visit(frame.path.join(name), frame.dir.as_ref())?,
+                None => {
+                    if let Err(error) = walk
+                        .root
+                        .inspect_dir(frame.dir.as_ref().context("directory handle missing")?)
+                        .and_then(|snapshot| {
+                            ensure!(
+                                snapshot == frame.snapshot,
+                                "directory changed while scanning descendants"
+                            );
+                            Ok(())
+                        })
+                    {
+                        walk.output.complete = false;
+                        walk.output.errors.push(Issue {
+                            path: frame.path.clone(),
+                            reason: format!("{error:#}"),
+                        });
+                    }
+                    frames.pop();
+                    continue;
+                }
+            }
+        } else if let Some(path) = selections.pop() {
+            walk.visit(path, None)?
+        } else {
+            break;
+        };
+        if walk.limit_reached {
+            break;
+        }
+        if let Some(frame) = next_frame {
+            if frames.len() >= HELD_DIRECTORY_CACHE {
+                // Keep traversal depth independent of the process's descriptor
+                // limit. Eviction releases only a handle, never an entry; the
+                // unchanged directory is reopened and verified when resumed.
+                let evict = frames.len() - HELD_DIRECTORY_CACHE;
+                frames[evict].dir = None;
+            }
+            frames.push(frame);
+        }
+    }
+    walk.output.entries.sort_by(|a, b| a.path.cmp(&b.path));
+    walk.output.budget_exceeded = config
         .budget_bytes
-        .is_some_and(|limit| output.unique_file_allocated_bytes > limit);
-    Ok(output)
+        .is_some_and(|limit| walk.output.unique_file_allocated_bytes > limit);
+    Ok(walk.output)
 }
 
 #[derive(Debug, Serialize)]

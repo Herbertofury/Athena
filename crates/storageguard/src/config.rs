@@ -1,10 +1,10 @@
 use crate::{SCHEMA_VERSION, STATE_DIR, hash_file, hash_json, read_json, write_new_json};
+use crate::fsutil::SafeRoot;
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
-    fs::{self, File, OpenOptions},
-    io::Write,
+    fs::{self, File},
     path::{Component, Path, PathBuf},
 };
 
@@ -13,6 +13,10 @@ use std::{
 pub struct ToolBinding {
     pub executable: PathBuf,
     pub sha256: String,
+    /// Preserve the caller-selected native proxy name while pinning the real
+    /// executable's bytes. For example, rustup dispatches by argv[0] == cargo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoked_as: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -294,11 +298,24 @@ impl Config {
             // Exclusions may be nested in disposable outputs. The scanner skips
             // those subtrees and execution binds that exact exclusion policy.
         }
-        for binding in self.tools.values() {
+        for (id, binding) in &self.tools {
+            ensure!(
+                crate::tools::catalog().iter().any(|tool| tool.id == id),
+                "unknown configured tool id: {id}"
+            );
             ensure!(
                 binding.executable.is_absolute(),
                 "tool path must be absolute"
             );
+            if let Some(invoked_as) = &binding.invoked_as {
+                ensure!(cfg!(unix), "native invocation-name overrides are supported only on Unix; bind the native Windows executable/proxy directly");
+                ensure!(
+                    invoked_as.is_absolute()
+                        && invoked_as.to_str().is_some()
+                        && !invoked_as.components().any(|c| matches!(c, Component::ParentDir)),
+                    "tool invocation name must be an absolute normalized UTF-8 path"
+                );
+            }
             ensure!(
                 binding.sha256.len() == 64 && binding.sha256.bytes().all(|b| b.is_ascii_hexdigit()),
                 "invalid tool SHA-256"
@@ -309,6 +326,7 @@ impl Config {
                 matches!(b.engine.as_str(), "rustic" | "restic"),
                 "backup engine must be rustic or restic"
             );
+            crate::backup::validate_compression(&b.engine, &b.compression)?;
             ensure!(
                 b.password_file.is_absolute(),
                 "password file must be absolute"
@@ -361,7 +379,17 @@ impl Config {
             crate::tools::catalog().iter().any(|t| t.id == id),
             "unknown tool id: {id}"
         );
+        #[cfg(unix)]
+        let requested_name = {
+            let absolute = std::path::absolute(executable)?;
+            fs::canonicalize(absolute.parent().context("tool has no parent")?)?
+                .join(absolute.file_name().context("tool has no filename")?)
+        };
         let executable = fs::canonicalize(executable).context("tool executable must exist")?;
+        #[cfg(unix)]
+        let invoked_as = (requested_name != executable).then_some(requested_name);
+        #[cfg(not(unix))]
+        let invoked_as = None;
         ensure!(
             executable.is_file(),
             "tool executable is not a regular file"
@@ -370,6 +398,7 @@ impl Config {
             id.into(),
             ToolBinding {
                 sha256: hash_file(&executable)?,
+                invoked_as,
                 executable,
             },
         );
@@ -378,53 +407,50 @@ impl Config {
 
     pub fn save_new(&self, path: &Path) -> Result<()> {
         self.validate()?;
+        self.validate_policy_location(path)?;
         write_new_json(path, self)
+    }
+
+    fn validate_policy_location(&self, path: &Path) -> Result<()> {
+        let policy = normalize(path, &std::env::current_dir()?)?;
+        ensure!(
+            !self.disposable_roots.iter().any(|root| within(&policy, root)),
+            "policy file must remain outside disposable outputs"
+        );
+        Ok(())
     }
 
     /// Policy writers take the project lock. Every cleanup plan includes the
     /// entire policy digest, so editing any field invalidates old approvals.
     pub fn replace(&self, path: &Path) -> Result<()> {
+        let expected = Self::load(path)?.digest()?;
+        self.replace_if_unchanged(path, &expected)
+    }
+
+    /// Edit a policy only if it is still the version the caller read. The
+    /// project lock serializes writers; the digest also prevents lost updates
+    /// from callers that prepared their edits before acquiring that lock.
+    pub fn replace_if_unchanged(&self, path: &Path, expected: &str) -> Result<()> {
         self.validate()?;
+        self.validate_policy_location(path)?;
         let _lock = self.lock()?;
-        let existing = fs::symlink_metadata(path)?;
+        let existing = Self::load(path)?;
         ensure!(
-            existing.is_file() && !existing.file_type().is_symlink(),
-            "policy must be a regular file"
+            existing.dev_root == self.dev_root,
+            "an existing policy cannot switch development roots"
         );
-        normalize(path, &std::env::current_dir()?)?;
-        let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-        let mut f = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temporary)?;
+        ensure!(existing.digest()? == expected, "policy changed while preparing the edit; reload before retrying");
+        let (parent, leaf) = SafeRoot::open_parent(&std::path::absolute(path)?)?;
         let mut bytes = serde_json::to_vec_pretty(self)?;
         bytes.push(b'\n');
-        f.write_all(&bytes)?;
-        f.sync_all()?;
-        drop(f);
-        fs::rename(&temporary, path).context("publish policy atomically")?;
+        parent.atomic_replace(&leaf, &bytes).context("publish policy atomically")?;
         Ok(())
     }
 
     pub fn lock(&self) -> Result<File> {
-        let state = self.state_dir();
-        if !state.exists() {
-            fs::create_dir(&state)?;
-        }
-        ensure!(
-            normalize(&state, &self.dev_root)? == state,
-            "state directory must not be a link"
-        );
-        let lock_path = state.join("operation.lock");
-        if lock_path.exists() {
-            normalize(&lock_path, &self.dev_root)?;
-        }
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(lock_path)?;
+        let root = SafeRoot::open(&self.dev_root)?;
+        root.create_dir_all(Path::new(STATE_DIR))?;
+        let file = root.open_lock(&Path::new(STATE_DIR).join("operation.lock"))?;
         file.try_lock()
             .context("another StorageGuard operation holds the project lock")?;
         Ok(file)
@@ -449,12 +475,12 @@ pub fn set_path_list(c: &mut Config, kind: &str, add: bool, path: &Path) -> Resu
         _ => bail!("unknown path list"),
     };
     if add {
-        if !list.contains(&path) {
+        if !list.iter().any(|p| within(p, &path) && within(&path, p)) {
             list.push(path);
             list.sort();
         }
     } else {
-        list.retain(|p| p != &path);
+        list.retain(|p| !(within(p, &path) && within(&path, p)));
     }
     c.validate()
 }

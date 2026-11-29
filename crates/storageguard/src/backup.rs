@@ -5,6 +5,7 @@
 use crate::{
     STATE_DIR,
     config::{Config, normalize, overlaps, within},
+    fsutil::{SafeRoot, snapshot_std_file},
     tools::CommandSpec,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -53,8 +54,18 @@ fn restore_destination(config: &Config, value: Option<&Path>) -> Result<PathBuf>
         "restore destination must not enter Git metadata"
     );
     ensure!(
-        !within(&dest, &config.state_dir().join("credentials")),
-        "restore destination must not enter credentials"
+        ![
+            "credentials",
+            "cache",
+            "receipts",
+            "quarantine",
+            "operation.lock",
+            "leases.json",
+            "rustic-managed-profile.toml",
+        ]
+        .iter()
+        .any(|name| overlaps(&dest, &config.state_dir().join(name))),
+        "restore destination must not overlap controller state, credentials or backend configuration"
     );
     match fs::symlink_metadata(&dest) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -86,6 +97,79 @@ fn rustic_level(value: &str) -> Result<Option<i8>> {
     Ok(Some(level))
 }
 
+/// Validate settings when a policy is written, not only after selecting an
+/// operation. No backend switch or implicit repository reconfiguration occurs.
+pub fn validate_compression(engine: &str, value: &str) -> Result<()> {
+    match engine {
+        "rustic" => {
+            rustic_level(value)?;
+        }
+        "restic" => ensure!(
+            matches!(value, "auto" | "off" | "fastest" | "better" | "max"),
+            "Restic compression must be auto, off, fastest, better or max"
+        ),
+        _ => bail!("backup engine must be rustic or restic"),
+    }
+    Ok(())
+}
+
+/// Escape a literal root-relative path for Rustic's gitignore-compatible glob
+/// syntax. Component iteration preserves a literal Unix backslash; replacing
+/// every backslash with '/' would silently exclude a different directory.
+fn rustic_exclude(path: &Path) -> Result<String> {
+    let mut pattern = String::from("!/");
+    for (index, component) in path.components().enumerate() {
+        if index != 0 {
+            pattern.push('/');
+        }
+        let name = component
+            .as_os_str()
+            .to_str()
+            .context("non-UTF-8 disposable path")?;
+        for ch in name.chars() {
+            if matches!(
+                ch,
+                '\\' | '*' | '?' | '[' | ']' | '{' | '}' | '!' | '#' | ' '
+            ) {
+                pattern.push('\\');
+            }
+            pattern.push(ch);
+        }
+    }
+    Ok(pattern)
+}
+
+fn rustic_glob_flag() -> String {
+    if cfg!(windows) { "--iglob" } else { "--glob" }.into()
+}
+
+fn restic_exclude_flag() -> String {
+    if cfg!(windows) {
+        "--iexclude"
+    } else {
+        "--exclude"
+    }
+    .into()
+}
+
+/// Restic uses Go filepath.Match on complete absolute path components. Character
+/// classes quote metacharacters on both Windows (where '\\' is a separator)
+/// and Unix. Escaping only the disposable suffix would still leak state when
+/// the development root itself contains a bracket or wildcard.
+fn restic_exclude(path: &Path) -> Result<String> {
+    let mut pattern = String::new();
+    for ch in text(path)?.chars() {
+        match ch {
+            '[' => pattern.push_str("[[]"),
+            '*' => pattern.push_str("[*]"),
+            '?' => pattern.push_str("[?]"),
+            '\\' if cfg!(unix) => pattern.push_str("\\\\"),
+            _ => pattern.push(ch),
+        }
+    }
+    Ok(pattern)
+}
+
 /// Build an inspectable argument vector without executing a shell or reading
 /// password contents. The shared runner verifies the executable SHA-256 before
 /// process creation; callers must hold the project operation lock for execution.
@@ -105,14 +189,15 @@ pub fn build_command(
         .as_ref()
         .context("configure one backup root first")?;
     let password = normalize(&settings.password_file, &config.dev_root)?;
+    let (password_parent, password_leaf) = SafeRoot::open_parent(&password)?;
+    let password_handle = password_parent.read_regular_file(&password_leaf)?;
+    let password_metadata = snapshot_std_file(&password_handle)?;
+    ensure!(password_metadata.len > 0, "password file must not be empty");
     ensure!(
-        password.is_file(),
-        "password file must exist and be a regular file"
+        password_metadata.nlink == 1,
+        "password file must have exactly one hard link; a linked alias could expose credentials in backed-up source"
     );
-    ensure!(
-        fs::metadata(&password)?.len() > 0,
-        "password file must not be empty"
-    );
+    validate_compression(&settings.engine, &settings.compression)?;
     let binding = config
         .tools
         .get(&settings.engine)
@@ -146,10 +231,13 @@ pub fn build_command(
             // A deliberately absent absolute profile avoids loading user/system
             // profiles containing implicit sources, hooks, telemetry or pruning.
             let profile = config.state_dir().join("rustic-managed-profile");
-            ensure!(
-                !profile.with_extension("toml").try_exists()?,
-                "reserved Rustic profile must be absent; implicit profile hooks are not allowed"
-            );
+            match fs::symlink_metadata(profile.with_extension("toml")) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error).context("checking reserved Rustic profile"),
+                Ok(_) => bail!(
+                    "reserved Rustic profile must be absent; implicit profile hooks are not allowed"
+                ),
+            }
             args.extend([
                 "--use-profile".into(),
                 text(&profile)?,
@@ -172,12 +260,11 @@ pub fn build_command(
                         "backup".into(),
                         "--json".into(),
                         "--one-file-system".into(),
-                        "--label".into(),
-                        config.project.clone(),
-                        "--glob".into(),
-                        format!("!{STATE_DIR}"),
-                        "--glob".into(),
-                        "!.storageguard.json".into(),
+                        format!("--label={}", config.project),
+                        rustic_glob_flag(),
+                        format!("!/{STATE_DIR}"),
+                        rustic_glob_flag(),
+                        "!/.storageguard.json".into(),
                     ]);
                     // Only explicitly disposable output roots are omitted.
                     // Cleanup exclusions remain eligible for recovery.
@@ -191,15 +278,7 @@ pub fn build_command(
                             continue;
                         }
                         let relative = output.strip_prefix(&config.dev_root)?;
-                        let pattern = relative
-                            .to_str()
-                            .context("non-UTF-8 disposable path")?
-                            .replace('\\', "/");
-                        ensure!(
-                            !pattern.contains(['*', '?', '[', ']', '{', '}', '!']),
-                            "disposable backup path contains glob metacharacters"
-                        );
-                        args.extend(["--glob".into(), format!("!/{pattern}")]);
+                        args.extend([rustic_glob_flag(), rustic_exclude(relative)?]);
                     }
                     // The explicit cwd is the canonical dev root. Relative
                     // source makes anchored exclusion globs and restored paths
@@ -226,13 +305,6 @@ pub fn build_command(
             }
         }
         "restic" => {
-            ensure!(
-                matches!(
-                    settings.compression.as_str(),
-                    "auto" | "off" | "fastest" | "better" | "max"
-                ),
-                "Restic compression must be auto, off, fastest, better or max"
-            );
             args.push("--json".into());
             match action {
                 "init" => args.extend(["init".into(), "--repository-version".into(), "2".into()]),
@@ -242,10 +314,10 @@ pub fn build_command(
                         "--compression".into(),
                         settings.compression.clone(),
                         "--one-file-system".into(),
-                        "--exclude".into(),
-                        text(&config.state_dir())?,
-                        "--exclude".into(),
-                        text(&config.dev_root.join(".storageguard.json"))?,
+                        restic_exclude_flag(),
+                        restic_exclude(&config.state_dir())?,
+                        restic_exclude_flag(),
+                        restic_exclude(&config.dev_root.join(".storageguard.json"))?,
                     ]);
                     for output in &config.disposable_roots {
                         if config
@@ -256,11 +328,7 @@ pub fn build_command(
                         {
                             continue;
                         }
-                        ensure!(
-                            !text(output)?.contains(['*', '?', '[', ']', '{', '}', '!']),
-                            "disposable backup path contains glob metacharacters"
-                        );
-                        args.extend(["--exclude".into(), text(output)?]);
+                        args.extend([restic_exclude_flag(), restic_exclude(output)?]);
                     }
                     args.extend(["--".into(), text(&config.dev_root)?]);
                 }
@@ -289,6 +357,7 @@ pub fn build_command(
     Ok(CommandSpec {
         tool: settings.engine.clone(),
         executable: binding.executable.clone(),
+        invoked_as: binding.invoked_as.clone(),
         args,
         cwd: config.dev_root.clone(),
     })

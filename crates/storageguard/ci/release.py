@@ -180,9 +180,16 @@ def verify_artifacts():
         native_bytes = files["StorageGuard/rustic-round-trip.json"]
         native = json.loads(native_bytes)
         require(native["platform"] == platform and native["rustic_version"] == "rustic v0.12.0", "wrong native recovery receipt")
+        require(native.get("storageguard_binary_sha256") == actual_binary,
+                "native recovery was not executed through this exact packaged CLI binary")
+        version = tomllib.loads((PACKAGE / "Cargo.toml").read_text())["package"]["version"]
+        require(native.get("storageguard_version") == f"storageguard {version}", "native recovery used a different CLI version")
+        require(native.get("wrong_password_cli_exit_code") == 6, "wrong-password failure was not visible to CLI automation")
         for field in ("independent_sha256_round_trip", "empty_directory_restored", "cleanup_protected_file_backed_up",
                       "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
-                      "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration"):
+                      "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration",
+                      "executed_via_cli", "doctor_verified", "nested_state_and_policy_names_preserved",
+                      "literal_metacharacter_exclusions_verified"):
             require(native.get(field) is True, f"native recovery evidence missing: {platform} {field}")
         verified.append({"platform": platform, "archive": name, "sha256": archive_digest,
                          "binary_sha256": actual_binary, "native_receipt_sha256": sha256(native_bytes),
@@ -197,7 +204,7 @@ def verify_native_jobs(c):
     require(run is not None and run["head_sha"] == c["head"], "CI run source does not match release candidate")
     jobs = api(prefix + "/jobs?filter=latest&per_page=100")["jobs"]
     evidence = []
-    common = ["Formatting", "Functional and adversarial tests", "Strict compiler lint",
+    common = ["Formatting", "Release proof tests", "Functional and adversarial tests", "Strict compiler lint",
               "Native Rustic backup, full-data check, and independent restore comparison",
               "Build portable CLI", "Package a single portable folder", "Retain exact candidate binary and guide"]
     for runner, platform in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows")):
@@ -261,6 +268,20 @@ def verify_wiki(c):
             "readback_evidence": "Fresh public Wiki git clone: StorageGuard.md byte-equals candidate wiki/StorageGuard.md; Home.md contains a Markdown link to StorageGuard."}
 
 
+def verify_optimization_inputs(assessment):
+    assessed = assessment["assessments"]["shrink-anything"]["source_inputs_sha256"]
+    require(isinstance(assessed, dict) and assessed, "optimization source-input evidence is missing")
+    expected = {PACKAGE / name for name in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml")}
+    for directory, suffix in (("src", "*.rs"), ("tests", "*.rs"), ("examples", "*.rs"), ("ci", "*.py")):
+        expected.update((PACKAGE / directory).rglob(suffix))
+    require(set(assessed) == {path.as_posix() for path in expected},
+            "optimization input inventory must cover the entire current runtime, tests, CI helpers and pinned build configuration")
+    for source_path, expected_digest in assessed.items():
+        source = Path(source_path)
+        require(not source.is_absolute() and ".." not in source.parts and source.is_file(), "invalid assessed source path")
+        require(sha256(source.read_bytes()) == expected_digest, f"optimization evidence is stale for {source_path}")
+
+
 def verify(c):
     native = verify_native_jobs(c)
     project_workflow = verify_project_workflow(c)
@@ -270,12 +291,7 @@ def verify(c):
     source_url = f"https://github.com/{c['repository']}/blob/{c['head']}"
     run_url = f"https://github.com/{c['repository']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     assessment = json.loads((PACKAGE / "evidence/optimization-assessment.json").read_text())
-    assessed_inputs = assessment["assessments"]["shrink-anything"]["source_inputs_sha256"]
-    require(isinstance(assessed_inputs, dict) and assessed_inputs, "optimization source-input evidence is missing")
-    for source_path, expected_digest in assessed_inputs.items():
-        source = Path(source_path)
-        require(not source.is_absolute() and ".." not in source.parts and source.is_file(), "invalid assessed source path")
-        require(sha256(source.read_bytes()) == expected_digest, f"optimization evidence is stale for {source_path}")
+    verify_optimization_inputs(assessment)
     core = {}
     for name in ("shrink-anything", "fast-anything", "rust-anything", "google-migrate-to-rust"):
         item = assessment["assessments"][name]
@@ -292,7 +308,7 @@ def verify(c):
         "project_checks": {"status": "passed", "evidence": f"{run_url}: both native jobs and required formatting, full tests, strict lint, release build and CLI smoke steps independently read back as successful. {project_workflow['url']}: exact-candidate Athena learning build, tests, generated-content freshness and mandatory browser/runtime steps independently verified successful."},
         "workflow_acceptance": {"status": "passed", "evidence": f"{run_url}: Linux and Windows native Rustic init/backup/check/list/restore/retention/configure tests; archive receipts verified, with independent restored hashes and exclusion sentinels."},
         "artifact_integrity": {"status": "passed", "evidence": "Downloaded artifacts from this run: both archive SHA-256 records and bundled binary SHA-256 records verified; one top-level StorageGuard folder; packaged guide/license/docs compared with candidate source; exact hashes in artifacts."},
-        "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore and no-overwrite regression suite passed. This initial portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
+        "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore, legacy interrupted-receipt compatibility and no-overwrite regression suite passed. This portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
         "review": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/docs/VALIDATION.md: source/component and filesystem review record, reconciled with current native CI; no universal absence-of-defects claim."},
         "stack_freshness": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/evidence/stack.json and {source_url}/{PACKAGE}/docs/BACKUP-RESEARCH.md: dated official-source versions, lockfile resolutions and selected current Rustic release.", "holds": stack["older_version_holds"]},
         "risk_specific": {"status": "passed", "evidence": f"{run_url}: both supported native environments run adversarial filesystem identities/links/approval/lease/rollback tests and subprocess containment tests; real native recovery receipt independently checked. This does not establish ACL/ADS fidelity or safety against uncooperative active writers."},
@@ -302,11 +318,16 @@ def verify(c):
             "simplification_evidence": f"{source_url}/{PACKAGE}/docs/VALIDATION.md: one policy/CLI, optional tool bindings, one reviewed cleanup batch, no assumed user installation paths or implicit maintenance.",
             "publication": wiki},
     }
+    if assessment["retained_optimization"]:
+        checks["optimization_equivalence"] = {
+            "status": "passed",
+            "evidence": f"{source_url}/{PACKAGE}/evidence/optimization-assessment.json and docs/PERFORMANCE.md: exact released baseline versus candidate on repeated interleaved complete workloads, full result equivalence, distribution and resource measurements, rejected approaches and explicit cold-scope limitations. Input manifest independently matches all current source/test/helper files; both native platform suites test the optimized release profile."
+        }
     receipt = {"schemaVersion": 6, "head": c["head"], "baseline": baseline, "lane": "high-risk",
-               "scope": "Initial StorageGuard native Rust storage/recovery CLI; Linux and Windows portable artifacts; no user-machine cleanup, installed deployment or Constellation GUI integration.",
+               "scope": "StorageGuard native Rust storage/recovery CLI hardening and measured complete-workload optimization; Linux and Windows portable artifacts; no user-machine cleanup, installed deployment or Constellation GUI integration.",
                "hard_blockers": [], "retained_optimization": assessment["retained_optimization"], "core_tools": core,
                "checks": checks, "ci_run": run_url, "native_jobs": native, "project_workflow": project_workflow, "artifacts": artifacts,
-               "limitations": ["Generated functional fixtures do not establish a representative speed ranking.",
+               "limitations": ["Controlled StorageGuard workload measurements do not establish a universal hardware or backup-product speed ranking.",
                    "No full ACL, ADS, EFS, sparse-layout or system-image restoration certification.",
                    "Uncooperative filesystem writers must be quiescent for cleanup; no universal power-loss transaction guarantee.",
                    "No automatic backend pruning, external tool installation, or fleet hook deployment."]}

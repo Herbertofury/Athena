@@ -155,3 +155,36 @@ fn sigint_cancels_real_runner_and_its_descendants() {
 fn sigterm_cancels_real_runner_and_its_descendants() {
     signal_cancels_real_cli(libc::SIGTERM);
 }
+
+#[test]
+fn backend_environment_cannot_override_the_reviewed_command() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("development");
+    fs::create_dir(&dev).unwrap();
+    let executable = dev.join("fixture-rustic");
+    fs::write(&executable, "#!/bin/sh\nprintf '%s|%s|%s|%s' \"${RUSTIC_PASSWORD-unset}\" \"${RUSTIC_PASSWORD_COMMAND-unset}\" \"${RESTIC_REPOSITORY-unset}\" \"${STORAGEGUARD_FIXTURE_VALUE-unset}\"\n").unwrap();
+    fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut config = Config::new("environment-test".into(), &dev, None).unwrap();
+    config.bind_tool("rustic", &executable).unwrap();
+    let policy = dev.join(".storageguard.json");
+    config.save_new(&policy).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_storageguard"))
+        .arg("--config")
+        .arg(&policy)
+        .args(["tools", "run", "rustic", "probe", "--execute"])
+        .env("RUSTIC_PASSWORD", "fixture-not-a-real-password")
+        .env("RUSTIC_PASSWORD_COMMAND", "fixture-unwanted-key-command")
+        .env("RESTIC_REPOSITORY", "fixture-unwanted-repository")
+        .env("STORAGEGUARD_FIXTURE_VALUE", "kept")
+        .current_dir(&dev)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let receipt: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(receipt["stdout"], "unset|unset|unset|kept");
+    assert_eq!(receipt["success"], true);
+}

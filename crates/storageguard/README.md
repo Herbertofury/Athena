@@ -9,6 +9,34 @@ global installation step, assumed personal installation paths, or bundled cleanu
 engines. Project Constellation can invoke this CLI and consume JSON; a Constellation
 UI integration is not claimed by this package.
 
+## Version 0.2.0
+
+This release improves the same engine's complete-workload performance and closes
+concrete storage and process-control defects. It retains the existing commands,
+policy schema, default Rustic backend, and readable 0.1 recovery receipts.
+
+- The scanner reuses verified directory handles and streams complete JSON through
+  bounded buffers. It retains every entry and hash; a cache eviction reopens and
+  verifies the directory instead of dropping its contents. Directory changes are
+  reported as incomplete scans.
+- Policy edits reject stale versions instead of overwriting another agent's edit.
+  State reads, locks and writes use held directory capabilities; dangling links,
+  hardlinked lock files, malformed leases and inconsistent receipts fail closed.
+- Restore verifies recorded completed moves again and preserves interrupted 0.1
+  recovery compatibility. Private journal JSON is compact; the complete possible
+  receipt is checked against the reader's existing size bound before any move.
+- Rustic excludes only this project's actual state and literal disposable paths.
+  Nested policy/state templates and names containing glob characters survive the
+  independent backup/restore test.
+- Native executable provenance remains pinned through launch. Unix Cargo/Rustup
+  aliases retain their invocation name, and configured tool failures give `doctor`
+  a nonzero exit code. Argument errors are JSON and a closed output pipe does not
+  cause a panic.
+
+See the [measured workloads and limitations](docs/PERFORMANCE.md),
+[validation record](docs/VALIDATION.md), and
+[versioned portable release](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.2.0).
+
 ## Build and command discovery
 
 ```sh
@@ -65,6 +93,14 @@ directory; pass `--config` from anywhere else. State and compact execution recei
 live under the selected development root's `.storageguard/`. This is task state,
 not another backup repository. No full source copies are created.
 
+Concurrent CLI edits compare the policy digest they read with the policy under
+the project lock. A stale edit fails with a reload/retry message. The policy file
+cannot be placed inside a disposable root, and an existing policy cannot silently
+switch its development root. Rebind an updated executable explicitly. Unix proxy
+bindings may include the optional `invoked_as` field; an older 0.1 executable does
+not understand that field, so preserve the previous policy if rolling back that
+new binding. Other policy fields and recovery receipts retain schema version 1.
+
 ## Native audit and task gates
 
 ```text
@@ -81,6 +117,12 @@ without following symlinks, Windows reparse points, or mount crossings. Linux al
 checks mount IDs so same-device bind mounts are rejected. Unsupported identities,
 unreadable paths, entry-limit exhaustion, and changed files are explicit incomplete
 results, not successful inventories.
+
+The explicit `--max-entries` bound counts distinct visited paths, including errors
+and protected paths. It does not silently sample a successful result. Directory
+names are sorted before traversal, so one exceptionally wide directory still
+requires memory for its name list. The directory-handle cache bounds open handles,
+not the number of directories or depth accepted by a complete scan.
 
 Logical file bytes and measured file allocation are separate. Hardlinked files are
 counted once by identity; they are not cleanup candidates in this version. Directory
@@ -142,6 +184,14 @@ verified recovery snapshot. Empty source directories are intentionally retained.
 The filesystem contract assumes cooperating/quiescent writers, not an adversarial
 process with equivalent account privileges. The journal assists interruption
 recovery; it is not a filesystem snapshot or a power-loss transaction guarantee.
+
+JSON policy, plan and receipt inputs have a 64 MiB bound. Before applying a batch,
+StorageGuard checks the possible completed receipt, including staged snapshots
+and a diagnostic allowance, against that same bound. A batch that cannot retain
+readable recovery state is refused before any file moves. This release still
+rewrites the full journal at durable progress points; very large cleanup batches
+have quadratic journal work. It does not claim the scan speedup fixes that separate
+cost. No automatic splitting changes the approved batch.
 
 ## Rustic recovery through the CLI
 
@@ -212,6 +262,14 @@ have `success: true` when its complete raw file was synced and verified. Write o
 capture failures remain explicit, and no additional output files are created by
 default. See the [output contract](docs/CLI-TOOLS.md) for exact fields and restrictions.
 
+Both raw paths are validated before creating either file. Reports, raw captures,
+and restore destinations must not occupy protected or actively leased paths,
+including ancestors of protected future paths. Raw captures cannot enter Git
+internals, the policy file or reserved state, except an explicitly created
+`.storageguard/logs/` directory. The command holds the project lock and rechecks
+the current policy before external execution. These are report/recovery boundaries;
+cleanup exclusions still do not control separately authorized application deployment.
+
 Worktrunk, Agentdisk, Kondo, Czkawka, Dust, Git-Sizer, sccache, pnpm, uv and Cargo
 are CLI-capable. Agentdisk and Kondo are audit/classification integrations, not
 delegated deletion engines. Hyperfine adds repeatable benchmarks. Kopia, ZPAQFranz,
@@ -225,12 +283,12 @@ does not claim every upstream operation has been implemented in this wrapper.
 | 0 | Requested operation completed; inspect the JSON for measured scope |
 | 2 | Invalid configuration/arguments, failed precondition, or operation error |
 | 3 | Incomplete native audit |
-| 4 | Inventory/budget gate did not pass |
+| 4 | Inventory/budget gate or restored-content comparison did not pass |
 | 5 | Cleanup partially completed; inspect the local recovery receipt |
-| 6 | External tool failed, timed out, was cancelled, or output capture was incomplete |
+| 6 | External tool failed, timed out, was cancelled, output capture was incomplete, or a configured `doctor` probe failed |
 
 ```sh
-cargo test --locked --all-targets --manifest-path crates/storageguard/Cargo.toml
+cargo test --locked --release --all-targets --manifest-path crates/storageguard/Cargo.toml
 cargo clippy --locked --all-targets --manifest-path crates/storageguard/Cargo.toml -- -D warnings
 cargo fmt --manifest-path crates/storageguard/Cargo.toml -- --check
 ```

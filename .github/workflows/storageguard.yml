@@ -1,7 +1,7 @@
 name: StorageGuard native CLI
 on:
   push:
-    branches: [main, feat/storageguard-cli]
+    branches: [main, 'feat/storageguard-*']
     tags: ['storageguard-v*']
     paths: ['crates/storageguard/**', '.github/workflows/storageguard.yml']
   pull_request:
@@ -27,12 +27,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Keep native fixture scratch inside the checkout
+        shell: pwsh
+        run: |
+          $storageTemp = Join-Path $PWD '.storageguard-ci-temp'
+          New-Item -ItemType Directory -Path $storageTemp | Out-Null
+          foreach ($storageVariable in @('TMPDIR', 'TMP', 'TEMP')) {
+            "$storageVariable=$storageTemp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
       - name: Formatting
         run: cargo +1.100.1 fmt -- --check
+      - name: Release proof tests
+        run: python -m unittest discover -s ci -p test_release.py -v
       - name: Functional and adversarial tests
-        run: cargo +1.100.1 test --locked --all-targets --no-fail-fast
+        run: cargo +1.100.1 test --locked --release --all-targets --no-fail-fast
       - name: Strict compiler lint
         run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
       - name: Fetch checksum-pinned Rustic 0.12.0 for native recovery proof
@@ -56,7 +66,7 @@ jobs:
           "STORAGEGUARD_RUSTIC_BIN=$($storageExecutables[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "STORAGEGUARD_BACKUP_EVIDENCE=$PWD/rustic-round-trip.json" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Native Rustic backup, full-data check, and independent restore comparison
-        run: cargo +1.100.1 test --locked --test backup_cli rustic_round_trip -- --ignored --nocapture
+        run: cargo +1.100.1 test --locked --release --test backup_cli rustic_round_trip -- --ignored --nocapture
       - name: Build portable CLI
         run: cargo +1.100.1 build --locked --release
       - name: CLI smoke (Linux)
