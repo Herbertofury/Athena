@@ -352,7 +352,6 @@ pub fn compare(
     max_entries: usize,
 ) -> Result<Comparison> {
     use crate::config::{overlaps, within};
-    use std::collections::BTreeMap;
     let source = config.resolve(source)?;
     let restored = config.resolve(restored)?;
     ensure!(
@@ -376,33 +375,44 @@ pub fn compare(
     let b = scan_tree(&restored)?;
     let mut differences = vec![];
     let mut matched_files = 0;
-    let left: BTreeMap<_, _> = a.entries.iter().map(|e| (&e.path, &e.snapshot)).collect();
-    let right: BTreeMap<_, _> = b.entries.iter().map(|e| (&e.path, &e.snapshot)).collect();
-    for (path, s) in &left {
-        match right.get(path) {
-            Some(t)
-                if s.kind == t.kind
-                    && (s.kind == EntryKind::Directory
-                        || (s.len == t.len && s.sha256 == t.sha256)) =>
+    // Audits already contain unique, sorted paths. Walk those slices directly
+    // instead of allocating two additional indexes of the complete inventories.
+    // Keep the established report order: source differences, unexpected restored
+    // entries, then scan errors. Two linear passes need no auxiliary collection.
+    let mut right = b.entries.iter().peekable();
+    for entry in &a.entries {
+        while right.peek().is_some_and(|other| other.path < entry.path) {
+            right.next();
+        }
+        match right.peek().filter(|other| other.path == entry.path) {
+            Some(other)
+                if entry.snapshot.kind == other.snapshot.kind
+                    && (entry.snapshot.kind == EntryKind::Directory
+                        || (entry.snapshot.len == other.snapshot.len
+                            && entry.snapshot.sha256 == other.snapshot.sha256)) =>
             {
-                if s.kind == EntryKind::File {
+                if entry.snapshot.kind == EntryKind::File {
                     matched_files += 1
                 }
             }
             Some(_) => differences.push(Issue {
-                path: (*path).clone(),
+                path: entry.path.clone(),
                 reason: "entry kind or file content differs".into(),
             }),
             None => differences.push(Issue {
-                path: (*path).clone(),
+                path: entry.path.clone(),
                 reason: "missing from restored tree".into(),
             }),
         }
     }
-    for path in right.keys() {
-        if !left.contains_key(path) {
+    let mut left = a.entries.iter().peekable();
+    for entry in &b.entries {
+        while left.peek().is_some_and(|other| other.path < entry.path) {
+            left.next();
+        }
+        if left.peek().is_none_or(|other| other.path != entry.path) {
             differences.push(Issue {
-                path: (*path).clone(),
+                path: entry.path.clone(),
                 reason: "unexpected entry in restored tree".into(),
             });
         }

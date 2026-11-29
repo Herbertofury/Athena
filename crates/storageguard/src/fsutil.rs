@@ -243,6 +243,7 @@ impl SafeRoot {
         self.check_dir(dir)?;
         let mut names = Vec::new();
         for entry in dir.entries()? {
+            ensure!(!crate::cancelled(), "directory enumeration cancelled");
             let name = entry?.file_name();
             ensure!(
                 components(Path::new(&name), false)?.len() == 1,
@@ -495,6 +496,7 @@ impl SafeRoot {
         let dir = self.open_dir(relative)?;
         let mut result = Vec::new();
         for entry in dir.entries()? {
+            ensure!(!crate::cancelled(), "directory enumeration cancelled");
             let name = entry?.file_name();
             components(Path::new(&name), false)?;
             result.push(relative.join(name));
@@ -638,20 +640,33 @@ fn hash_snapshot(file: &mut File, hash: bool) -> Result<Snapshot> {
     if !hash || before.kind == EntryKind::Directory {
         return Ok(before);
     }
-    let mut digest = Sha256::new();
-    let mut buffer = [0u8; 64 * 1024];
-    loop {
-        ensure!(!crate::cancelled(), "file inspection cancelled");
-        let read = file.read(&mut buffer)?;
-        if read == 0 {
-            break;
-        }
-        digest.update(&buffer[..read]);
-    }
+    let digest = hash_contents(file, before.len)?;
     let mut after = snapshot_file(file)?;
     ensure!(before == after, "file changed while hashing");
-    after.sha256 = Some(hex::encode(digest.finalize()));
+    after.sha256 = Some(digest);
     Ok(after)
+}
+
+fn hash_contents(file: &mut impl Read, expected_len: u64) -> Result<String> {
+    let mut digest = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    let mut remaining = expected_len;
+    loop {
+        ensure!(!crate::cancelled(), "file inspection cancelled");
+        // Inspect only the size observed through the held handle, followed by
+        // one byte to detect growth. A continuously appending writer must not
+        // turn verification into an unbounded read-until-EOF operation.
+        if remaining == 0 {
+            ensure!(file.read(&mut buffer[..1])? == 0, "file grew while hashing");
+            break;
+        }
+        let limit = remaining.min(buffer.len() as u64) as usize;
+        let read = file.read(&mut buffer[..limit])?;
+        ensure!(read != 0, "file truncated while hashing");
+        remaining -= read as u64;
+        digest.update(&buffer[..read]);
+    }
+    Ok(hex::encode(digest.finalize()))
 }
 
 #[cfg(unix)]
@@ -965,6 +980,102 @@ fn delete_handle(file: &File) -> Result<()> {
         return Err(std::io::Error::last_os_error().into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod hash_bound_tests {
+    use super::*;
+    use std::io::{self, Cursor};
+
+    #[test]
+    fn continuously_growing_input_is_rejected_after_one_extra_byte() {
+        struct GrowingInput {
+            consumed: usize,
+        }
+        impl Read for GrowingInput {
+            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+                self.consumed += buffer.len();
+                // A test guard makes the old unbounded read loop fail instead
+                // of hanging the test runner indefinitely.
+                if self.consumed > 64 * 1024 + 1 {
+                    return Err(io::Error::other("test guard: growth was not bounded"));
+                }
+                buffer.fill(0x5a);
+                Ok(buffer.len())
+            }
+        }
+        for expected_len in [0, 1, 64 * 1024] {
+            let mut input = GrowingInput { consumed: 0 };
+            let error = hash_contents(&mut input, expected_len).unwrap_err();
+            assert!(error.to_string().contains("file grew while hashing"));
+            assert_eq!(input.consumed as u64, expected_len + 1);
+        }
+    }
+
+    #[test]
+    fn bounded_hash_requires_the_complete_observed_length_and_preserves_digest() {
+        for length in [0, 1, 65535, 65536, 65537] {
+            let bytes = vec![0x91; length];
+            let expected = crate::digest(&bytes);
+            assert_eq!(
+                hash_contents(&mut Cursor::new(&bytes), length as u64).unwrap(),
+                expected
+            );
+            assert!(
+                hash_contents(&mut Cursor::new(&bytes), length as u64 + 1)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("file truncated while hashing")
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod enumeration_tests {
+    use super::*;
+
+    #[test]
+    fn cancelled_enumeration_stops_both_directory_interfaces_in_an_isolated_process() {
+        const CHILD: &str = "STORAGEGUARD_ENUMERATION_CANCELLATION_TEST";
+        if std::env::var_os(CHILD).is_none() {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "fsutil::enumeration_tests::cancelled_enumeration_stops_both_directory_interfaces_in_an_isolated_process",
+                    "--test-threads=1",
+                ])
+                .env(CHILD, "1")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "child failed: stdout={} stderr={}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return;
+        }
+        let temporary = tempfile::tempdir().unwrap();
+        std::fs::write(temporary.path().join("retained"), b"unchanged").unwrap();
+        let root = SafeRoot::open(temporary.path()).unwrap();
+        crate::CANCELLED.store(true, Ordering::Relaxed);
+        for result in [
+            root.list(Path::new("")).map(|_| ()),
+            root.list_dir(&root.dir).map(|_| ()),
+        ] {
+            assert!(
+                result
+                    .unwrap_err()
+                    .to_string()
+                    .contains("directory enumeration cancelled")
+            );
+        }
+        assert_eq!(
+            std::fs::read(temporary.path().join("retained")).unwrap(),
+            b"unchanged"
+        );
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]

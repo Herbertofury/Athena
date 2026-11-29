@@ -174,8 +174,8 @@ pub fn catalog() -> Vec<ToolInfo> {
             documentation: "https://github.com/qarmin/czkawka/blob/12.0.2/instructions/Instruction_CLI.md",
             releases: "https://github.com/qarmin/czkawka/releases/tag/12.0.2",
             probe_args: &["--version"],
-            inspection_recipe: Some("czkawka_cli dup -d ROOT -D NONE -N -C REPORT.json"),
-            output: "JSON file when a report path is supplied; text in generic audit",
+            inspection_recipe: Some("czkawka_cli dup -d ROOT -D NONE -Q"),
+            output: "text; upstream can write JSON when an explicit report path is supplied",
             limitations: "Generic audit reports to stdout without writing a result file. Duplicate candidates do not authorize deletion. Windows binary may be named windows_czkawka_cli.exe. Upstream may maintain its own scan cache.",
         },
         ToolInfo {

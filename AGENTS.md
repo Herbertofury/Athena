@@ -1,5 +1,9 @@
 # Repository agent instructions
 
+## Portfolio pillars
+
+Apply [Portfolio Pillars](guidance/PORTFOLIO_PILLARS.md) and the existing repository-specific guidance. The portfolio index routes the [five distinct experience gates](guidance/FIVE_PRODUCT_EXPERIENCE_PILLARS.md), engineering invariants, and applicable domain rules without repeating them. Check only the changed surface and its relevant gates, retain actual evidence, and preserve current pins, permissions, and holds.
+
 ## Mandatory pre-release optimization gate
 
 Before finalizing every release, follow the owner-mandated [Athena zero-loss pre-release optimization standard](https://github.com/Herbertofury/Athena/blob/main/guidance/PRE_RELEASE_OPTIMIZATION.md). Evaluate shrink-anything, fast-anything, rust-anything and Google migrate-to-rust where each applies using reviewed pinned tools in isolated worktrees; run applicable passes, compare equivalent complete workloads, keep only independently verified improvements, restore rejected changes, and record per-tool evidence or explicit inapplicability/blockers. Never weaken tests, delete required content, force a Rust rewrite or regress functionality, quality, portability, compatibility, security or protected performance metrics. Data/documentation-only releases and existing native Rust paths require honest applicability decisions, not artificial ports. Existing local and pinned governance requirements remain intact.

@@ -6,7 +6,7 @@ use crate::{
     STATE_DIR,
     config::{Config, normalize, overlaps, within},
     fsutil::{SafeRoot, snapshot_std_file},
-    tools::CommandSpec,
+    tools::{CommandSpec, validate_log_paths},
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::{
@@ -30,7 +30,11 @@ fn snapshot_id(value: Option<&str>) -> Result<String> {
     Ok(value.to_owned())
 }
 
-fn restore_destination(config: &Config, value: Option<&Path>) -> Result<PathBuf> {
+fn restore_destination(
+    config: &Config,
+    value: Option<&Path>,
+    output_paths: &[PathBuf],
+) -> Result<PathBuf> {
     let dest = normalize(
         value.context("restore requires a destination")?,
         &config.dev_root,
@@ -66,6 +70,10 @@ fn restore_destination(config: &Config, value: Option<&Path>) -> Result<PathBuf>
         .iter()
         .any(|name| overlaps(&dest, &config.state_dir().join(name))),
         "restore destination must not overlap controller state, credentials or backend configuration"
+    );
+    ensure!(
+        !output_paths.iter().any(|path| overlaps(&dest, path)),
+        "restore destination must not overlap its stdout or stderr output file"
     );
     match fs::symlink_metadata(&dest) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -179,6 +187,70 @@ pub fn build_command(
     snapshot: Option<&str>,
     destination: Option<&Path>,
 ) -> Result<CommandSpec> {
+    build_command_inner(config, action, snapshot, destination, None, &[])
+}
+
+/// Include the actual local policy file in the backup exclusions, even when it
+/// has a custom filename. Relative policy names are relative to the caller's
+/// working directory, exactly as they are when the CLI loads `--config`.
+/// The original builder remains available for callers using the default policy
+/// location or constructing a configuration directly without a persisted file.
+pub fn build_command_with_policy(
+    config: &Config,
+    action: &str,
+    snapshot: Option<&str>,
+    destination: Option<&Path>,
+    policy_path: &Path,
+) -> Result<CommandSpec> {
+    build_command_with_outputs(
+        config,
+        action,
+        snapshot,
+        destination,
+        policy_path,
+        None,
+        None,
+    )
+}
+
+/// Validate all explicit output destinations before execution. Backup creation
+/// omits its own live output files; restoration cannot share a destination with
+/// a file the runner must create before launching the backend.
+pub fn build_command_with_outputs(
+    config: &Config,
+    action: &str,
+    snapshot: Option<&str>,
+    destination: Option<&Path>,
+    policy_path: &Path,
+    stdout_path: Option<&Path>,
+    stderr_path: Option<&Path>,
+) -> Result<CommandSpec> {
+    let policy_path = normalize(policy_path, &std::env::current_dir()?)?;
+    let (parent, leaf) = SafeRoot::open_parent(&policy_path)?;
+    let file = parent.read_regular_file(&leaf)?;
+    ensure!(
+        snapshot_std_file(&file)?.nlink == 1,
+        "policy file must have exactly one hard link; an alias could expose local configuration in backed-up source"
+    );
+    let output_paths = validate_log_paths(&config.dev_root, stdout_path, stderr_path)?;
+    build_command_inner(
+        config,
+        action,
+        snapshot,
+        destination,
+        Some(&policy_path),
+        &output_paths,
+    )
+}
+
+fn build_command_inner(
+    config: &Config,
+    action: &str,
+    snapshot: Option<&str>,
+    destination: Option<&Path>,
+    policy_path: Option<&Path>,
+    output_paths: &[PathBuf],
+) -> Result<CommandSpec> {
     config.validate()?;
     let settings = config
         .backup
@@ -266,6 +338,19 @@ pub fn build_command(
                         rustic_glob_flag(),
                         "!/.storageguard.json".into(),
                     ]);
+                    for excluded in policy_path
+                        .into_iter()
+                        .chain(output_paths.iter().map(PathBuf::as_path))
+                        .filter(|path| within(path, &config.dev_root))
+                    {
+                        // within() compares Windows components case-insensitively;
+                        // strip_prefix() would reject a valid case alias.
+                        let relative: PathBuf = excluded
+                            .components()
+                            .skip(config.dev_root.components().count())
+                            .collect();
+                        args.extend([rustic_glob_flag(), rustic_exclude(&relative)?]);
+                    }
                     // Only explicitly disposable output roots are omitted.
                     // Cleanup exclusions remain eligible for recovery.
                     for output in &config.disposable_roots {
@@ -290,7 +375,7 @@ pub fn build_command(
                 "restore" => args.extend([
                     "restore".into(),
                     snapshot_id(snapshot)?,
-                    text(&restore_destination(config, destination)?)?,
+                    text(&restore_destination(config, destination, output_paths)?)?,
                 ]),
                 "retention-preview" => args.extend([
                     "--dry-run".into(),
@@ -319,6 +404,13 @@ pub fn build_command(
                         restic_exclude_flag(),
                         restic_exclude(&config.dev_root.join(".storageguard.json"))?,
                     ]);
+                    for excluded in policy_path
+                        .into_iter()
+                        .chain(output_paths.iter().map(PathBuf::as_path))
+                        .filter(|path| within(path, &config.dev_root))
+                    {
+                        args.extend([restic_exclude_flag(), restic_exclude(excluded)?]);
+                    }
                     for output in &config.disposable_roots {
                         if config
                             .exclusions
@@ -338,7 +430,7 @@ pub fn build_command(
                     "restore".into(),
                     snapshot_id(snapshot)?,
                     "--target".into(),
-                    text(&restore_destination(config, destination)?)?,
+                    text(&restore_destination(config, destination, output_paths)?)?,
                     "--verify".into(),
                 ]),
                 "retention-preview" => args.extend([

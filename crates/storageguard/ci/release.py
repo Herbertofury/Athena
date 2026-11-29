@@ -189,7 +189,9 @@ def verify_artifacts():
                       "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
                       "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration",
                       "executed_via_cli", "doctor_verified", "nested_state_and_policy_names_preserved",
-                      "literal_metacharacter_exclusions_verified"):
+                      "literal_metacharacter_exclusions_verified", "custom_policy_excluded",
+                      "literal_custom_policy_sibling_preserved", "relative_policy_resolved_from_caller_directory",
+                      "active_output_files_excluded", "restore_output_overlap_rejected_before_creation"):
             require(native.get(field) is True, f"native recovery evidence missing: {platform} {field}")
         verified.append({"platform": platform, "archive": name, "sha256": archive_digest,
                          "binary_sha256": actual_binary, "native_receipt_sha256": sha256(native_bytes),

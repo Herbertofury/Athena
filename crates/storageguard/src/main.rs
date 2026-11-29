@@ -43,6 +43,7 @@ enum Commands {
     },
     /// Read-only native inventory. Does not follow links, mounts or reparse points.
     Audit {
+        /// Select a path relative to the development root; '.' or no selector scans the whole root.
         #[arg(long)]
         path: Vec<PathBuf>,
         #[arg(long)]
@@ -107,14 +108,15 @@ enum Commands {
     },
     /// Build/execute approved recovery commands. Rustic is the default; no auto-prune.
     Backup {
+        #[arg(value_parser = ["init", "create", "backup", "snapshots", "list", "check", "configure", "restore", "retention-preview", "retention-plan"])]
         action: String,
-        #[arg(long)]
+        #[arg(long, required_if_eq("action", "restore"), requires = "destination")]
         snapshot: Option<String>,
-        #[arg(long)]
+        #[arg(long, required_if_eq("action", "restore"), requires = "snapshot")]
         destination: Option<PathBuf>,
         #[arg(long)]
         execute: bool,
-        #[arg(long, default_value_t = 3600)]
+        #[arg(long, default_value_t = 3600, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
         #[arg(long, requires = "execute")]
@@ -138,14 +140,15 @@ enum ConfigCommand {
         action: String,
         path: PathBuf,
     },
+    /// Set the file-allocation budget; omit --bytes to clear the budget.
     Budget {
         #[arg(long)]
         bytes: Option<u64>,
     },
     Roots {
-        #[arg(long)]
+        #[arg(long, required_unless_present = "clear_backup")]
         backup_root: Option<PathBuf>,
-        #[arg(long)]
+        #[arg(long, conflicts_with = "backup_root")]
         clear_backup: bool,
     },
     Retention {
@@ -192,7 +195,7 @@ enum ToolCommand {
         id: String,
     },
     Doctor {
-        #[arg(long, default_value_t = 15)]
+        #[arg(long, default_value_t = 15, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
     },
     Run {
@@ -201,7 +204,7 @@ enum ToolCommand {
         operation: String,
         #[arg(long)]
         execute: bool,
-        #[arg(long, default_value_t = 60)]
+        #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
         /// Store complete raw stdout in a new file under the development root.
         #[arg(long, requires = "execute")]
@@ -280,6 +283,21 @@ fn unchanged_policy(c: &Config, path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A root selector is useful for read-only inspection, but never expands the
+/// mutation commands' strict path contract. Validate every other selector before
+/// collapsing the request so a root alias cannot conceal an invalid path.
+fn audit_selection(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
+    let mut whole_root = false;
+    for path in &paths {
+        if path == Path::new(".") {
+            whole_root = true;
+        } else {
+            storageguard::config::safe_relative(path)?;
+        }
+    }
+    Ok(if whole_root { Vec::new() } else { paths })
+}
+
 fn run(cli: Cli) -> Result<u8> {
     if let Commands::Hash { path } = &cli.command {
         emit(&json!({"path":path,"sha256":hash_file(path)?}))?;
@@ -303,7 +321,12 @@ fn run(cli: Cli) -> Result<u8> {
         emit(&c)?;
         return Ok(0);
     }
-    let mut c = Config::load(&cli.config)?;
+    let mut c = Config::load(&cli.config).with_context(|| {
+        format!(
+            "cannot load policy {}; select an existing policy with --config PATH, or create a new policy with --config NEW_POLICY init --project NAME --dev-root PATH",
+            cli.config.display()
+        )
+    })?;
     let original_policy_digest = c.digest()?;
     let policy_location = std::fs::canonicalize(&cli.config)?;
     ensure!(
@@ -359,7 +382,7 @@ fn run(cli: Cli) -> Result<u8> {
             output: out,
         } => {
             let out = out.map(|p| local_output(&c, &p)).transpose()?;
-            let report = scan::audit(&c, &path, hash, max_entries)?;
+            let report = scan::audit(&c, &audit_selection(path)?, hash, max_entries)?;
             let _output_lock = out.as_ref().map(|_| c.lock()).transpose()?;
             if let Some(out) = &out {
                 unchanged_policy(&c, &cli.config)?;
@@ -531,21 +554,25 @@ fn run(cli: Cli) -> Result<u8> {
             stderr_file,
         } => {
             if !execute {
-                emit(&backup::build_command(
+                emit(&backup::build_command_with_policy(
                     &c,
                     &action,
                     snapshot.as_deref(),
                     destination.as_deref(),
+                    &cli.config,
                 )?)?
             } else {
                 let _lock = c.lock()?;
                 unchanged_policy(&c, &cli.config)?;
                 validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
-                let spec = backup::build_command(
+                let spec = backup::build_command_with_outputs(
                     &c,
                     &action,
                     snapshot.as_deref(),
                     destination.as_deref(),
+                    &cli.config,
+                    stdout_file.as_deref(),
+                    stderr_file.as_deref(),
                 )?;
                 if action == "restore" {
                     let destination = c.resolve(

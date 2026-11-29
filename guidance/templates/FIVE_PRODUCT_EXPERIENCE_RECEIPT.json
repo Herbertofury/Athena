@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "surface": "Example review only; replace with product, host, route or command",
+  "entryPoints": ["Example: launch path or public route"],
+  "journeys": ["Example: put an outcome the user needs here"],
+  "pillars": {
+    "usability": { "status": "blocked", "check": "Finish and recover from a representative error", "reason": "Replace this example with results", "next": "Run the flow and record input mode and recovery" },
+    "usefulness": { "status": "blocked", "check": "Prove the promised outcome and required data", "reason": "Replace this example with results", "next": "Run a realistic fixture with equivalent feature coverage" },
+    "interactability": { "status": "blocked", "check": "Exercise a meaningful action with relevant input alternatives", "reason": "Replace this example with results", "next": "Verify destination, state, focus and teardown" },
+    "helpfulness": { "status": "blocked", "check": "Confirm context help, recovery, uncertainty and fallback", "reason": "Replace this example with results", "next": "Follow the suggested action and test its result" },
+    "instantAccess": { "status": "blocked", "check": "Find and use the first action without burying it", "reason": "Replace this example with results", "next": "Record steps and comparable end-to-end timing" }
+  }
+}

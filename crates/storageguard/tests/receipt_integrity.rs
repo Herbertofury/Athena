@@ -13,6 +13,10 @@ struct ReceiptFixture {
 }
 
 fn fixture() -> ReceiptFixture {
+    fixture_for(Action::Quarantine)
+}
+
+fn fixture_for(action: Action) -> ReceiptFixture {
     let temp = TempDir::new().unwrap();
     let dev = temp.path().join("development");
     fs::create_dir(&dev).unwrap();
@@ -26,7 +30,7 @@ fn fixture() -> ReceiptFixture {
     let plan = plan::create(
         &config,
         vec!["output".into()],
-        Action::Quarantine,
+        action,
         "test-worker".into(),
         "synthetic receipt fixture".into(),
         100,
@@ -165,6 +169,9 @@ fn corrupt_receipt_states_and_snapshots_fail_before_moving_any_file() {
     changed["entries"][0]["extra_ignored_field"] = true.into();
     cases.push(changed);
     let mut changed = original.clone();
+    changed["removed_file_allocation_bytes"] = 1.into();
+    cases.push(changed);
+    let mut changed = original.clone();
     let duplicate = changed["entries"][0].clone();
     changed["entries"].as_array_mut().unwrap().push(duplicate);
     cases.push(changed);
@@ -245,5 +252,38 @@ fn legacy_interrupted_restore_receipt_remains_recoverable() {
     assert_eq!(
         fs::read(f.config.dev_root.join("output/item")).unwrap(),
         b"recoverable bytes"
+    );
+}
+
+#[test]
+fn legacy_deleted_allocation_remains_readable_but_unrelated_totals_are_rejected() {
+    let f = fixture_for(Action::Delete);
+    let mut receipt: serde_json::Value = serde_json::from_slice(&f.original).unwrap();
+    let staged = receipt["entries"][0]["staged_snapshot"]["allocated_bytes"]
+        .as_u64()
+        .unwrap_or(0);
+    let approved = staged.checked_add(4096).unwrap();
+    // Model the real 0.1 serialization contract when approved/source and
+    // post-rename allocation differ. Identity, complete bytes and modification
+    // time remain equal; allocation can change independently of those fields.
+    receipt["entries"][0]["expected"]["allocated_bytes"] = approved.into();
+    receipt["removed_file_allocation_bytes"] = approved.into();
+    fs::write(&f.receipt, serde_json::to_vec(&receipt).unwrap()).unwrap();
+    let legacy = plan::restore(&f.config, &f.receipt).unwrap();
+    assert_eq!(
+        legacy.status,
+        "partially_restored_deleted_files_unavailable"
+    );
+    assert_eq!(legacy.removed_file_allocation_bytes, approved);
+    assert_eq!(legacy.actual_reclaimed_bytes, None);
+    let mut corrupt = serde_json::to_value(&legacy).unwrap();
+    corrupt["removed_file_allocation_bytes"] = approved.checked_add(1).unwrap().into();
+    let bytes = serde_json::to_vec(&corrupt).unwrap();
+    fs::write(&f.receipt, &bytes).unwrap();
+    assert!(plan::restore(&f.config, &f.receipt).is_err());
+    assert_eq!(fs::read(&f.receipt).unwrap(), bytes);
+    assert_eq!(
+        fs::read(f.config.dev_root.join("unselected")).unwrap(),
+        b"unselected user work"
     );
 }

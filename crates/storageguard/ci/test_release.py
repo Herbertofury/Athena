@@ -101,7 +101,7 @@ class ExactInputProof(unittest.TestCase):
 
 
 class ArtifactProof(unittest.TestCase):
-    def make_candidate(self, root, bad_binary_proof=False, missing_sentinel=False):
+    def make_candidate(self, root, bad_binary_proof=False, missing_sentinel=False, missing_custom_policy=False):
         package = root / "package"
         artifacts = root / "artifacts"
         package.mkdir()
@@ -120,12 +120,16 @@ class ArtifactProof(unittest.TestCase):
                           "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
                           "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration",
                           "executed_via_cli", "doctor_verified", "nested_state_and_policy_names_preserved",
-                          "literal_metacharacter_exclusions_verified"):
+                          "literal_metacharacter_exclusions_verified", "custom_policy_excluded",
+                          "literal_custom_policy_sibling_preserved", "relative_policy_resolved_from_caller_directory",
+                          "active_output_files_excluded", "restore_output_overlap_rejected_before_creation"):
                 native[field] = True
             if bad_binary_proof:
                 native["storageguard_binary_sha256"] = "0" * 64
             if missing_sentinel:
                 native["nested_state_and_policy_names_preserved"] = False
+            if missing_custom_policy:
+                del native["custom_policy_excluded"]
             files = {f"StorageGuard/{filename}": (package / filename).read_bytes()
                      for filename in ("README.md", "LICENSE-MIT", "THIRD-PARTY-NOTICES.txt")}
             files[f"StorageGuard/{binary}"] = body
@@ -165,6 +169,13 @@ class ArtifactProof(unittest.TestCase):
             archive.write_bytes(archive.read_bytes() + b"tampered")
             with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
                 with self.assertRaises(RuntimeError):
+                    release.verify_artifacts()
+
+    def test_rejects_native_receipt_without_actual_custom_policy_exclusion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package, artifacts = self.make_candidate(Path(tmp), missing_custom_policy=True)
+            with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
+                with self.assertRaisesRegex(RuntimeError, "custom_policy_excluded"):
                     release.verify_artifacts()
 
 

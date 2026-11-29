@@ -40,7 +40,7 @@ No repository-wide license is inferred or newly granted. Third-party Skills, ass
 
 ## Reproducible core reference bundle
 
-`python guidance/tools/reference_bundle.py --output /chosen/new-reference.zip` creates a deterministic ZIP of the 16 reviewed canonical documents and an exact-content receipt. Existing outputs are refused. `--verify /chosen/new-reference.zip` verifies against the local checked canonical release, without extraction, execution or installation. Fixed ordering, timestamps, modes and uncompressed bytes make repeat builds identical. Verification rejects unexpected/duplicate/traversal paths, tampered content, changed metadata and oversized input.
+`python guidance/tools/reference_bundle.py --output /chosen/new-reference.zip` creates a deterministic ZIP of all documents in the checked canonical release and an exact-content receipt. Existing outputs are refused. `--verify /chosen/new-reference.zip` verifies against the local checked canonical release, without extraction, execution or installation. Fixed ordering, timestamps, modes and uncompressed bytes make repeat builds identical. Verification rejects unexpected/duplicate/traversal paths, tampered content, changed metadata and oversized input.
 
 This is a portable reference pack, not a signed release, Skill installer, fleet update or complete source archive. It excludes local project instructions, domain Skills/assets and credentials. Digest parity proves integrity relative to the selected local canonical source, not external trust or permission. Component rights still need review; no repository-wide license is inferred. Only explicit repository plan/apply operations can adopt guidance.
 

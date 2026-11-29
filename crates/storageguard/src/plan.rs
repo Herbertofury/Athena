@@ -340,7 +340,7 @@ fn receipt_capacity_required(journal: &Journal) -> Result<u64> {
             staged: &entry.staged,
             expected: &entry.expected,
             staged_snapshot: &staged,
-            state: "restored", // longest of pending, staged, deleted, restored
+            state: "unavailable", // longest supported per-file recovery state
         };
         let original_size = json_size(entry)?;
         let completed_size = json_size(&completed)?;
@@ -383,12 +383,25 @@ const REVERSIBLE_CHECKPOINT_FILES: usize = 16;
 #[cfg(test)]
 thread_local! {
     static EXIT_AFTER_MOVES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    static EXIT_AFTER_UNLINKS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     static EXIT_BEFORE_DELETION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]
 fn after_reversible_move() {
     EXIT_AFTER_MOVES.with(|remaining| {
+        if let Some(count) = remaining.get() {
+            if count == 1 {
+                std::process::exit(91);
+            }
+            remaining.set(Some(count - 1));
+        }
+    });
+}
+
+#[cfg(test)]
+fn after_irreversible_unlink() {
+    EXIT_AFTER_UNLINKS.with(|remaining| {
         if let Some(count) = remaining.get() {
             if count == 1 {
                 std::process::exit(91);
@@ -625,6 +638,8 @@ fn apply_with_receipt_limit(
                         .as_ref()
                         .context("missing staged verification")?,
                 )?;
+                #[cfg(test)]
+                after_irreversible_unlink();
                 journal.removed_file_allocation_bytes =
                     journal.removed_file_allocation_bytes.saturating_add(
                         e.staged_snapshot
@@ -767,21 +782,33 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
                     // file at its original location proves that entry recovered;
                     // rename changes ctime, so compare identity and file contents.
                     // Permission, link, and changed-file errors are never absence.
-                    if is_missing(&err)
-                        && matches!(e.state.as_str(), "pending" | "staged")
-                        && root
-                            .inspect(&e.source, true)
-                            .is_ok_and(|s| same_contents(&s, &e.expected))
-                    {
-                        journal.entries[i].state = "restored".into();
-                        let phase_changed = journal.status != "restoring";
-                        journal.status = "restoring".into();
-                        pending_updates += 1;
-                        if phase_changed || pending_updates >= REVERSIBLE_CHECKPOINT_FILES {
-                            persist(&root, &expected_receipt, &journal)?;
-                            pending_updates = 0;
+                    if is_missing(&err) {
+                        let original = root.inspect(&e.source, true);
+                        let recovered =
+                            matches!(e.state.as_str(), "pending" | "staged" | "unavailable")
+                                && original
+                                    .as_ref()
+                                    .is_ok_and(|snapshot| same_contents(snapshot, &e.expected));
+                        // An authorized delete may be interrupted after unlink
+                        // but before its durable receipt update. Absence proves
+                        // neither deletion nor reclaimed space. Record unknown
+                        // whereabouts explicitly and rescue the other verified
+                        // entries instead of blocking all remaining recovery.
+                        let unavailable = journal.action == Action::Delete
+                            && matches!(e.state.as_str(), "staged" | "unavailable")
+                            && original.as_ref().is_err_and(is_missing);
+                        if recovered || unavailable {
+                            journal.entries[i].state =
+                                if recovered { "restored" } else { "unavailable" }.into();
+                            let phase_changed = journal.status != "restoring";
+                            journal.status = "restoring".into();
+                            pending_updates += 1;
+                            if phase_changed || pending_updates >= REVERSIBLE_CHECKPOINT_FILES {
+                                persist(&root, &expected_receipt, &journal)?;
+                                pending_updates = 0;
+                            }
+                            continue;
                         }
-                        continue;
                     }
                     bail!("staged file unavailable; remaining data preserved: {err:#}")
                 }
@@ -823,7 +850,11 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
         }
         return Err(error);
     }
-    journal.status = if journal.entries.iter().any(|e| e.state == "deleted") {
+    journal.status = if journal
+        .entries
+        .iter()
+        .any(|e| matches!(e.state.as_str(), "deleted" | "unavailable"))
+    {
         "partially_restored_deleted_files_unavailable"
     } else {
         "restored"
@@ -866,6 +897,8 @@ fn validate_journal(journal: &Journal) -> Result<()> {
     );
     let mut sources = BTreeSet::new();
     let mut identities = BTreeSet::new();
+    let mut removed_allocation = 0u64;
+    let mut legacy_removed_allocation = 0u64;
     for entry in &journal.entries {
         ensure!(
             sources.insert(&entry.source) && identities.insert(&entry.expected.identity),
@@ -881,7 +914,7 @@ fn validate_journal(journal: &Journal) -> Result<()> {
         ensure!(
             matches!(
                 entry.state.as_str(),
-                "pending" | "staged" | "deleted" | "restored"
+                "pending" | "staged" | "deleted" | "restored" | "unavailable"
             ),
             "unknown receipt entry state"
         );
@@ -896,19 +929,38 @@ fn validate_journal(journal: &Journal) -> Result<()> {
                 entry.staged_snapshot.is_none(),
                 "pending receipt entry already has a staged snapshot"
             ),
-            "staged" | "deleted" => ensure!(
+            "staged" | "deleted" | "unavailable" => ensure!(
                 entry.staged_snapshot.is_some(),
                 "receipt entry lacks its staged snapshot"
             ),
             _ => {}
         }
-        if entry.state == "deleted" {
+        if matches!(entry.state.as_str(), "deleted" | "unavailable") {
             ensure!(
                 journal.action == Action::Delete,
-                "quarantine receipt cannot declare deleted files"
+                "quarantine receipt cannot declare deleted or unavailable files"
             );
         }
+        if entry.state == "deleted" {
+            removed_allocation = removed_allocation.saturating_add(
+                entry
+                    .staged_snapshot
+                    .as_ref()
+                    .and_then(|snapshot| snapshot.allocated_bytes)
+                    .unwrap_or(0),
+            );
+            // Schema-1 receipts produced by 0.1 recorded the approved source
+            // allocation rather than the post-rename allocation. Both exact
+            // documented sums are valid; arbitrary totals are not.
+            legacy_removed_allocation = legacy_removed_allocation
+                .saturating_add(entry.expected.allocated_bytes.unwrap_or(0));
+        }
     }
+    ensure!(
+        journal.removed_file_allocation_bytes == removed_allocation
+            || journal.removed_file_allocation_bytes == legacy_removed_allocation,
+        "receipt removed-file allocation does not match its recorded deletions"
+    );
     match journal.status.as_str() {
         "quarantined" => ensure!(
             journal.action == Action::Quarantine
@@ -931,11 +983,13 @@ fn validate_journal(journal: &Journal) -> Result<()> {
             "invalid completed restore receipt"
         ),
         "partially_restored_deleted_files_unavailable" => ensure!(
-            journal
+            journal.entries.iter().all(|entry| matches!(
+                entry.state.as_str(),
+                "restored" | "deleted" | "unavailable"
+            )) && journal
                 .entries
                 .iter()
-                .all(|entry| matches!(entry.state.as_str(), "restored" | "deleted"))
-                && journal.entries.iter().any(|entry| entry.state == "deleted"),
+                .any(|entry| matches!(entry.state.as_str(), "deleted" | "unavailable")),
             "invalid partial restore receipt"
         ),
         "deleting" => ensure!(
@@ -1122,10 +1176,14 @@ mod checkpoint_tests {
             .unwrap()
             .parse()
             .unwrap();
-        if exit_after != 0 {
-            EXIT_AFTER_MOVES.set(Some(exit_after));
-        }
         let action = std::env::var("STORAGEGUARD_CHECKPOINT_TEST_ACTION").unwrap();
+        if exit_after != 0 {
+            if action == "delete-after-unlink" {
+                EXIT_AFTER_UNLINKS.set(Some(exit_after));
+            } else {
+                EXIT_AFTER_MOVES.set(Some(exit_after));
+            }
+        }
         let result = if action == "restore" {
             let receipt = std::env::var_os("STORAGEGUARD_CHECKPOINT_TEST_RECEIPT").unwrap();
             restore_checked(&config, Path::new(&policy), Path::new(&receipt))
@@ -1145,7 +1203,10 @@ mod checkpoint_tests {
             Ok(journal) => assert!(
                 matches!(
                     journal.status.as_str(),
-                    "quarantined" | "deleted" | "restored"
+                    "quarantined"
+                        | "deleted"
+                        | "restored"
+                        | "partially_restored_deleted_files_unavailable"
                 ),
                 "unexpected result {journal:#?}"
             ),
@@ -1206,6 +1267,108 @@ mod checkpoint_tests {
         fixture.all_bytes_present(&journal);
         expect_code(fixture.child("restore", None), 0);
         fixture.restored();
+    }
+
+    #[test]
+    fn crash_after_unlink_restores_remaining_files_and_reports_unknown_whereabouts() {
+        for removed in [
+            1,
+            REVERSIBLE_CHECKPOINT_FILES + 1,
+            REVERSIBLE_CHECKPOINT_FILES * 2 + 1,
+        ] {
+            let fixture = Fixture::new(Action::Delete);
+            expect_code(fixture.child("delete-after-unlink", Some(removed)), 91);
+            let before = fixture.journal();
+            assert_eq!(before.status, "deleting");
+            assert_eq!(before.entries[removed - 1].state, "staged");
+            for (index, entry) in before.entries.iter().enumerate() {
+                assert!(!fixture.config.dev_root.join(&entry.source).exists());
+                assert_eq!(
+                    fixture.config.dev_root.join(&entry.staged).exists(),
+                    index >= removed
+                );
+            }
+            expect_code(fixture.child("restore", None), 0);
+            let recovered = fixture.journal();
+            assert_eq!(
+                recovered.status,
+                "partially_restored_deleted_files_unavailable"
+            );
+            assert_eq!(recovered.entries[removed - 1].state, "unavailable");
+            assert_eq!(
+                recovered.removed_file_allocation_bytes, before.removed_file_allocation_bytes,
+                "absence must not invent additional removed allocation"
+            );
+            assert_eq!(recovered.actual_reclaimed_bytes, None);
+            for (index, entry) in recovered.entries.iter().enumerate() {
+                assert!(!fixture.config.dev_root.join(&entry.staged).exists());
+                if index < removed - 1 {
+                    assert_eq!(entry.state, "deleted");
+                } else if index >= removed {
+                    assert_eq!(entry.state, "restored");
+                    assert_eq!(
+                        fs::read(fixture.config.dev_root.join(&entry.source)).unwrap(),
+                        fixture.expected[index].1
+                    );
+                }
+            }
+            fixture.sentinels_unchanged();
+            // Repeated recovery remains partial, validates all restored bytes,
+            // and never converts unknown whereabouts into proven deletion.
+            expect_code(fixture.child("restore", None), 0);
+            let repeated = fixture.journal();
+            assert_eq!(repeated.status, recovered.status);
+            assert_eq!(repeated.entries[removed - 1].state, "unavailable");
+            assert_eq!(
+                repeated.removed_file_allocation_bytes,
+                recovered.removed_file_allocation_bytes
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_whereabouts_does_not_mean_deleted_and_returned_bytes_can_be_recovered() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let entry = fixture.journal().entries[0].clone();
+        let staged = fixture.config.dev_root.join(&entry.staged);
+        let held = fixture.config.dev_root.join("retained-outside-receipt");
+        fs::rename(&staged, &held).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        let missing = fixture.journal();
+        assert_eq!(missing.entries[0].state, "unavailable");
+        assert_eq!(missing.removed_file_allocation_bytes, 0);
+        assert_eq!(fs::read(&held).unwrap(), fixture.expected[0].1);
+        assert!(
+            missing.entries[1..]
+                .iter()
+                .all(|item| item.state == "restored")
+        );
+        fs::rename(&held, &staged).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+        assert_eq!(fixture.journal().removed_file_allocation_bytes, 0);
+    }
+
+    #[test]
+    fn interrupted_delete_recovery_preserves_conflicting_original_work() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-after-unlink", Some(1)), 91);
+        let before = fs::read(&fixture.receipt).unwrap();
+        let entry = fixture.journal().entries[0].clone();
+        let conflict = fixture.config.dev_root.join(&entry.source);
+        fs::write(&conflict, b"new independent original work").unwrap();
+        expect_code(fixture.child("restore", None), 92);
+        assert_eq!(
+            fs::read(&conflict).unwrap(),
+            b"new independent original work"
+        );
+        assert_eq!(fs::read(&fixture.receipt).unwrap(), before);
+        for item in &fixture.journal().entries[1..] {
+            assert!(fixture.config.dev_root.join(&item.staged).exists());
+            assert!(!fixture.config.dev_root.join(&item.source).exists());
+        }
+        fixture.sentinels_unchanged();
     }
 
     #[test]
@@ -1392,7 +1555,7 @@ mod capacity_tests {
             journal.status = status.into();
             journal.removed_file_allocation_bytes = u64::MAX;
             for entry in &mut journal.entries {
-                entry.state = "restored".into();
+                entry.state = "unavailable".into();
                 let mut staged = entry.expected.clone();
                 staged.allocated_bytes = Some(u64::MAX);
                 staged.changed_ns = Some(i128::MIN);

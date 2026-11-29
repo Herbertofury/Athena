@@ -2,6 +2,8 @@
 
 This standard applies to user-facing UI changes. It operationalizes product invariants 1, 6, 10, 14, 17 and 18; it does not mandate a framework, aesthetic, or chat skill.
 
+Evaluate [all five product experience pillars](FIVE_PRODUCT_EXPERIENCE_PILLARS.md) separately for each changed surface. The pillars add task and evidence checks to the design review rather than treating visual finish as usability.
+
 ## Establish the design target
 
 Use the user's references, audience, tasks, content density, platform and existing design system to choose a coherent direction. Record the relevant comparison and acceptance criteria before substantial redesign. Preserve brand and customization. A generic dashboard, gradients, animations or a popular component kit are not evidence of good design.

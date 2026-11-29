@@ -195,6 +195,145 @@ fn catalog_does_not_need_policy_and_has_rustic_default() {
 }
 
 #[test]
+fn root_audit_selector_preserves_full_output_and_does_not_expand_cleanup() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let policy = dev.join(".storageguard.json");
+    ok(invoke(
+        &policy,
+        &[
+            "init",
+            "--project",
+            "fixture",
+            "--dev-root",
+            dev.to_str().unwrap(),
+        ],
+    ));
+    fs::create_dir(dev.join("output")).unwrap();
+    fs::write(dev.join("output/retained.bin"), b"keep every byte").unwrap();
+    fs::write(dev.join("outside-selection.txt"), b"also inspect").unwrap();
+    let original_policy = fs::read(&policy).unwrap();
+    let full = invoke(&policy, &["audit", "--hash"]);
+    assert!(full.status.success());
+    for args in [
+        vec!["audit", "--path", ".", "--hash"],
+        vec!["audit", "--path", "./", "--hash"],
+        vec!["audit", "--path", "output", "--path", ".", "--hash"],
+    ] {
+        let result = invoke(&policy, &args);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        assert_eq!(result.stdout, full.stdout);
+    }
+    let invalid = invoke(&policy, &["audit", "--path", ".", "--path", "../escape"]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+    let plan = invoke(
+        &policy,
+        &[
+            "plan",
+            "--path",
+            ".",
+            "--owner",
+            "test",
+            "--reason",
+            "must reject root cleanup",
+            "--output",
+            "review.json",
+        ],
+    );
+    assert_eq!(plan.status.code(), Some(2));
+    assert!(!dev.join("review.json").exists());
+    assert_eq!(
+        fs::read(dev.join("output/retained.bin")).unwrap(),
+        b"keep every byte"
+    );
+    assert_eq!(fs::read(&policy).unwrap(), original_policy);
+}
+
+#[test]
+fn first_use_error_and_backup_help_explain_the_actual_next_step() {
+    let temp = tempfile::tempdir().unwrap();
+    let policy = temp.path().join("chosen-policy.json");
+    let result = invoke(&policy, &["audit"]);
+    assert_eq!(result.status.code(), Some(2));
+    let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+    let message = error["error"].as_str().unwrap();
+    assert!(message.contains("--config PATH"));
+    assert!(message.contains("init --project NAME --dev-root PATH"));
+    assert!(!policy.exists());
+    let help = invoke(&policy, &["backup", "--help"]);
+    assert!(help.status.success());
+    let help = String::from_utf8(help.stdout).unwrap();
+    for action in [
+        "init",
+        "create",
+        "snapshots",
+        "check",
+        "configure",
+        "restore",
+        "retention-preview",
+    ] {
+        assert!(help.contains(action), "missing action {action}");
+    }
+    // Following the suggested explicit initialization succeeds without a GUI
+    // or a guessed development location.
+    let dev = temp.path().join("chosen-dev");
+    fs::create_dir(&dev).unwrap();
+    ok(invoke(
+        &policy,
+        &[
+            "init",
+            "--project",
+            "first-use",
+            "--dev-root",
+            dev.to_str().unwrap(),
+        ],
+    ));
+    assert_eq!(
+        ok(invoke(&policy, &["config", "show"]))["project"],
+        "first-use"
+    );
+}
+
+#[test]
+fn invalid_backend_arguments_fail_before_loading_policy_or_launching_tools() {
+    let temp = tempfile::tempdir().unwrap();
+    let policy = temp.path().join("absent.json");
+    for args in [
+        vec!["backup", "unknown-action"],
+        vec!["backup", "restore"],
+        vec!["backup", "create", "--snapshot", "incomplete"],
+        vec!["backup", "check", "--timeout-secs", "0"],
+        vec!["tools", "doctor", "--timeout-secs", "86401"],
+        vec!["tools", "run", "git", "probe", "--timeout-secs", "0"],
+        vec!["tools", "run", "git", "unknown-operation", "--execute"],
+        vec!["config", "roots"],
+        vec![
+            "config",
+            "roots",
+            "--clear-backup",
+            "--backup-root",
+            "other",
+        ],
+    ] {
+        let result = invoke(&policy, &args);
+        assert_eq!(result.status.code(), Some(2), "{args:?}");
+        assert!(result.stdout.is_empty());
+        let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+        assert!(
+            error["kind"].is_string(),
+            "argument error must precede policy loading: {error}"
+        );
+        assert!(!policy.exists());
+    }
+}
+
+#[test]
 fn native_restore_comparison_detects_extra_and_changed_files() {
     let temp = tempfile::tempdir().unwrap();
     let dev = temp.path().join("dev");

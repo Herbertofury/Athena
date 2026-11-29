@@ -26,8 +26,13 @@ def git(target, *args):
         raise ValueError('Git inspection failed; target must be a readable Git checkout')
     return result.stdout
 
+ATHENA_ONLY_POLICIES = {"PORTFOLIO_PILLARS.md", "FIVE_PRODUCT_EXPERIENCE_PILLARS.md"}
+
 def expected_paths(prefix):
-    return {f'{prefix}/'+('AGENTS-adapter.md' if path.startswith('templates/') else path): path for path in POLICY_FILES}
+    # Agent-Foundry is a frozen 16-document historical source. New Athena-only
+    # requirements must not become phantom legacy omissions or conflicts.
+    return {f'{prefix}/'+('AGENTS-adapter.md' if path.startswith('templates/') else path): path
+            for path in POLICY_FILES if prefix!='.agents/foundry' or path not in ATHENA_ONLY_POLICIES}
 
 def inspect_lock(source, target, kind):
     legacy = kind == 'legacy'
