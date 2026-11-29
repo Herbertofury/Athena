@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-29",
+  "platform": "Linux x86_64",
+  "toolchain": "Rust 1.100.1",
+  "version": "storageguard 0.1.0",
+  "native_test_count": 51,
+  "separate_real_rustic_roundtrip": true,
+  "commands": [
+    {
+      "command": "cargo test --locked --all-targets",
+      "status": "passed",
+      "passed": 51,
+      "separately_run_ignored": 1
+    },
+    {
+      "command": "cargo test --locked --test backup_cli rustic_round_trip -- --ignored --nocapture",
+      "status": "passed"
+    },
+    {
+      "command": "cargo fmt -- --check",
+      "status": "passed"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -- -D warnings",
+      "status": "passed"
+    },
+    {
+      "command": "cargo check --locked --all-targets --target x86_64-pc-windows-gnu",
+      "status": "passed",
+      "native_windows_execution": false
+    },
+    {
+      "command": "cargo build --locked --release",
+      "status": "passed"
+    },
+    {
+      "command": "storageguard --version; storageguard tools list",
+      "status": "passed"
+    }
+  ],
+  "binary": {
+    "bytes": 2254440,
+    "sha256": "53d30b888143220144439ad7a7668a0d4021ae2f533bc464a97bcd637da79052"
+  },
+  "source_sha256": {
+    "src/backup.rs": "7132a0a8e64250bad662a71a44d81954b339d8a8f6da1026ab8ccac4674fd574",
+    "src/config.rs": "793188fad9b1a5b97bdb060efc17ad5c36f7691bc298bfa0f1b5a9efbdeedbeb",
+    "src/fsutil.rs": "0aa4bce35a0ee3405afb4058c3d204343ac6642940abbd110d72f14fcccb50e2",
+    "src/lib.rs": "95c5094ea9c8f88e4f866a579aa1a84ff1687e1f9902526c472bae093d67306a",
+    "src/main.rs": "d700f95e00361e5282830ae0d8a7acf19c00a14f397ade3cb247cf43ca4731d9",
+    "src/plan.rs": "ebe43430e349618a54da75450d984c367ba32564d8d9e7a1575fc620f7a96481",
+    "src/scan.rs": "74f1cd96a767af51c0ddeabd248393cb2f9c0bb5787c408c8af965a43dd7fbc1",
+    "src/tools.rs": "99affe6491c5fdfd26b703d36d2d8fd07fc777084a6343cba1a3d6a8a924a38e",
+    "tests/backup_cli.rs": "e5b62e7bb362feff0bd589d67842cf4c473018c4f5114706f3d11eb1f7bff729",
+    "tests/cancellation.rs": "e613e00a38445c5876a262fa95632b652d596d14b30247befb279a5f4063df0b",
+    "tests/cleanup.rs": "2bb869c5d15fc5f176e1a93baee3ddd7c16b0bd9c264cd65f4c05b4c152155dc",
+    "tests/cli.rs": "80c9ac688a51cfb5acf44a43d888a3f04f95ac687c7db99f6e3d1f5891aff7f2",
+    "tests/fs_primitives.rs": "9da52494f93514b9f0d905355d879e8b237301f226bf38bf779ec17fe9234c7f",
+    "tests/receipt_integrity.rs": "3dc553f40fb1d2135712f847d07970324b9b44755d94e0ed6756a11461390ffb",
+    "Cargo.toml": "c233c971c0e0b0bd1779ffcbc047293fe90fbeb78c364c66e4b0d75ad6937414",
+    "Cargo.lock": "2d96f1c144af4b43ac534eebe3de70e35d02b603a41d9061c2e660dad927852d",
+    "rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+    ".cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3"
+  },
+  "command_log_sha256": {
+    "final-tests": "bae25bc53898ace109e7284e093f6b23fe8ef8b2c583ea5608d21ffcd103c6f3",
+    "final-rustic": "25d3ed3a0f968e703013809d92cea78cd278290fa8a851499914e09b6d14c790",
+    "final-clippy": "12d938091e82c9d1977cb3a326aa83d69a3e2aef3101cb24066273c61da06ea7",
+    "final-windows-check": "705c2126798ce996a9d16184f55820575e5cbb3714baf925997bd36cbcfd4733",
+    "final-build": "456a4934f3e84e26d4e1db366f72ab52e9631381324a45b08b94db8fd878e412"
+  },
+  "scope": "Synthetic fixtures only; no real installations, user data, cleanup or backup affected. Windows runtime acceptance is a separate native CI requirement."
+}

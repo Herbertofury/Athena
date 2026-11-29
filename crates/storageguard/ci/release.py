@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Verify exact CI evidence and publish a new immutable-version prerelease.
+
+Standard-library CI orchestration only. This is not a storage cleanup engine.
+The generated schema-6 receipt is a release attachment, never a source commit.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import tarfile
+import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+PACKAGE = Path("crates/storageguard")
+ARTIFACTS = Path("storageguard-release")
+STATE = Path(".storageguard-release-state")
+RECEIPT = ARTIFACTS / "storageguard-release-receipt.json"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], text=True).strip()
+
+
+def context():
+    version = tomllib.loads((PACKAGE / "Cargo.toml").read_text())["package"]["version"]
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?", version), "invalid package version")
+    repository = os.environ["GITHUB_REPOSITORY"]
+    require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository), "invalid repository")
+    head = git("rev-parse", "HEAD")
+    require(head == os.environ["GITHUB_SHA"], "checkout HEAD differs from the triggering candidate")
+    tag = f"storageguard-v{version}"
+    ref = os.environ["GITHUB_REF"]
+    require(os.environ["GITHUB_EVENT_NAME"] == "push", "publication requires a push event")
+    require(ref in ("refs/heads/main", f"refs/tags/{tag}"), "tag must exactly match the Cargo version; only main or that version tag can publish")
+    return {"repository": repository, "head": head, "version": version, "tag": tag, "main": ref == "refs/heads/main"}
+
+
+def api(path, data=None):
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    body = None if data is None else json.dumps(data).encode()
+    request = urllib.request.Request(f"https://api.github.com/{path}", data=body, headers=headers, method="GET" if data is None else "POST")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        if data is None and error.code == 404:
+            return None
+        raise RuntimeError(f"GitHub API {request.method} failed with HTTP {error.code}; publication stopped") from None
+
+
+def remote_version(c):
+    escaped = urllib.parse.quote(c["tag"], safe="")
+    prefix = f"repos/{c['repository']}"
+    return api(f"{prefix}/releases/tags/{escaped}"), api(f"{prefix}/git/ref/tags/{escaped}")
+
+
+def verify_tag(c, tag):
+    require(tag is not None, "expected version tag is absent")
+    obj = tag["object"]
+    for _ in range(8):
+        if obj["type"] == "commit":
+            require(obj["sha"] == c["head"], "version tag points to different source; refusing mismatched artifacts")
+            return
+        require(obj["type"] == "tag", "version tag has unsupported target type")
+        obj = api(f"repos/{c['repository']}/git/tags/{obj['sha']}")["object"]
+    raise RuntimeError("version tag nesting exceeds expected bounds")
+
+
+def eligible(c):
+    release, tag = remote_version(c)
+    if release is not None or (c["main"] and tag is not None):
+        print(f"Preserving existing version {c['tag']}; no assets, release or tag will be overwritten.")
+        return False
+    if not c["main"]:
+        verify_tag(c, tag)
+    return True
+
+
+def plan(c):
+    publish = eligible(c)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        output.write(f"publish={'true' if publish else 'false'}\n")
+    print(json.dumps({"publish": publish, "tag": c["tag"], "target": c["head"]}))
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def validate_member(name):
+    path = PurePosixPath(name)
+    require("\\" not in name and not path.is_absolute() and ".." not in path.parts,
+            "unsafe archive member")
+    require(path.parts and path.parts[0] == "StorageGuard", "archive must contain one StorageGuard top-level folder")
+
+
+def archive_files(path):
+    result = {}
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(path) as archive:
+            for member in archive.infolist():
+                validate_member(member.filename)
+                require(not stat.S_ISLNK(member.external_attr >> 16), "release archive contains a symbolic link")
+                if not member.is_dir():
+                    require(member.filename not in result, "duplicate archive member")
+                    result[member.filename] = archive.read(member)
+    else:
+        with tarfile.open(path, "r:gz") as archive:
+            for member in archive.getmembers():
+                validate_member(member.name)
+                require(member.isfile() or member.isdir(), "release archive contains a non-regular entry")
+                if member.isfile():
+                    require(member.name not in result, "duplicate archive member")
+                    result[member.name] = archive.extractfile(member).read()
+    return result
+
+
+def verify_artifacts():
+    verified = []
+    for platform, name, binary in [
+        ("linux", "storageguard-Linux-X64.tar.gz", "storageguard"),
+        ("windows", "storageguard-Windows-X64.zip", "storageguard.exe"),
+    ]:
+        path = ARTIFACTS / name
+        checksum_path = path.with_name(path.name + ".sha256")
+        words = checksum_path.read_text(encoding="ascii").split()
+        require(len(words) == 2 and words[1] == name, "invalid archive checksum record")
+        archive_digest = sha256(path.read_bytes())
+        require(words[0] == archive_digest, f"archive checksum mismatch: {name}")
+        files = archive_files(path)
+        actual_binary = sha256(files[f"StorageGuard/{binary}"])
+        declared = json.loads(files["StorageGuard/storageguard.sha256.json"].decode("utf-8-sig"))
+        require(actual_binary == declared["sha256"], f"bundled executable hash mismatch: {name}")
+        for relative in [Path("README.md"), Path("LICENSE-MIT"), Path("THIRD-PARTY-NOTICES.txt"), *sorted(Path("docs").joinpath(p.relative_to(PACKAGE / "docs")) for p in (PACKAGE / "docs").rglob("*") if p.is_file())]:
+            packaged = files[f"StorageGuard/{relative.as_posix()}"]
+            source = (PACKAGE / relative).read_bytes()
+            require(packaged.replace(b"\r\n", b"\n") == source.replace(b"\r\n", b"\n"), f"packaged documentation differs: {relative}")
+        native_bytes = files["StorageGuard/rustic-round-trip.json"]
+        native = json.loads(native_bytes)
+        require(native["platform"] == platform and native["rustic_version"] == "rustic v0.12.0", "wrong native recovery receipt")
+        for field in ("independent_sha256_round_trip", "empty_directory_restored", "cleanup_protected_file_backed_up",
+                      "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
+                      "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration"):
+            require(native.get(field) is True, f"native recovery evidence missing: {platform} {field}")
+        verified.append({"platform": platform, "archive": name, "sha256": archive_digest,
+                         "binary_sha256": actual_binary, "native_receipt_sha256": sha256(native_bytes),
+                         "native_receipt": native})
+    return verified
+
+
+def verify_native_jobs(c):
+    run_id = os.environ["GITHUB_RUN_ID"]
+    prefix = f"repos/{c['repository']}/actions/runs/{run_id}"
+    run = api(prefix)
+    require(run is not None and run["head_sha"] == c["head"], "CI run source does not match release candidate")
+    jobs = api(prefix + "/jobs?filter=latest&per_page=100")["jobs"]
+    evidence = []
+    common = ["Formatting", "Functional and adversarial tests", "Strict compiler lint",
+              "Native Rustic backup, full-data check, and independent restore comparison",
+              "Build portable CLI", "Package a single portable folder", "Retain exact candidate binary and guide"]
+    for runner, platform in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows")):
+        matches = [job for job in jobs if job["name"] == f"native ({runner})"]
+        require(len(matches) == 1 and matches[0]["conclusion"] == "success", f"native {platform} job has not passed")
+        job = matches[0]
+        steps = {step["name"]: step for step in job["steps"]}
+        for name in common + [f"CLI smoke ({platform})"]:
+            require(steps.get(name, {}).get("conclusion") == "success", f"required native step not passed: {platform} {name}")
+        evidence.append({"platform": platform, "job_id": job["id"], "url": job["html_url"], "conclusion": job["conclusion"]})
+    return evidence
+
+
+def verify_wiki(c):
+    STATE.mkdir(exist_ok=True)
+    destination = STATE / "wiki"
+    require(not destination.exists(), "wiki verification directory already exists; use a fresh job checkout")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    subprocess.run(["git", "-c", "credential.helper=", "clone", "--depth", "1",
+                    f"https://github.com/{c['repository']}.wiki.git", str(destination)], check=True, env=env, timeout=90)
+    actual = (destination / "StorageGuard.md").read_bytes()
+    expected = Path("wiki/StorageGuard.md").read_bytes()
+    require(actual == expected, "live Wiki StorageGuard page differs from this exact candidate; release blocked")
+    home = (destination / "Home.md").read_text(encoding="utf-8")
+    public_page = f"https://github.com/{c['repository']}/wiki/StorageGuard"
+    link = r"\]\((?:StorageGuard(?:\.md)?|" + re.escape(public_page) + r")(?:#[^)]*)?\)"
+    require(re.search(link, home), "live Wiki Home does not link to StorageGuard")
+    return {"mode": "live_wiki", "url": public_page,
+            "wiki_commit": git("-C", str(destination), "rev-parse", "HEAD"),
+            "page_sha256": sha256(actual),
+            "readback_evidence": "Fresh public Wiki git clone: StorageGuard.md byte-equals candidate wiki/StorageGuard.md; Home.md contains a Markdown link to StorageGuard."}
+
+
+def verify(c):
+    native = verify_native_jobs(c)
+    artifacts = verify_artifacts()
+    wiki = verify_wiki(c)
+    baseline = git("rev-parse", "HEAD^")
+    source_url = f"https://github.com/{c['repository']}/blob/{c['head']}"
+    run_url = f"https://github.com/{c['repository']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+    assessment = json.loads((PACKAGE / "evidence/optimization-assessment.json").read_text())
+    assessed_inputs = assessment["assessments"]["shrink-anything"]["source_inputs_sha256"]
+    require(isinstance(assessed_inputs, dict) and assessed_inputs, "optimization source-input evidence is missing")
+    for source_path, expected_digest in assessed_inputs.items():
+        source = Path(source_path)
+        require(not source.is_absolute() and ".." not in source.parts and source.is_file(), "invalid assessed source path")
+        require(sha256(source.read_bytes()) == expected_digest, f"optimization evidence is stale for {source_path}")
+    core = {}
+    for name in ("shrink-anything", "fast-anything", "rust-anything", "google-migrate-to-rust"):
+        item = assessment["assessments"][name]
+        record = {"status": item["status"],
+                  "evidence": f"{source_url}/{PACKAGE}/evidence/optimization-assessment.json: " + item.get("decision", item.get("reason", ""))}
+        if item["status"] in ("adopted", "no_safe_win"):
+            record.update(tool_version=item["version"], command=item["command"])
+        for field in ("source_commit", "mode", "parity_evidence"):
+            if field in item:
+                record[field] = item[field]
+        core[name] = record
+    stack = json.loads((PACKAGE / "evidence/stack.json").read_text())
+    checks = {
+        "project_checks": {"status": "passed", "evidence": f"{run_url}: both native jobs and required formatting, full tests, strict lint, release build and CLI smoke steps independently read back as successful."},
+        "workflow_acceptance": {"status": "passed", "evidence": f"{run_url}: Linux and Windows native Rustic init/backup/check/list/restore/retention/configure tests; archive receipts verified, with independent restored hashes and exclusion sentinels."},
+        "artifact_integrity": {"status": "passed", "evidence": "Downloaded artifacts from this run: both archive SHA-256 records and bundled binary SHA-256 records verified; one top-level StorageGuard folder; packaged guide/license/docs compared with candidate source; exact hashes in artifacts."},
+        "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore and no-overwrite regression suite passed. This initial portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
+        "review": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/docs/VALIDATION.md: source/component and filesystem review record, reconciled with current native CI; no universal absence-of-defects claim."},
+        "stack_freshness": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/evidence/stack.json and {source_url}/{PACKAGE}/docs/BACKUP-RESEARCH.md: dated official-source versions, lockfile resolutions and selected current Rustic release.", "holds": stack["older_version_holds"]},
+        "risk_specific": {"status": "passed", "evidence": f"{run_url}: both supported native environments run adversarial filesystem identities/links/approval/lease/rollback tests and subprocess containment tests; real native recovery receipt independently checked. This does not establish ACL/ADS fidelity or safety against uncooperative active writers."},
+        "documentation_closeout": {"status": "passed", "evidence": "Packaged guide/license/docs checked against candidate; live Wiki page and Home link read back from a fresh clone.",
+            "documented_head": c["head"], "coverage_evidence": f"{source_url}/{PACKAGE}/README.md and docs/CLI-TOOLS.md: actual implemented commands, setup, exit codes, backend scope and limitations.",
+            "walkthrough_evidence": f"{run_url}: native CLI/configuration regression tests, real Rustic workflow, and packaged binary command-discovery smoke.",
+            "simplification_evidence": f"{source_url}/{PACKAGE}/docs/VALIDATION.md: one policy/CLI, optional tool bindings, one reviewed cleanup batch, no assumed user installation paths or implicit maintenance.",
+            "publication": wiki},
+    }
+    receipt = {"schemaVersion": 6, "head": c["head"], "baseline": baseline, "lane": "high-risk",
+               "scope": "Initial StorageGuard native Rust storage/recovery CLI; Linux and Windows portable artifacts; no user-machine cleanup, installed deployment or Constellation GUI integration.",
+               "hard_blockers": [], "retained_optimization": assessment["retained_optimization"], "core_tools": core,
+               "checks": checks, "ci_run": run_url, "native_jobs": native, "artifacts": artifacts,
+               "limitations": ["Generated functional fixtures do not establish a representative speed ranking.",
+                   "No full ACL, ADS, EFS, sparse-layout or system-image restoration certification.",
+                   "Uncooperative filesystem writers must be quiescent for cleanup; no universal power-loss transaction guarantee.",
+                   "No automatic backend pruning, external tool installation, or fleet hook deployment."]}
+    with RECEIPT.open("x", encoding="utf-8") as output:
+        json.dump(receipt, output, indent=2)
+        output.write("\n")
+    subprocess.run(["python3", "guidance/tools/release_checkout.py", "--receipt", str(RECEIPT), "--head", git("rev-parse", "HEAD")], check=True)
+    print(f"Verified native archives, live Wiki commit {wiki['wiki_commit']} and external schema-6 receipt.")
+
+
+def publish(c):
+    require(RECEIPT.is_file(), "verified external receipt is missing")
+    receipt = json.loads(RECEIPT.read_text())
+    require(receipt["head"] == c["head"], "receipt does not match candidate")
+    subprocess.run(["python3", "guidance/tools/release_checkout.py", "--receipt", str(RECEIPT), "--head", git("rev-parse", "HEAD")], check=True)
+    if not eligible(c):
+        return
+    if c["main"]:
+        # Atomic create refuses a concurrent pre-existing tag. gh --target alone
+        # could otherwise reuse a tag created between checking and publishing.
+        api(f"repos/{c['repository']}/git/refs", {"ref": f"refs/tags/{c['tag']}", "sha": c["head"]})
+    _, tag = remote_version(c)
+    verify_tag(c, tag)
+    for artifact in receipt["artifacts"]:
+        require(sha256((ARTIFACTS / artifact["archive"]).read_bytes()) == artifact["sha256"], "release archive changed after verification")
+    assets = []
+    for artifact in receipt["artifacts"]:
+        assets.extend([str(ARTIFACTS / artifact["archive"]), str(ARTIFACTS / (artifact["archive"] + ".sha256"))])
+    assets.append(str(RECEIPT))
+    subprocess.run(["gh", "release", "create", c["tag"], *assets, "--repo", c["repository"],
+                    "--verify-tag", "--target", c["head"], "--prerelease", "--title", f"StorageGuard {c['version']}",
+                    "--notes-file", str(PACKAGE / "docs/RELEASE.md")], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("plan", "verify", "publish"))
+    action = parser.parse_args().action
+    try:
+        {"plan": plan, "verify": verify, "publish": publish}[action](context())
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"Release blocked: {error}") from None
+
+
+if __name__ == "__main__":
+    main()

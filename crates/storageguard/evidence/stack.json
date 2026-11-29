@@ -1,0 +1,76 @@
+{
+  "reviewed_on": "2026-11-29",
+  "toolchain": {
+    "version": "1.100.1",
+    "source": "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/"
+  },
+  "direct_resolutions": [
+    {
+      "name": "anyhow",
+      "version": "1.0.105"
+    },
+    {
+      "name": "cap-fs-ext",
+      "version": "4.0.3"
+    },
+    {
+      "name": "cap-std",
+      "version": "4.0.3"
+    },
+    {
+      "name": "clap",
+      "version": "4.6.10"
+    },
+    {
+      "name": "ctrlc",
+      "version": "3.5.3"
+    },
+    {
+      "name": "hex",
+      "version": "0.4.3"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.229"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.154"
+    },
+    {
+      "name": "sha2",
+      "version": "0.11.2"
+    },
+    {
+      "name": "tempfile",
+      "version": "3.27.0"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2"
+    }
+  ],
+  "resolution_note": "Cargo resolved the highest compatible registry versions on this date; the lockfile pins all transitive packages. Platform/runtime acceptance is recorded separately.",
+  "github_actions": [
+    {
+      "repository": "actions/checkout",
+      "release": "v7.0.1",
+      "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+    },
+    {
+      "repository": "actions/upload-artifact",
+      "release": "v7.0.2",
+      "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+    },
+    {
+      "repository": "actions/download-artifact",
+      "release": "v8.0.2",
+      "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+    }
+  ],
+  "older_version_holds": []
+}

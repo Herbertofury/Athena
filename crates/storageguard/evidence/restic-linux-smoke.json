@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "test": "restic_cli_smoke",
+  "platform": "linux",
+  "version": "restic 0.20.0 compiled with go1.27.4 on linux/amd64",
+  "executable_sha256": "c109579d3a1a4d26094bef5400ac5645fceb1043414c05f51b8fb48272001c72",
+  "generated_fixture_files": 1,
+  "generated_fixture_bytes": 126976,
+  "init_create_snapshots_check_restore_retention_preview": true,
+  "full_repository_read_data_check": true,
+  "independent_sha256_round_trip": true,
+  "state_password_and_policy_excluded": true,
+  "restic_restore_verify_flag_used": true,
+  "retention_preview_preserved_snapshots": true,
+  "elapsed_ms": {
+    "backup": 648,
+    "check": 603,
+    "restore": 627
+  },
+  "limitations": "One generated regular file; not a comparative performance benchmark or Windows/metadata validation."
+}

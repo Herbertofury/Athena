@@ -1,0 +1,599 @@
+//! Handle-relative filesystem operations for reviewed cleanup.
+//!
+//! Every descendant component is opened without following links. Linux mount IDs
+//! include bind mounts; Windows rejects every reparse point. Only exact regular
+//! files can be staged or removed. Participating workers must honor leases; Unix
+//! does not provide an atomic conditional-unlink operation against arbitrary
+//! concurrent writers, so unregistered writers must be quiescent.
+
+use anyhow::{Context, Result, bail, ensure};
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt, OpenOptionsMaybeDirExt};
+use cap_std::fs::{Dir, File, Metadata, OpenOptions};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    ffi::OsString,
+    io::Read,
+    path::{Component, Path, PathBuf},
+};
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct FileIdentity {
+    pub volume: u64,
+    pub file_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntryKind {
+    File,
+    Directory,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Snapshot {
+    pub identity: FileIdentity,
+    pub kind: EntryKind,
+    pub len: u64,
+    pub nlink: u64,
+    pub allocated_bytes: Option<u64>,
+    pub modified_ns: i128,
+    pub changed_ns: Option<i128>,
+    pub sha256: Option<String>,
+}
+
+pub struct SafeRoot {
+    path: PathBuf,
+    dir: Dir,
+    identity: FileIdentity,
+    #[cfg(target_os = "linux")]
+    mount_id: u64,
+}
+
+fn components(path: &Path, allow_empty: bool) -> Result<Vec<OsString>> {
+    ensure!(!path.is_absolute(), "expected a root-relative path");
+    let mut names = Vec::new();
+    for c in path.components() {
+        match c {
+            Component::Normal(_n) => {
+                #[cfg(windows)]
+                {
+                    let n = _n.to_str().context("non-UTF-8 Windows path")?;
+                    ensure!(
+                        !n.contains(':') && !n.ends_with(['.', ' ']),
+                        "ambiguous Windows path component"
+                    );
+                }
+                names.push(c.as_os_str().to_owned());
+            }
+            _ => bail!("dot, parent, drive and root components are forbidden"),
+        }
+    }
+    ensure!(
+        allow_empty || !names.is_empty(),
+        "empty path is not a file selection"
+    );
+    Ok(names)
+}
+
+fn regular_kind(meta: &Metadata) -> Result<EntryKind> {
+    ensure!(
+        !meta.file_type().is_symlink(),
+        "symbolic links are excluded"
+    );
+    #[cfg(windows)]
+    {
+        use cap_std::fs::MetadataExt;
+        use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+        ensure!(
+            meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0,
+            "reparse points are excluded"
+        );
+    }
+    if meta.is_file() {
+        Ok(EntryKind::File)
+    } else if meta.is_dir() {
+        Ok(EntryKind::Directory)
+    } else {
+        bail!("special filesystem objects are excluded")
+    }
+}
+
+impl SafeRoot {
+    pub fn open(path: &Path) -> Result<Self> {
+        ensure!(path.is_absolute(), "development root must be absolute");
+        let mut anchor = PathBuf::new();
+        let mut names = Vec::new();
+        for component in path.components() {
+            match component {
+                Component::Prefix(_) | Component::RootDir => anchor.push(component.as_os_str()),
+                Component::Normal(n) => names.push(n.to_owned()),
+                _ => bail!("development root must not contain dot or parent components"),
+            }
+        }
+        ensure!(
+            !names.is_empty(),
+            "a filesystem root cannot be a development root"
+        );
+        let mut dir = Dir::open_ambient_dir(&anchor, cap_std::ambient_authority())
+            .context("opening filesystem anchor")?;
+        for name in names {
+            ensure!(
+                regular_kind(&dir.symlink_metadata(&name)?)? == EntryKind::Directory,
+                "root ancestor is not a plain directory"
+            );
+            dir = dir
+                .open_dir_nofollow(&name)
+                .context("root ancestor link or access failure")?;
+            regular_kind(&dir.dir_metadata()?)?;
+        }
+        let identity = snapshot_dir(&dir)?.identity;
+        #[cfg(target_os = "linux")]
+        let mount_id = mount_id(&dir)?;
+        #[cfg(not(any(target_os = "linux", windows)))]
+        bail!("this release requires Linux or Windows for verified filesystem confinement");
+        Ok(Self {
+            path: path.to_owned(),
+            dir,
+            identity,
+            #[cfg(target_os = "linux")]
+            mount_id,
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+    pub fn root_identity(&self) -> &FileIdentity {
+        &self.identity
+    }
+
+    fn check_dir(&self, dir: &Dir) -> Result<()> {
+        let s = snapshot_dir(dir)?;
+        ensure!(
+            s.identity.volume == self.identity.volume,
+            "volume boundary is excluded"
+        );
+        #[cfg(target_os = "linux")]
+        ensure!(
+            mount_id(dir)? == self.mount_id,
+            "mount boundary (including bind mount) is excluded"
+        );
+        Ok(())
+    }
+
+    fn check_file(&self, file: &File) -> Result<()> {
+        let s = snapshot_file(file)?;
+        ensure!(
+            s.identity.volume == self.identity.volume,
+            "volume boundary is excluded"
+        );
+        #[cfg(target_os = "linux")]
+        ensure!(
+            mount_id(file)? == self.mount_id,
+            "mount boundary (including bind mount) is excluded"
+        );
+        Ok(())
+    }
+
+    pub fn open_dir(&self, relative: &Path) -> Result<Dir> {
+        let mut dir = self.dir.try_clone()?;
+        self.check_dir(&dir)?;
+        for name in components(relative, true)? {
+            ensure!(
+                regular_kind(&dir.symlink_metadata(&name)?)? == EntryKind::Directory,
+                "path ancestor is not a plain directory"
+            );
+            dir = dir
+                .open_dir_nofollow(&name)
+                .context("ancestor link or access failure")?;
+            self.check_dir(&dir)?;
+        }
+        Ok(dir)
+    }
+
+    fn parent(&self, relative: &Path) -> Result<(Dir, OsString)> {
+        let mut names = components(relative, false)?;
+        let leaf = names.pop().context("empty path")?;
+        let parent: PathBuf = names.into_iter().collect();
+        Ok((self.open_dir(&parent)?, leaf))
+    }
+
+    fn open_leaf(&self, parent: &Dir, name: &Path, mutation: bool) -> Result<File> {
+        let metadata = parent.symlink_metadata(name)?;
+        regular_kind(&metadata)?;
+        #[cfg(windows)]
+        if mutation {
+            use cap_std::fs::MetadataExt;
+            use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_READONLY;
+            ensure!(
+                metadata.file_attributes() & FILE_ATTRIBUTE_READONLY == 0,
+                "read-only files are excluded from mutation"
+            );
+        }
+        let mut options = OpenOptions::new();
+        options
+            .read(true)
+            .follow(FollowSymlinks::No)
+            .maybe_dir(true);
+        #[cfg(unix)]
+        {
+            use cap_fs_ext::OpenOptionsSyncExt;
+            options.nonblock(true);
+        }
+        #[cfg(windows)]
+        if mutation {
+            use cap_std::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                DELETE, FILE_GENERIC_READ, FILE_SHARE_READ,
+            };
+            // Existing writers or delete handles make the operation fail closed.
+            options
+                .access_mode(FILE_GENERIC_READ | DELETE)
+                .share_mode(FILE_SHARE_READ);
+        }
+        let file = parent
+            .open_with(name, &options)
+            .context("nofollow file open")?;
+        self.check_file(&file)?;
+        #[cfg(unix)]
+        if mutation {
+            // The cloned descriptor shares the open-file description, so the
+            // OS lock remains held until the original cap File also closes.
+            file.try_clone()?
+                .into_std()
+                .try_lock()
+                .context("file is locked by another cooperating process")?;
+        }
+        Ok(file)
+    }
+
+    pub fn inspect(&self, relative: &Path, hash: bool) -> Result<Snapshot> {
+        if relative.as_os_str().is_empty() {
+            return snapshot_dir(&self.dir);
+        }
+        let (parent, name) = self.parent(relative)?;
+        let mut file = self.open_leaf(&parent, Path::new(&name), false)?;
+        hash_snapshot(&mut file, hash)
+    }
+
+    pub fn list(&self, relative: &Path) -> Result<Vec<PathBuf>> {
+        let dir = self.open_dir(relative)?;
+        let mut result = Vec::new();
+        for entry in dir.entries()? {
+            let name = entry?.file_name();
+            components(Path::new(&name), false)?;
+            result.push(relative.join(name));
+        }
+        result.sort();
+        Ok(result)
+    }
+
+    pub fn stage_file(&self, from: &Path, to: &Path, expected: &Snapshot) -> Result<Snapshot> {
+        ensure!(
+            expected.kind == EntryKind::File && expected.nlink == 1 && expected.sha256.is_some(),
+            "staging requires a verified singly-linked regular file"
+        );
+        let (source, source_name) = self.parent(from)?;
+        let (target, target_name) = self.parent(to)?;
+        let mut file = self.open_leaf(&source, Path::new(&source_name), true)?;
+        ensure!(
+            &hash_snapshot(&mut file, true)? == expected,
+            "source changed after review"
+        );
+        rename_no_replace(
+            &source,
+            Path::new(&source_name),
+            &target,
+            Path::new(&target_name),
+            &file,
+        )
+        .context("atomic no-overwrite rename; no destination was replaced")?;
+        #[cfg(target_os = "linux")]
+        {
+            source
+                .open(".")?
+                .sync_all()
+                .context("sync source directory after staging")?;
+            target
+                .open(".")?
+                .sync_all()
+                .context("sync destination directory after staging")?;
+        }
+        // A racing Unix replacement can be captured by rename; it must never be purged.
+        let staged = self
+            .inspect(to, true)
+            .context("staged entry could not be verified; preserve quarantine")?;
+        ensure!(
+            same_contents(&staged, expected),
+            "staged identity/content changed; preserve quarantine for recovery"
+        );
+        Ok(staged)
+    }
+
+    pub fn remove_staged_file(&self, relative: &Path, expected: &Snapshot) -> Result<()> {
+        ensure!(
+            expected.kind == EntryKind::File && expected.nlink == 1 && expected.sha256.is_some(),
+            "deletion requires a verified singly-linked regular file"
+        );
+        let (parent, name) = self.parent(relative)?;
+        let mut file = self.open_leaf(&parent, Path::new(&name), true)?;
+        ensure!(
+            &hash_snapshot(&mut file, true)? == expected,
+            "staged file changed; deletion refused"
+        );
+        #[cfg(windows)]
+        delete_handle(&file)?;
+        #[cfg(not(windows))]
+        {
+            // POSIX lacks compare-and-unlink. The held parent prevents path traversal;
+            // participating workers are excluded by the caller's lock and lease gate.
+            ensure!(
+                &self.inspect(relative, true)? == expected,
+                "staged entry changed before unlink"
+            );
+            parent.remove_file(&name)?;
+            #[cfg(target_os = "linux")]
+            parent
+                .open(".")?
+                .sync_all()
+                .context("sync parent directory after unlink")?;
+        }
+        Ok(())
+    }
+}
+
+fn same_contents(a: &Snapshot, b: &Snapshot) -> bool {
+    a.identity == b.identity
+        && a.kind == b.kind
+        && a.len == b.len
+        && a.nlink == b.nlink
+        && a.modified_ns == b.modified_ns
+        && a.sha256 == b.sha256
+}
+
+fn hash_snapshot(file: &mut File, hash: bool) -> Result<Snapshot> {
+    let before = snapshot_file(file)?;
+    if !hash || before.kind == EntryKind::Directory {
+        return Ok(before);
+    }
+    let mut digest = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        ensure!(!crate::cancelled(), "file inspection cancelled");
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    let mut after = snapshot_file(file)?;
+    ensure!(before == after, "file changed while hashing");
+    after.sha256 = Some(hex::encode(digest.finalize()));
+    Ok(after)
+}
+
+#[cfg(unix)]
+fn from_metadata(meta: &Metadata) -> Result<Snapshot> {
+    use cap_std::fs::MetadataExt;
+    let kind = regular_kind(meta)?;
+    ensure!(
+        meta.ino() != 0,
+        "filesystem does not expose usable file identity"
+    );
+    Ok(Snapshot {
+        identity: FileIdentity {
+            volume: meta.dev(),
+            file_id: meta.ino().to_string(),
+        },
+        kind,
+        len: meta.len(),
+        nlink: meta.nlink(),
+        allocated_bytes: meta.blocks().checked_mul(512),
+        modified_ns: i128::from(meta.mtime()) * 1_000_000_000 + i128::from(meta.mtime_nsec()),
+        changed_ns: Some(i128::from(meta.ctime()) * 1_000_000_000 + i128::from(meta.ctime_nsec())),
+        sha256: None,
+    })
+}
+
+#[cfg(unix)]
+fn snapshot_dir(dir: &Dir) -> Result<Snapshot> {
+    from_metadata(&dir.dir_metadata()?)
+}
+#[cfg(unix)]
+fn snapshot_file(file: &File) -> Result<Snapshot> {
+    from_metadata(&file.metadata()?)
+}
+
+#[cfg(target_os = "linux")]
+fn mount_id(handle: &impl std::os::fd::AsRawFd) -> Result<u64> {
+    let fd = handle.as_raw_fd();
+    let info = std::fs::read_to_string(format!("/proc/self/fdinfo/{fd}"))
+        .context("Linux mount confinement requires /proc/self/fdinfo")?;
+    info.lines()
+        .find_map(|line| line.strip_prefix("mnt_id:"))
+        .context("missing Linux mount identity")?
+        .trim()
+        .parse()
+        .context("invalid Linux mount identity")
+}
+
+#[cfg(target_os = "linux")]
+fn rename_no_replace(
+    source: &Dir,
+    from: &Path,
+    target: &Dir,
+    to: &Path,
+    _file: &File,
+) -> Result<()> {
+    use std::{
+        ffi::CString,
+        os::{fd::AsRawFd, unix::ffi::OsStrExt},
+    };
+    let from = CString::new(from.as_os_str().as_bytes())?;
+    let to = CString::new(to.as_os_str().as_bytes())?;
+    // SAFETY: owned CString pointers are live, descriptors belong to held dirs,
+    // and both names are single normal components validated by parent().
+    let status = unsafe {
+        libc::renameat2(
+            source.as_raw_fd(),
+            from.as_ptr(),
+            target.as_raw_fd(),
+            to.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
+    };
+    if status != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+
+#[cfg(all(not(target_os = "linux"), not(windows)))]
+fn rename_no_replace(
+    _source: &Dir,
+    _from: &Path,
+    _target: &Dir,
+    _to: &Path,
+    _file: &File,
+) -> Result<()> {
+    bail!("verified no-overwrite rename is not implemented on this platform")
+}
+
+#[cfg(windows)]
+fn snapshot_handle(handle: &impl std::os::windows::io::AsRawHandle) -> Result<Snapshot> {
+    use std::mem::{size_of, zeroed};
+    use windows_sys::Win32::Storage::FileSystem::*;
+    let raw = handle.as_raw_handle();
+    // SAFETY: the handle is borrowed and live; the OS writes the exact POD
+    // structures associated with each information class and advertised size.
+    let (id, standard, basic) = unsafe {
+        let mut id: FILE_ID_INFO = zeroed();
+        let mut standard: FILE_STANDARD_INFO = zeroed();
+        let mut basic: FILE_BASIC_INFO = zeroed();
+        for (class, ptr, size) in [
+            (
+                FileIdInfo,
+                (&mut id as *mut FILE_ID_INFO).cast(),
+                size_of::<FILE_ID_INFO>(),
+            ),
+            (
+                FileStandardInfo,
+                (&mut standard as *mut FILE_STANDARD_INFO).cast(),
+                size_of::<FILE_STANDARD_INFO>(),
+            ),
+            (
+                FileBasicInfo,
+                (&mut basic as *mut FILE_BASIC_INFO).cast(),
+                size_of::<FILE_BASIC_INFO>(),
+            ),
+        ] {
+            if GetFileInformationByHandleEx(raw, class, ptr, size as u32) == 0 {
+                return Err(std::io::Error::last_os_error().into());
+            }
+        }
+        (id, standard, basic)
+    };
+    ensure!(
+        basic.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT == 0,
+        "reparse points are excluded"
+    );
+    ensure!(!standard.DeletePending, "file is pending deletion");
+    ensure!(
+        id.VolumeSerialNumber != 0 && id.FileId.Identifier.iter().any(|&b| b != 0),
+        "filesystem does not expose usable file identity"
+    );
+    let epoch_ticks = 116_444_736_000_000_000i128;
+    Ok(Snapshot {
+        identity: FileIdentity {
+            volume: id.VolumeSerialNumber,
+            file_id: hex::encode(id.FileId.Identifier),
+        },
+        kind: if standard.Directory {
+            EntryKind::Directory
+        } else {
+            EntryKind::File
+        },
+        len: u64::try_from(standard.EndOfFile).context("negative file size")?,
+        nlink: u64::from(standard.NumberOfLinks),
+        allocated_bytes: u64::try_from(standard.AllocationSize).ok(),
+        modified_ns: (i128::from(basic.LastWriteTime) - epoch_ticks) * 100,
+        changed_ns: Some((i128::from(basic.ChangeTime) - epoch_ticks) * 100),
+        sha256: None,
+    })
+}
+
+#[cfg(windows)]
+fn snapshot_dir(dir: &Dir) -> Result<Snapshot> {
+    snapshot_handle(dir)
+}
+#[cfg(windows)]
+fn snapshot_file(file: &File) -> Result<Snapshot> {
+    snapshot_handle(file)
+}
+
+#[cfg(windows)]
+fn rename_no_replace(
+    _source: &Dir,
+    _from: &Path,
+    target: &Dir,
+    to: &Path,
+    file: &File,
+) -> Result<()> {
+    use std::{
+        mem::{offset_of, size_of},
+        os::windows::{ffi::OsStrExt, io::AsRawHandle},
+    };
+    use windows_sys::Win32::Storage::FileSystem::*;
+    let name: Vec<u16> = to.as_os_str().encode_wide().collect();
+    // Reserve a terminating zero and the complete padded fixed structure even
+    // for one-character names. FileNameLength itself excludes the terminator.
+    let bytes = (offset_of!(FILE_RENAME_INFO, FileName) + (name.len() + 1) * size_of::<u16>())
+        .max(size_of::<FILE_RENAME_INFO>());
+    // u64 storage supplies alignment for every FILE_RENAME_INFO field.
+    let mut storage = vec![0u64; bytes.div_ceil(size_of::<u64>())];
+    let ptr = storage.as_mut_ptr().cast::<FILE_RENAME_INFO>();
+    // SAFETY: allocation is aligned and sized for the variable-length structure;
+    // names and directory handles are validated; ReplaceIfExists remains false.
+    let ok = unsafe {
+        (*ptr).Anonymous.ReplaceIfExists = false;
+        (*ptr).RootDirectory = target.as_raw_handle();
+        (*ptr).FileNameLength = (name.len() * size_of::<u16>()) as u32;
+        let filename = ptr
+            .cast::<u8>()
+            .add(offset_of!(FILE_RENAME_INFO, FileName))
+            .cast::<u16>();
+        std::ptr::copy_nonoverlapping(name.as_ptr(), filename, name.len());
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileRenameInfo,
+            ptr.cast(),
+            bytes as u32,
+        )
+    };
+    if ok == 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn delete_handle(file: &File) -> Result<()> {
+    use std::{mem::size_of, os::windows::io::AsRawHandle};
+    use windows_sys::Win32::Storage::FileSystem::*;
+    let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+    // SAFETY: live DELETE-capable file handle, matching fixed-size POD structure.
+    let ok = unsafe {
+        SetFileInformationByHandle(
+            file.as_raw_handle(),
+            FileDispositionInfo,
+            (&info as *const FILE_DISPOSITION_INFO).cast(),
+            size_of::<FILE_DISPOSITION_INFO>() as u32,
+        )
+    };
+    if ok == 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    Ok(())
+}

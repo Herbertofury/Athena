@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "tested_on": "2026-11-29",
+  "platform": "x86_64-unknown-linux-gnu",
+  "scope": "Real StorageGuard CLI bind/probe/audit against a synthetic project; no user installations or project data scanned. Agentdisk was not run.",
+  "storageguard_executable_sha256": "7d98715874672d34847dcf4aba6608c3aa38f70f5bdfb64d7db4dc63e5c793a2",
+  "fixture_files_unchanged": true,
+  "fixture_sha256": {
+    "Cargo.toml": "28afb8c6d6d6007b46c08eacfe33ab1c50735dc9613338de25d86cf80f45ce09",
+    "src/main.rs": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+    "target/fixture.bin": "6c90eb47f99e9ff531f75bba3c8b8dc5d6f5adfbbeba7449bd37f20273899a29",
+    ".gitignore": "1b925bd741d5d8a8fe5946884d751a8499d48134d21c945f0d72bea1a504cee2"
+  },
+  "results": [
+    {
+      "tool": "git",
+      "executable_sha256": "1a408c65693b5bc310aa0b250bebb77c7693c1636e7ed8d68083dcccf884b446",
+      "probe_exit_code": 0,
+      "probe_stdout_excerpt": "git version 2.56.1\n",
+      "audit_command": {
+        "tool": "git",
+        "executable": "/usr/local/bin/git",
+        "args": [
+          "-C",
+          "<FIXTURE_DEV>",
+          "worktree",
+          "list",
+          "--porcelain",
+          "-z"
+        ],
+        "cwd": "<FIXTURE_DEV>"
+      },
+      "audit_exit_code": 0,
+      "audit_success": true,
+      "elapsed_ms": 20,
+      "stdout_bytes": 158,
+      "stderr_bytes": 0,
+      "stdout_truncated": false,
+      "stderr_truncated": false,
+      "output_incomplete": false,
+      "structured_output_parsed": false,
+      "audit_stdout": "worktree <FIXTURE_DEV>\u0000HEAD d916b961afa6a1d86091a7b653254e33a392b541\u0000branch refs/heads/main\u0000\u0000",
+      "audit_stderr": "",
+      "provenance": {
+        "source": "installed host Git; executable SHA-256 pinned by StorageGuard; no global installation performed"
+      }
+    },
+    {
+      "tool": "dust",
+      "executable_sha256": "a7fec1b3e1de5cfa82867da98d8ba250d40306b17edaa0b4197caf6b057f9055",
+      "probe_exit_code": 0,
+      "probe_stdout_excerpt": "Dust 1.2.8\n",
+      "audit_command": {
+        "tool": "dust",
+        "executable": "<WORKSPACE>/.storageguard-dev/tools/dust/dust-v1.2.8-x86_64-unknown-linux-musl/dust",
+        "args": [
+          "-j",
+          "-x",
+          "-P",
+          "<FIXTURE_DEV>"
+        ],
+        "cwd": "<FIXTURE_DEV>"
+      },
+      "audit_exit_code": 0,
+      "audit_success": true,
+      "elapsed_ms": 21,
+      "stdout_bytes": 8064,
+      "stderr_bytes": 0,
+      "stdout_truncated": false,
+      "stderr_truncated": false,
+      "output_incomplete": false,
+      "structured_output_parsed": true,
+      "audit_stdout": "{\"size\":\"284Ki\",\"name\":\"<FIXTURE_DEV>\",\"children\":[{\"size\":\"196Ki\",\"name\":\"<FIXTURE_DEV>/.git\",\"children\":[{\"size\":\"68Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks\",\"children\":[{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-rebase.sample\",\"children\":[]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/fsmonitor-watchman.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/update.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/sendemail-validate.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/push-to-checkout.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/prepare-commit-msg.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-receive.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-push.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-merge-commit.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-commit.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/pre-applypatch.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/post-update.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/commit-msg.sample\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/hooks/applypatch-msg.sample\",\"children\":[]}]},{\"size\":\"60Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects\",\"children\":[{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/f3\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/f3/28e4d9d04c31d0d70d16d21a07d1613be9d577\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/d9\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/d9/16b961afa6a1d86091a7b653254e33a392b541\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/a7\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/a7/6ec8636114954740d732d9668ef002706e85e5\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/a2\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/a2/3419033b7161bcb63580262772edd4cfb86b7d\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/65\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/65/f404bdf66fa2f3ee01d7d0e0890940607ab631\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/5d\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/5d/90422423db5ef6b431e8b9e60e0baf04b8742a\",\"children\":[]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/pack\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/objects/info\",\"children\":[]}]},{\"size\":\"20Ki\",\"name\":\"<FIXTURE_DEV>/.git/logs\",\"children\":[{\"size\":\"12Ki\",\"name\":\"<FIXTURE_DEV>/.git/logs/refs\",\"children\":[{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/logs/refs/heads\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/logs/refs/heads/main\",\"children\":[]}]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/logs/HEAD\",\"children\":[]}]},{\"size\":\"16Ki\",\"name\":\"<FIXTURE_DEV>/.git/refs\",\"children\":[{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/refs/heads\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/refs/heads/main\",\"children\":[]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/refs/tags\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/info\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/info/exclude\",\"children\":[]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/index\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/description\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/config\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/HEAD\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.git/COMMIT_EDITMSG\",\"children\":[]}]},{\"size\":\"60Ki\",\"name\":\"<FIXTURE_DEV>/target\",\"children\":[{\"size\":\"56Ki\",\"name\":\"<FIXTURE_DEV>/target/fixture.bin\",\"children\":[]}]},{\"size\":\"8.0Ki\",\"name\":\"<FIXTURE_DEV>/src\",\"children\":[{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/src/main.rs\",\"children\":[]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/Cargo.toml\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.storageguard.json\",\"children\":[]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.storageguard\",\"children\":[{\"size\":\"0B\",\"name\":\"<FIXTURE_DEV>/.storageguard/operation.lock\",\"children\":[]}]},{\"size\":\"4.0Ki\",\"name\":\"<FIXTURE_DEV>/.gitignore\",\"children\":[]}]}\n",
+      "audit_stderr": "",
+      "provenance": {
+        "version": "1.2.8",
+        "release_url": "https://github.com/bootandy/dust/releases/tag/v1.2.8",
+        "archive_url": "https://github.com/bootandy/dust/releases/download/v1.2.8/dust-v1.2.8-x86_64-unknown-linux-musl.tar.gz",
+        "archive_sha256": "4480bb9a3936f23cd9a1d5681618821f7f431ae47af0794be99f2baa5a88a60f",
+        "archive_verification": "matched SHA-256 digest from official GitHub release asset metadata before extraction"
+      }
+    },
+    {
+      "tool": "kondo",
+      "executable_sha256": "c3c37984ecbed4c0ec524da3d601f80f9d2b8d799d70815dccb88b8574f20e11",
+      "probe_exit_code": 0,
+      "probe_stdout_excerpt": "Kondo recursively cleans project directories.\n\nSupported project types: Cargo, Node, Unity, SBT, Haskell Stack, Maven, Unreal Engine, Jupyter Notebook, Python, Jupyter Notebooks, CMake, Composer, Pub, Elixir, Swift, Gradle, and .NET projects.\n\nUsage: kondo [OPTIONS] [DIRS]...\n\nArguments:\n  [DIRS]...\n          The directories to examine. Current directory will be used if DIRS is omitted\n\nOptions:\n  -I, --ignored-dirs <IGNORED_DIRS>\n          Directories to ignore. Will also prevent recursive trav",
+      "audit_command": {
+        "tool": "kondo",
+        "executable": "<WORKSPACE>/.storageguard-dev/tools/kondo/kondo",
+        "args": [
+          "--dry-run",
+          "--same-filesystem",
+          "<FIXTURE_DEV>"
+        ],
+        "cwd": "<FIXTURE_DEV>"
+      },
+      "audit_exit_code": 0,
+      "audit_success": true,
+      "elapsed_ms": 20,
+      "stdout_bytes": 187,
+      "stderr_bytes": 0,
+      "stdout_truncated": false,
+      "stderr_truncated": false,
+      "output_incomplete": false,
+      "structured_output_parsed": false,
+      "audit_stdout": "<FIXTURE_DEV> Cargo project (1 second ago)\n  \u2514\u2500 target (54.0KiB)\nProjects cleaned: 0/1, Bytes deleted: 0.0B / 54.0KiB\n",
+      "audit_stderr": "",
+      "provenance": {
+        "version": "0.9",
+        "release_url": "https://github.com/tbillington/kondo/releases/tag/v0.9",
+        "archive_url": "https://github.com/tbillington/kondo/releases/download/v0.9/kondo-x86_64-unknown-linux-musl.tar.gz",
+        "archive_sha256": "b8855f3ba710661d9d2fb37a32919531697e020b2c0973dc46b1ac52a38048bc",
+        "archive_verification": "matched SHA-256 digest from official GitHub release asset metadata before extraction"
+      }
+    },
+    {
+      "tool": "worktrunk",
+      "executable_sha256": "5fc608b5d29937f21074ac09ec1215952888447ce1a41761473c1f6ead1b42cd",
+      "probe_exit_code": 0,
+      "probe_stdout_excerpt": "wt v0.83.0\n",
+      "audit_command": {
+        "tool": "worktrunk",
+        "executable": "<WORKSPACE>/.storageguard-dev/tools/worktrunk/worktrunk-x86_64-unknown-linux-musl/wt",
+        "args": [
+          "-C",
+          "<FIXTURE_DEV>",
+          "list",
+          "--format=json"
+        ],
+        "cwd": "<FIXTURE_DEV>"
+      },
+      "audit_exit_code": 0,
+      "audit_success": true,
+      "elapsed_ms": 41,
+      "stdout_bytes": 1153,
+      "stderr_bytes": 0,
+      "stdout_truncated": false,
+      "stderr_truncated": false,
+      "output_incomplete": false,
+      "structured_output_parsed": true,
+      "audit_stdout": "{\n  \"schema\": 2,\n  \"repo\": {\n    \"default_branch\": \"main\"\n  },\n  \"collected\": {\n    \"ci\": false,\n    \"summary\": false\n  },\n  \"items\": [\n    {\n      \"branch\": \"main\",\n      \"head\": {\n        \"sha\": \"d916b961afa6a1d86091a7b653254e33a392b541\",\n        \"short_sha\": \"d916b96\",\n        \"subject\": \"Create bounded adapter fixture\",\n        \"committed_at\": \"2026-11-29T17:34:37Z\"\n      },\n      \"worktree\": {\n        \"path\": \"<FIXTURE_DEV>\",\n        \"modified_at\": \"2026-11-29T17:34:37Z\",\n        \"main\": true,\n        \"current\": true,\n        \"previous\": false,\n        \"detached\": false,\n        \"branch_mismatch\": false,\n        \"duplicate_branch\": false,\n        \"changes\": {\n          \"staged\": false,\n          \"modified\": false,\n          \"untracked\": false,\n          \"renamed\": false,\n          \"deleted\": false,\n          \"conflicted\": false,\n          \"diff\": {\n            \"added\": 0,\n            \"deleted\": 0\n          }\n        }\n      },\n      \"display\": {\n        \"state\": \"is_main\",\n        \"symbols\": \"^\",\n        \"statusline\": \"main  \\u001b[2m^\\u001b[22m\"\n      }\n    }\n  ]\n}\n",
+      "audit_stderr": "",
+      "provenance": {
+        "version": "0.83.0",
+        "release_url": "https://github.com/max-sixty/worktrunk/releases/tag/v0.83.0",
+        "archive_url": "https://github.com/max-sixty/worktrunk/releases/download/v0.83.0/worktrunk-x86_64-unknown-linux-musl.tar.xz",
+        "archive_sha256": "e0dd5e5eb365890ddc7b255183c227e441fbb7da04cab5b72e54fa80fd21818b",
+        "archive_verification": "matched SHA-256 digest from official GitHub release asset metadata before extraction"
+      }
+    }
+  ],
+  "limits": [
+    "Linux execution only; Windows target cross-check is separate.",
+    "This is interface/containment/dry-run acceptance, not a performance comparison.",
+    "Optional tools not listed here remain source-researched rather than runtime-tested."
+  ]
+}

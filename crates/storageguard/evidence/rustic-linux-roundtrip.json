@@ -1,0 +1,30 @@
+{
+  "architecture": "x86_64",
+  "cleanup_protected_file_backed_up": true,
+  "disposable_root_excluded": true,
+  "elapsed_ms": {
+    "full_check": 403,
+    "init": 691,
+    "initial_backup": 444,
+    "restore": 322,
+    "total_fixture": 10892,
+    "unchanged_backup": 464
+  },
+  "empty_directory_restored": true,
+  "explicit_compression_configuration": true,
+  "full_repository_read_data_check": true,
+  "generated_fixture_bytes": 3277205,
+  "generated_fixture_files": 20,
+  "independent_sha256_round_trip": true,
+  "limits": "Synthetic small fixture; not a user-data benchmark, ACL/ADS/system-image proof, or Windows validation when platform is not windows.",
+  "metadata_fidelity_verified": false,
+  "platform": "linux",
+  "retention_preview_preserved_snapshots": true,
+  "rustic_executable_sha256": "ab2998f1b3ca85ce94a814ab353b8d084535f68485125fd0095433ecd039d5e5",
+  "rustic_version": "rustic v0.12.0",
+  "schema_version": 1,
+  "state_credentials_and_policy_excluded": true,
+  "test": "rustic_round_trip",
+  "unchanged_snapshot_new_file_bytes": 0,
+  "wrong_password_rejected": true
+}

@@ -1,0 +1,11 @@
+/target/
+/.storageguard/
+/.storageguard.json
+/.storageguard-ci-tools/
+/rustic-round-trip.json
+/storageguard.sha256.json
+/.storageguard-package/
+/storageguard-*.zip
+/storageguard-*.tar.gz
+/storageguard-*.sha256
+

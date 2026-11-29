@@ -1,0 +1,513 @@
+use anyhow::{Context, Result, bail, ensure};
+use clap::{Parser, Subcommand};
+use serde::Serialize;
+use serde_json::json;
+use std::{
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+use storageguard::{
+    backup,
+    config::{BackupConfig, Config, set_path_list},
+    hash_file, plan, read_json, scan, tools, write_new_json,
+};
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "CLI-first storage governance: audit, recover, and review exact cleanup batches. JSON output; no daemon or assumed installation paths."
+)]
+struct Cli {
+    #[arg(long, global = true, default_value = ".storageguard.json")]
+    config: PathBuf,
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Write a new portable project policy. Never replaces existing policy.
+    Init {
+        #[arg(long)]
+        project: String,
+        #[arg(long)]
+        dev_root: PathBuf,
+        #[arg(long)]
+        backup_root: Option<PathBuf>,
+    },
+    /// View/edit machine-local policy. Edits invalidate previous cleanup plans.
+    Config {
+        #[command(subcommand)]
+        command: ConfigCommand,
+    },
+    /// Read-only native inventory. Does not follow links, mounts or reparse points.
+    Audit {
+        #[arg(long)]
+        path: Vec<PathBuf>,
+        #[arg(long)]
+        hash: bool,
+        #[arg(long, default_value_t = 1_000_000)]
+        max_entries: usize,
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
+    /// Budget/inspection gate for CI and task start/closeout. No cleanup.
+    Gate {
+        #[arg(long, default_value_t = 1_000_000)]
+        max_entries: usize,
+    },
+    /// Independently compare source/restored trees by names and file hashes.
+    VerifyRestore {
+        #[arg(long)]
+        source: PathBuf,
+        #[arg(long)]
+        restored: PathBuf,
+        #[arg(long, default_value_t = 1_000_000)]
+        max_entries: usize,
+    },
+    /// Plan exact regular files within explicitly configured disposable roots.
+    Plan {
+        #[arg(long, required = true)]
+        path: Vec<PathBuf>,
+        #[arg(long,value_enum,default_value_t=plan::Action::Quarantine)]
+        action: plan::Action,
+        #[arg(long)]
+        owner: String,
+        #[arg(long)]
+        reason: String,
+        #[arg(long)]
+        output: PathBuf,
+        #[arg(long, default_value_t = 1_000_000)]
+        max_entries: usize,
+    },
+    /// Apply one genuinely approved, unchanged batch. Never use this to manufacture approval.
+    Apply {
+        #[arg(long)]
+        plan: PathBuf,
+        #[arg(long)]
+        approve: String,
+        #[arg(long)]
+        approval_reference: String,
+    },
+    /// Restore quarantined files using the local receipt; never overwrites.
+    Restore {
+        #[arg(long)]
+        receipt: PathBuf,
+    },
+    /// Register active task ownership. Leases never silently expire.
+    Lease {
+        #[command(subcommand)]
+        command: LeaseCommand,
+    },
+    /// Discover, pin, inspect and run optional CLI tools without a shell.
+    Tools {
+        #[command(subcommand)]
+        command: ToolCommand,
+    },
+    /// Build/execute approved recovery commands. Rustic is the default; no auto-prune.
+    Backup {
+        action: String,
+        #[arg(long)]
+        snapshot: Option<String>,
+        #[arg(long)]
+        destination: Option<PathBuf>,
+        #[arg(long)]
+        execute: bool,
+        #[arg(long, default_value_t = 3600)]
+        timeout_secs: u64,
+        /// Store complete raw stdout in a new file under the development root.
+        #[arg(long)]
+        stdout_file: Option<PathBuf>,
+        /// Store complete raw stderr in a new file under the development root.
+        #[arg(long)]
+        stderr_file: Option<PathBuf>,
+    },
+    /// SHA-256 a local executable or artifact for provenance.
+    Hash { path: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum ConfigCommand {
+    Show,
+    /// Add/remove cleanup exclusions, protected deployment targets, disposable outputs.
+    Path {
+        #[arg(value_parser=["exclusion","deployment","disposable"])]
+        kind: String,
+        #[arg(value_parser=["add","remove"])]
+        action: String,
+        path: PathBuf,
+    },
+    Budget {
+        #[arg(long)]
+        bytes: Option<u64>,
+    },
+    Roots {
+        #[arg(long)]
+        backup_root: Option<PathBuf>,
+        #[arg(long)]
+        clear_backup: bool,
+    },
+    Retention {
+        #[arg(long)]
+        keep_last: u32,
+    },
+    Backup {
+        #[arg(long,default_value="rustic",value_parser=["rustic","restic"])]
+        engine: String,
+        #[arg(long)]
+        password_file: PathBuf,
+        #[arg(long, default_value = "auto")]
+        compression: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum LeaseCommand {
+    List,
+    Acquire {
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        owner: String,
+        #[arg(long, required = true)]
+        path: Vec<PathBuf>,
+    },
+    Release {
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        owner: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum ToolCommand {
+    List,
+    Bind {
+        id: String,
+        executable: PathBuf,
+    },
+    Unbind {
+        id: String,
+    },
+    Doctor {
+        #[arg(long, default_value_t = 15)]
+        timeout_secs: u64,
+    },
+    Run {
+        id: String,
+        #[arg(value_parser=["probe","audit"])]
+        operation: String,
+        #[arg(long)]
+        execute: bool,
+        #[arg(long, default_value_t = 60)]
+        timeout_secs: u64,
+        /// Store complete raw stdout in a new file under the development root.
+        #[arg(long)]
+        stdout_file: Option<PathBuf>,
+        /// Store complete raw stderr in a new file under the development root.
+        #[arg(long)]
+        stderr_file: Option<PathBuf>,
+    },
+}
+
+fn emit(value: &impl Serialize) -> Result<()> {
+    println!("{}", serde_json::to_string_pretty(value)?);
+    Ok(())
+}
+fn output(value: &impl Serialize, path: Option<&Path>) -> Result<()> {
+    if let Some(p) = path {
+        write_new_json(p, value)?;
+    }
+    emit(value)
+}
+
+fn local_output(c: &Config, path: &Path) -> Result<PathBuf> {
+    let path = c.resolve(path)?;
+    ensure!(
+        storageguard::config::within(&path, &c.dev_root),
+        "reports and plans must remain inside the configured development root"
+    );
+    Ok(path)
+}
+
+fn run(cli: Cli) -> Result<u8> {
+    if let Commands::Hash { path } = &cli.command {
+        emit(&json!({"path":path,"sha256":hash_file(path)?}))?;
+        return Ok(0);
+    }
+    if let Commands::Tools {
+        command: ToolCommand::List,
+    } = &cli.command
+    {
+        emit(&tools::catalog())?;
+        return Ok(0);
+    }
+    if let Commands::Init {
+        project,
+        dev_root,
+        backup_root,
+    } = &cli.command
+    {
+        let c = Config::new(project.clone(), dev_root, backup_root.as_deref())?;
+        c.save_new(&cli.config)?;
+        emit(&c)?;
+        return Ok(0);
+    }
+    let mut c = Config::load(&cli.config)?;
+    let policy_location = std::fs::canonicalize(&cli.config)?;
+    ensure!(
+        !c.disposable_roots
+            .iter()
+            .any(|p| storageguard::config::within(&policy_location, p)),
+        "policy file must be outside disposable outputs"
+    );
+    match cli.command {
+        Commands::Config { command } => {
+            match command {
+                ConfigCommand::Show => {
+                    emit(&c)?;
+                    return Ok(0);
+                }
+                ConfigCommand::Path { kind, action, path } => {
+                    set_path_list(&mut c, &kind, action == "add", &path)?
+                }
+                ConfigCommand::Budget { bytes } => c.budget_bytes = bytes,
+                ConfigCommand::Roots {
+                    backup_root,
+                    clear_backup,
+                } => {
+                    ensure!(
+                        backup_root.is_some() != clear_backup,
+                        "choose exactly one of --backup-root or --clear-backup"
+                    );
+                    c.backup_root = backup_root.map(|p| c.resolve(&p)).transpose()?;
+                }
+                ConfigCommand::Retention { keep_last } => c.keep_last = keep_last,
+                ConfigCommand::Backup {
+                    engine,
+                    password_file,
+                    compression,
+                } => {
+                    let password_file =
+                        storageguard::config::normalize(&password_file, &std::env::current_dir()?)?;
+                    ensure!(password_file.is_file(), "password file must already exist");
+                    c.backup = Some(BackupConfig {
+                        engine,
+                        password_file,
+                        compression,
+                    });
+                }
+            }
+            c.replace(&cli.config)?;
+            emit(&c)?;
+        }
+        Commands::Audit {
+            path,
+            hash,
+            max_entries,
+            output: out,
+        } => {
+            let out = out.map(|p| local_output(&c, &p)).transpose()?;
+            let report = scan::audit(&c, &path, hash, max_entries)?;
+            output(&report, out.as_deref())?;
+            if !report.complete {
+                return Ok(3);
+            }
+        }
+        Commands::Gate { max_entries } => {
+            let report = scan::audit(&c, &[], false, max_entries)?;
+            let passed =
+                report.complete && !report.budget_exceeded && report.allocation_unknown_files == 0;
+            emit(
+                &json!({"passed":passed,"audit":report,"leases":plan::leases(&c)?,"scope":"Read-only project inventory and file allocation budget; no claim that unrelated processes, CI or deployment are controlled."}),
+            )?;
+            if !passed {
+                return Ok(4);
+            }
+        }
+        Commands::VerifyRestore {
+            source,
+            restored,
+            max_entries,
+        } => {
+            let result = scan::compare(&c, &source, &restored, max_entries)?;
+            let equal = result.content_equal;
+            emit(&result)?;
+            if !equal {
+                return Ok(4);
+            }
+        }
+        Commands::Plan {
+            path,
+            action,
+            owner,
+            reason,
+            output: out,
+            max_entries,
+        } => {
+            let out = local_output(&c, &out)?;
+            ensure!(
+                !path
+                    .iter()
+                    .any(|p| storageguard::config::within(&out, &c.dev_root.join(p))),
+                "plan output must be outside the selected cleanup paths"
+            );
+            let p = plan::create(&c, path, action, owner, reason, max_entries)?;
+            write_new_json(&out, &p)?;
+            emit(&p)?;
+        }
+        Commands::Apply {
+            plan: p,
+            approve,
+            approval_reference,
+        } => {
+            let p: plan::Plan = read_json(&p)?;
+            ensure!(
+                Config::load(&cli.config)?.digest()? == c.digest()?,
+                "policy changed"
+            );
+            let journal = plan::apply(&c, &cli.config, &p, &approve, &approval_reference)?;
+            emit(&journal)?;
+            if journal.status == "partial_failure" {
+                return Ok(5);
+            }
+        }
+        Commands::Restore { receipt } => emit(&plan::restore(&c, &receipt)?)?,
+        Commands::Lease { command } => match command {
+            LeaseCommand::List => emit(&plan::leases(&c)?)?,
+            LeaseCommand::Acquire { id, owner, path } => {
+                emit(&plan::acquire(&c, id, owner, path)?)?
+            }
+            LeaseCommand::Release { id, owner } => {
+                plan::release(&c, &id, &owner)?;
+                emit(&json!({"released":id}))?;
+            }
+        },
+        Commands::Tools { command } => match command {
+            ToolCommand::List => unreachable!(),
+            ToolCommand::Bind { id, executable } => {
+                c.bind_tool(&id, &executable)?;
+                c.replace(&cli.config)?;
+                emit(&c.tools)?;
+            }
+            ToolCommand::Unbind { id } => {
+                c.tools.remove(&id);
+                c.replace(&cli.config)?;
+                emit(&c.tools)?;
+            }
+            ToolCommand::Doctor { timeout_secs } => {
+                let mut results = vec![];
+                for t in tools::catalog() {
+                    let r = if let Some(b) = c.tools.get(t.id) {
+                        match tools::probe(&c, t.id)
+                            .and_then(|spec| tools::run(&spec, b, timeout_secs))
+                        {
+                            Ok(result) => json!({"id":t.id,"configured":true,"result":result}),
+                            Err(e) => json!({"id":t.id,"configured":true,"error":format!("{e:#}")}),
+                        }
+                    } else {
+                        json!({"id":t.id,"configured":false})
+                    };
+                    results.push(r);
+                }
+                emit(&results)?;
+            }
+            ToolCommand::Run {
+                id,
+                operation,
+                execute,
+                timeout_secs,
+                stdout_file,
+                stderr_file,
+            } => {
+                let spec = if operation == "probe" {
+                    tools::probe(&c, &id)?
+                } else {
+                    tools::audit(&c, &id)?
+                };
+                if !execute {
+                    emit(&spec)?
+                } else {
+                    let result = tools::run_with_logs(
+                        &spec,
+                        c.tools.get(&id).context("tool is unconfigured")?,
+                        timeout_secs,
+                        stdout_file.as_deref(),
+                        stderr_file.as_deref(),
+                    )?;
+                    let success = result.success;
+                    emit(&result)?;
+                    if !success {
+                        return Ok(6);
+                    }
+                }
+            }
+        },
+        Commands::Backup {
+            action,
+            snapshot,
+            destination,
+            execute,
+            timeout_secs,
+            stdout_file,
+            stderr_file,
+        } => {
+            if !execute {
+                emit(&backup::build_command(
+                    &c,
+                    &action,
+                    snapshot.as_deref(),
+                    destination.as_deref(),
+                )?)?
+            } else {
+                let _lock = c.lock()?;
+                ensure!(
+                    Config::load(&cli.config)?.digest()? == c.digest()?,
+                    "policy changed before backup execution"
+                );
+                let spec = backup::build_command(
+                    &c,
+                    &action,
+                    snapshot.as_deref(),
+                    destination.as_deref(),
+                )?;
+                let result = tools::run_with_logs(
+                    &spec,
+                    c.tools
+                        .get(&spec.tool)
+                        .context("backup tool not configured")?,
+                    timeout_secs,
+                    stdout_file.as_deref(),
+                    stderr_file.as_deref(),
+                )?;
+                let success = result.success;
+                emit(&result)?;
+                if !success {
+                    return Ok(6);
+                }
+            }
+        }
+        _ => bail!("unreachable command"),
+    }
+    Ok(0)
+}
+
+fn main() -> ExitCode {
+    if let Err(e) = ctrlc::set_handler(|| {
+        storageguard::CANCELLED.store(true, std::sync::atomic::Ordering::Relaxed)
+    }) {
+        eprintln!(
+            "{}",
+            json!({"ok":false,"error":format!("cannot install cancellation handler: {e}")})
+        );
+        return ExitCode::from(2);
+    }
+    match run(Cli::parse()) {
+        Ok(code) => ExitCode::from(code),
+        Err(e) => {
+            eprintln!("{}", json!({"ok":false,"error":format!("{e:#}")}));
+            ExitCode::from(2)
+        }
+    }
+}

@@ -63,6 +63,7 @@ The engineering source is preserved under `engineering/`, with native wiki pages
 ## Engineering closeout
 
 - [Documentation and release closeout](Engineering-Documentation-Closeout)
+- [StorageGuard: development storage and recovery CLI](StorageGuard)
 
 ## Game engines
 

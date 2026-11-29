@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-11-29",
+  "scope": "Rustic-default policy correction in 39 other current repositories, all on their default branches after Hover-App PR #52 passed its checks and merged. Athena is updated by the StorageGuard source publication itself.",
+  "new_bullet": "- Use Rustic as the owner-selected default recovery backend. Test the actual current CLI and backup/check/restore workflow; diagnose and repair encountered defects instead of rejecting it solely for an experimental label. Keep Restic as an explicit optional comparator/fallback; benchmark Kopia and ZPAQFranz when relevant. Never switch backends or migrate a repository silently. Use adaptive compression; maximum compression for cold data only when worthwhile. Compare ratio, speed, RAM, scratch space and lossless restoration. Use configured CLI adapters for Worktrunk, Agentdisk/Kondo audit, Czkawka/Dust, Git-Sizer and compatible Cargo/sccache/pnpm/uv caches. Agentdisk/Kondo classifications do not authorize deletion. Verify current interfaces, licensing and actual results; do not claim a tool is faster without measurements. See https://github.com/Herbertofury/Athena/tree/main/crates/storageguard for the implementation and tested command coverage.",
+  "updated_verified": 39,
+  "results": [
+    {
+      "repository": "Herbertofury/Gamesync",
+      "branch": "main",
+      "previous_blob": "9cfb7ee7f7fab73b909a62a600087cb65428ab91",
+      "commit": "5c80f56655f3aaa80aea936c9f82d303057db178",
+      "new_blob": "1341f1203f0d87dff554310bdae9283b5d32a991",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Sims4Foundry",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "bed9724a35437366ed45153057578ef7f286a743",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/GameSync-Next",
+      "branch": "main",
+      "previous_blob": "9083a82afe469650e4d3e3b4f1ed961a46ce9d0e",
+      "commit": "950898ad8d335c03a836b0f02868d3c67817ff51",
+      "new_blob": "d037aa2be30f7351abbd487023cd7f66bcc97611",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/UltraDeck",
+      "branch": "main",
+      "previous_blob": "d209cfc4dca4f32bdf17741f298d2709662f24ac",
+      "commit": "326c0b219cfa1c4df06bfc43483e39b9f873a30b",
+      "new_blob": "10c5a549f5d43c6fe1f8a2e01550ad7891208a06",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/FlipForge",
+      "branch": "main",
+      "previous_blob": "6058a836c2ccec20d118cb07ee6d199ea3ad9b7b",
+      "commit": "2c0a9089c8d940cd978f9d90c1d934effd44abf6",
+      "new_blob": "6a53abeeea3676d77ced10c0b1e8b60dbde66f1d",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/MO2R",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "57a55987ca9452833ccd3846510037e0a5736812",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/ProjectDump",
+      "branch": "main",
+      "previous_blob": "fda4e9104b69691e386a63b3092ac06ed9135b7e",
+      "commit": "b5d60c481696dd4c0f52b84e461f56a8c59f2a42",
+      "new_blob": "b0ee4bf9b2004165d181ace832e4e932fd21e54f",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Pinterest-Nocturne",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "69ee9b6c7bfa7dc87af5c8f2b8f2c18c66612f55",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Minecraft-Mod-Vault",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "1a6a4b83576bdafab5939b98409a96c218d76a3b",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/JetSetCraft",
+      "branch": "main",
+      "previous_blob": "d760b1828424198161d10b2dc885a39bc860a966",
+      "commit": "c7b0cdc9f4e59232f2b906e8ca17a19be17d8981",
+      "new_blob": "2d0f0211e0511e1a7bd26551dabdc9be7a5933d5",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Skyrim-Animation-Research",
+      "branch": "main",
+      "previous_blob": "68f29e58a2888261c83ed45199e91a1b945e3f53",
+      "commit": "b60277f789deaa2aff6c5209da28b3de73b12e47",
+      "new_blob": "2a093e45cac4b92c2cb6bf27096c4b3c31a757d6",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Project-Constellation",
+      "branch": "main",
+      "previous_blob": "8910bb8c23e6a5e19a68379ad3e083adc462c4a8",
+      "commit": "0ec60b4bc3c1c86c0cd1792cfbc5cae13bb25cb2",
+      "new_blob": "e02be25ed07bbbeec74911213eeecccdb93adf7d",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Enderloom",
+      "branch": "main",
+      "previous_blob": "f2462342e004f52f1a1decfb6466d867c8e8c600",
+      "commit": "fb07d05df9470ff2ee5668c0e4528728a77d2500",
+      "new_blob": "6a671206aeac817241f656686b47247c9a5f2f3c",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Minecraft-Combat-Style-Suite",
+      "branch": "main",
+      "previous_blob": "48484314494c8cf143fdf58f3bbe6cf87af51a41",
+      "commit": "f3a758ddf48018ccf5f049630bf0b89cf78a9a9c",
+      "new_blob": "4b41ef157cbb6fca1e83f75a13cdd761a70f52c1",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Herbertofury.github.io",
+      "branch": "main",
+      "previous_blob": "7d57f9970e9876360383adefd832f3d39ad73fe9",
+      "commit": "0d5a5ae053171c03bf2e21fd6fae0d8349fc6844",
+      "new_blob": "573bc8594c7977639cd9cbc9518ff6d3e85a2672",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/MediaForge",
+      "branch": "main",
+      "previous_blob": "c585bc0b8f603281d297b5f0d18eaf6273ffb806",
+      "commit": "44733857de37fa4b30c4a432873071bb0925c95c",
+      "new_blob": "cd3eec1b9e0072f31a3c77ccb2229a27566df19f",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Minecraft-Vulkan-Hybrid",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "e4c4e69feac44e0145d81c90dd3a26ffb10b26e0",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Bloom-and-Boom",
+      "branch": "main",
+      "previous_blob": "13b36fdce095891953ce1fb35209636a495a337e",
+      "commit": "e5866b715a12421b444781edeeb8a7c9376de5b0",
+      "new_blob": "6c31e21bf956cc7e34a63878115e0ac9c44e515d",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Hearth-and-Haul",
+      "branch": "main",
+      "previous_blob": "e272525b4f2d2ee8b6aecd1570a5f404f4dc4e71",
+      "commit": "8d98e69f2f8577d3da9c901875bc6f5d95caca6e",
+      "new_blob": "45899e65711944f6e06b8c886f3448262ba07706",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/TD1-Occult-Hybrid-Apex",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "dec3674a941f884e4b1fc296da7dc1eb1c722de9",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/TS4-Accelerator",
+      "branch": "main",
+      "previous_blob": "4aea2bf48ab3b99b17ed4ffbd2cf52f2521be6a0",
+      "commit": "cd74129c0944bb12807847d51641b5be6a261734",
+      "new_blob": "c85f7042b15e99e047e8a812eaf555c1af0b7f1c",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Advent-of-Ascension",
+      "branch": "main",
+      "previous_blob": "f9e6086def74eb0975b05594fbf401e49165c2ac",
+      "commit": "44b8f9ca4a1cf69946b8f1bf3c355f70599c71dd",
+      "new_blob": "e390d260e68908dcd2cd903105715ffdca19ab3b",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Minecraft-Mods",
+      "branch": "main",
+      "previous_blob": "b727b122d5db10f03a8777765c74f14db8cc4714",
+      "commit": "52b9def8ac3a2f46b030fffc026af2b3265e0e2e",
+      "new_blob": "82054df3a6b302b58f1e3f57dce46dbd9be55d38",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Games",
+      "branch": "main",
+      "previous_blob": "f2c472133072e9fcc1e28ccf9d8444f33fd779eb",
+      "commit": "abd65ecb9554f819a0eb17bad5fabf38be94be73",
+      "new_blob": "7de8aad6c6a121ee39bdbf1fe6477ddd300e2523",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Noxviola",
+      "branch": "main",
+      "previous_blob": "3c3bf482d80e904f55effec879df9271b60e7d6d",
+      "commit": "76fd842d2e9f348e3580f4ca3d9d2be587a0641a",
+      "new_blob": "40ad1485c57b318c940a6f51cd829317194953f6",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/CrownFold",
+      "branch": "main",
+      "previous_blob": "d2c8d4b3c0774d47d972715c49e35ea7a7f454e5",
+      "commit": "81fcb801ce3a47e01f97f66757f0057cdabd68e0",
+      "new_blob": "5c54eb72a56f851ca7ce6b8ec4bb131177d1c6af",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Modhunter",
+      "branch": "main",
+      "previous_blob": "c8470771c54ffb2d5b3d2aa8c162cbc969c4f612",
+      "commit": "75d2600be588e9df869ba139a0e3c6d653dd5d31",
+      "new_blob": "f390807060602da55c74c7b2e71f8c5917ce9621",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/External-CAS",
+      "branch": "main",
+      "previous_blob": "db1c623a3ff8d45b85e0a1ca688d0cba57542c3a",
+      "commit": "25abe5f4fc886d6c767d3c51cc316eea5e7fe865",
+      "new_blob": "58a8566ce0a2d0bc785c0908edfdc17a0482a048",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/ruffle-external-cas",
+      "branch": "master",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "9fd5da3e66efd01658a079cfc5e608f15313cd66",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Skyrim-Mod-Workbench",
+      "branch": "main",
+      "previous_blob": "d80b48fd4ce09cbcf94b71521c9818410aa645e6",
+      "commit": "ffa0ae09209398dc5bfc3d263fae0c4458937c88",
+      "new_blob": "63ba02db2803423d41f5814b6445061dee973f46",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Computer-Link",
+      "branch": "main",
+      "previous_blob": "3e07584ddcfe943a98adb6af22dd111a9c27718e",
+      "commit": "afe2188eb67180829d78abd7ee22755b513844a2",
+      "new_blob": "82057932a26900f9871e43fadd10812419de4707",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Modding-Knowledge",
+      "branch": "main",
+      "previous_blob": "8904a40969d9f2656eb3f1bb0f6fa8a292093f6d",
+      "commit": "0b32a83fb8966b75c6aeaa41370340f632ffcdde",
+      "new_blob": "d1f2df69fb14b152b0a161d93f447743cadea643",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/memories",
+      "branch": "main",
+      "previous_blob": "52a2999ff046df5987e1196227112c02fd4271dc",
+      "commit": "01e1691171b691a5905439ccb06bca574230e756",
+      "new_blob": "4a97dc536d7f7d7940ca9231abfe0b1af83a6b01",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Direvanity",
+      "branch": "main",
+      "previous_blob": "28b30efa3e50416fbc01756100c3161cd54de5f8",
+      "commit": "1629300954171582e0307cfdc2fc9787b1d7897b",
+      "new_blob": "8629ef3f2eaa3608ee0071ef9ab63a9a73f5328c",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/INTA",
+      "branch": "main",
+      "previous_blob": "df04f3359798a946b8c2a86db7cdbecef5580b9b",
+      "commit": "9ff56889474f7c59628ba81ae6e494176cab43bb",
+      "new_blob": "b6660a67b9dcb50ff641a777012dac5c7813ea9f",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/wardline",
+      "branch": "main",
+      "previous_blob": "e5fcd7fc0f887bfe54c92c0c862f58ec278c5e34",
+      "commit": "dc6223156dcd45bdc3e1e7d4c4fb5aa7772b5696",
+      "new_blob": "f4389174e735aec434e2645028f1f883988c34e3",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/INTA-checklist-publication-preflight",
+      "branch": "main",
+      "previous_blob": "e5fcd7fc0f887bfe54c92c0c862f58ec278c5e34",
+      "commit": "116c86b4754723abb556546c5a494e0f597290d3",
+      "new_blob": "f4389174e735aec434e2645028f1f883988c34e3",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Profit-Nova",
+      "branch": "main",
+      "previous_blob": "e5fcd7fc0f887bfe54c92c0c862f58ec278c5e34",
+      "commit": "a1237f8c72b411ce47c46eddbb95b1685a40259c",
+      "new_blob": "f4389174e735aec434e2645028f1f883988c34e3",
+      "verified": true,
+      "status": "updated_verified"
+    },
+    {
+      "repository": "Herbertofury/Hover-App",
+      "branch": "main",
+      "previous_blob": "e5fcd7fc0f887bfe54c92c0c862f58ec278c5e34",
+      "commit": "df0d7ddfc7671f3f4b2ac1add7a09c0d3c42e08f",
+      "new_blob": "f4389174e735aec434e2645028f1f883988c34e3",
+      "verified": true,
+      "status": "updated_verified",
+      "policy_branch": "owner/storage-governance-v1",
+      "policy_commit": "66619fb83f4d5335da8cb9390bf037902958419a",
+      "pull_request": "https://github.com/Herbertofury/Hover-App/pull/52",
+      "merged": true,
+      "required_checks": {
+        "verify (1.99.0)": "success",
+        "verify (1.95.0)": "success"
+      },
+      "default_branch_blob_readback": "f4389174e735aec434e2645028f1f883988c34e3"
+    }
+  ]
+}

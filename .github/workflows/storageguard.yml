@@ -1,0 +1,143 @@
+name: StorageGuard native CLI
+on:
+  push:
+    branches: [main, feat/storageguard-cli]
+    tags: ['storageguard-v*']
+    paths: ['crates/storageguard/**', '.github/workflows/storageguard.yml']
+  pull_request:
+    paths: ['crates/storageguard/**', '.github/workflows/storageguard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: storageguard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: crates/storageguard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - name: Formatting
+        run: cargo +1.100.1 fmt -- --check
+      - name: Functional and adversarial tests
+        run: cargo +1.100.1 test --locked --all-targets
+      - name: Strict compiler lint
+        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
+      - name: Fetch checksum-pinned Rustic 0.12.0 for native recovery proof
+        shell: pwsh
+        run: |
+          $storageTarget = 'x86_64-unknown-linux-musl'
+          $storageExpected = 'c7dc0772bb6e81f9acdcd7c2642c076c99455b20e3a57b2dfc1b7caee0035184'
+          if ($IsWindows) {
+            $storageTarget = 'x86_64-pc-windows-msvc'
+            $storageExpected = '792bb1ecf32b9a01144f0316b5c1cb1e3e23fc20a8d9c2362e067d266e6ddfc9'
+          }
+          $storageToolDir = Join-Path $PWD '.storageguard-ci-tools'
+          New-Item -ItemType Directory -Path $storageToolDir | Out-Null
+          $storageArchive = Join-Path $storageToolDir 'rustic.tar.gz'
+          Invoke-WebRequest -Uri "https://github.com/rustic-rs/rustic/releases/download/v0.12.0/rustic-v0.12.0-$storageTarget.tar.gz" -OutFile $storageArchive
+          if ((Get-FileHash -Algorithm SHA256 $storageArchive).Hash.ToLowerInvariant() -ne $storageExpected) { throw 'Rustic archive checksum mismatch' }
+          tar -xzf $storageArchive -C $storageToolDir
+          if ($LASTEXITCODE -ne 0) { throw 'Rustic archive extraction failed' }
+          $storageExecutables = @(Get-ChildItem -Path $storageToolDir -Recurse -File | Where-Object { $_.Name -eq 'rustic' -or $_.Name -eq 'rustic.exe' })
+          if ($storageExecutables.Count -ne 1) { throw 'Expected exactly one Rustic executable' }
+          "STORAGEGUARD_RUSTIC_BIN=$($storageExecutables[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "STORAGEGUARD_BACKUP_EVIDENCE=$PWD/rustic-round-trip.json" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Native Rustic backup, full-data check, and independent restore comparison
+        run: cargo +1.100.1 test --locked --test backup_cli rustic_round_trip -- --ignored --nocapture
+      - name: Build portable CLI
+        run: cargo +1.100.1 build --locked --release
+      - name: CLI smoke (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./target/release/storageguard --version
+          ./target/release/storageguard tools list
+          ./target/release/storageguard hash ./target/release/storageguard > storageguard.sha256.json
+      - name: CLI smoke (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          .\target\release\storageguard.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Windows version smoke failed' }
+          .\target\release\storageguard.exe tools list
+          if ($LASTEXITCODE -ne 0) { throw 'Windows command inventory smoke failed' }
+          .\target\release\storageguard.exe hash .\target\release\storageguard.exe | Out-File -Encoding utf8 storageguard.sha256.json
+          if ($LASTEXITCODE -ne 0) { throw 'Windows binary hashing failed' }
+      - name: Package a single portable folder
+        shell: pwsh
+        run: |
+          $storagePackage = Join-Path $PWD 'StorageGuard'
+          New-Item -ItemType Directory -Path $storagePackage | Out-Null
+          $storageBinary = 'target/release/storageguard'
+          if ($IsWindows) { $storageBinary += '.exe' }
+          Copy-Item $storageBinary $storagePackage
+          Copy-Item README.md,LICENSE-MIT,THIRD-PARTY-NOTICES.txt,storageguard.sha256.json,rustic-round-trip.json $storagePackage
+          Copy-Item docs $storagePackage -Recurse
+          Copy-Item evidence $storagePackage -Recurse
+          $storageArchive = "storageguard-$env:RUNNER_OS-$env:RUNNER_ARCH"
+          if ($IsWindows) {
+            $storageArchive += '.zip'
+            Compress-Archive -Path $storagePackage -DestinationPath $storageArchive
+          } else {
+            $storageArchive += '.tar.gz'
+            tar -czf $storageArchive -C $PWD StorageGuard
+            if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          }
+          $storageHash = (Get-FileHash -Algorithm SHA256 $storageArchive).Hash.ToLowerInvariant()
+          "$storageHash  $storageArchive" | Out-File -FilePath "$storageArchive.sha256" -Encoding ascii
+      - name: Retain exact candidate binary and guide
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storageguard-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          path: |
+            crates/storageguard/storageguard-*.zip
+            crates/storageguard/storageguard-*.tar.gz
+            crates/storageguard/storageguard-*.sha256
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/storageguard-v'))
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Plan immutable version publication
+        id: publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 crates/storageguard/ci/release.py plan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.publication.outputs.publish == 'true'
+        with:
+          pattern: storageguard-*
+          path: storageguard-release
+          merge-multiple: true
+      - name: Verify native artifacts, published Wiki and release receipt
+        if: steps.publication.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 crates/storageguard/ci/release.py verify
+      - name: Publish validated portable candidate without overwriting a version
+        if: steps.publication.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 crates/storageguard/ci/release.py publish
