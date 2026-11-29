@@ -18,4 +18,6 @@ Policy wording is repository engineering guidance, not a new authorization grant
 
 ## Additive owner directives
 
-When adopting guidance into a new repository, append project-owned root AGENTS.md references to the [CLI-first execution standard](../CLI_FIRST_EXECUTION.md) and [pre-release optimization standard](../PRE_RELEASE_OPTIMIZATION.md), without replacing local instructions or editing pinned snapshots. Apply the CLI-first rule to all tasks and release checks; these additive policies are outside the versioned 16-document snapshot bundle. Existing external host/branch permissions still apply.
+When adopting guidance into a new repository, append project-owned root AGENTS.md references to the [CLI-first execution standard](../CLI_FIRST_EXECUTION.md) and [pre-release optimization standard](../PRE_RELEASE_OPTIMIZATION.md), without replacing local instructions or editing pinned snapshots. Apply the CLI-first rule to all tasks and release checks; these additive policies are outside the versioned snapshot bundle. Existing external host/branch permissions still apply.
+
+For a material change, open only the relevant lanes from the pinned [Portfolio Pillars](../PORTFOLIO_PILLARS.md). Each changed surface gets proportionate evidence; there is no per-command audit or automatic background propagation.

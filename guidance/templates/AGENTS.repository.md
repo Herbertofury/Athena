@@ -12,6 +12,10 @@ Approach authorized work **Aggressively, eagerly, ambitiously, intelligently, cr
 - Test affected real workflows, including failure/retry/cancellation/restart where relevant. Distinguish fixture tests, builds, remote publication, served assets and native acceptance. State exactly what remains untested.
 - Keep durable, concise checkpoints and exact next actions. Finish accepted work with evidence; stop when acceptance is met rather than loop indefinitely. Never manufacture results or claim uninterrupted execution.
 
+## Portfolio pillars
+
+Read the pinned `.agents/athena/PORTFOLIO_PILLARS.md` index, or [the canonical index](https://github.com/Herbertofury/Athena/blob/main/guidance/PORTFOLIO_PILLARS.md) if not installed. Open only applicable rules. Give usability, usefulness, interactability, helpfulness and instant access independent evidence when changing a user-facing surface; keep repo-specific scope in the owning repository.
+
 ## Local-first routing
 
 Project-specific setup, commands, architecture, product constraints and acceptance criteria remain in project-owned `AGENTS.md` and scoped files. Do not copy them into this shared core. Stronger local requirements remain intact; actual harness precedence and higher-priority instructions govern conflicts.
