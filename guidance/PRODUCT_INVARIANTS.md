@@ -123,3 +123,11 @@ Optimize orchestration waste, repeated discovery, redundant polling, and avoidab
 **Boundaries.** A to-do entry is context, not new permission to publish, spend, delete, expand access, or change unrelated scope. Respect the latest user priorities, environment limits and other active work. An inaccessible hub does not halt independent work: record the missing check and continue safely. Avoid ceremonial audits, repeated rediscovery, or opportunistic backlog work that delays the requested result.
 
 **Acceptance test.** Did we check the relevant to-dos, advance sensible authorized adjacent work, avoid duplicate effort, and update only the statuses supported by evidence?
+
+
+## 20. Independent actions and responsive controls
+**Rule.** A running, waiting, cancelled or failed action must not stall an unrelated action or make the product unusable. Core navigation, input, feedback and other available features remain usable during expensive work.
+
+**Required behavior.** Keep expensive computation and blocking I/O off the UI, input, rendering or game loop. Scope status, errors, cancellation and mutable state to the job and resource; bound workers and queues, apply backpressure without blocking interaction, and prevent heavy jobs from starving quick ones. Reuse event-driven scheduling, coalesce equivalent reads where sound, and keep optional work cold until needed. A job may wait only where a real data dependency, shared-resource conflict or safety requirement exists. Limit that wait to the affected resource/action, show why and what the user can do next, and keep unrelated work usable. Do not permit racing writes or corrupt saves to manufacture parallelism.
+
+**Acceptance test.** In the real affected runtime, start a representative slow action and operate an independent feature while it runs. Verify usable input/navigation, isolated progress and errors, and that cancellation or failure does not strand either workflow or allow a late result to replace newer state. For mascot-enabled products, also prove that spawning and animating a representative batch leaves controls usable at the same active count and fidelity. Exercise a legitimate conflict where applicable and prove only the affected operation waits. Use the [performance acceptance method](PERFORMANCE_ACCEPTANCE.md#concurrent-interaction-proof) for measured proof.

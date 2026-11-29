@@ -64,6 +64,15 @@ Prefer representative before/after evidence on the same workload and result iden
 
 Measurement noise may justify a small explicit tolerance, but it must not become a hidden regression budget.
 
+## Concurrent interaction proof
+For changes that can affect scheduling, expensive work, shared resources or responsiveness, exercise [independent actions](PRODUCT_INVARIANTS.md#20-independent-actions-and-responsive-controls) in the real supported runtime. Use the same representative jobs and complete results before and after:
+
+1. Run a heavy job and then operate one independent action and ordinary navigation/input. Compare interaction delay (tail latency or frame/tick time as appropriate), both completion times and relevant resource peaks. Use the product's budget and measurement noise; an average alone cannot hide hitches or starvation.
+2. Cancel or fail one job under load, verify the other continues, and check stale completion cannot overwrite newer state. When two actions legitimately conflict, verify only the affected resource waits and surfaces a useful explanation.
+3. Report the measured gain only if equivalent end-to-end work and responsiveness are protected; moving the stall, lowering fidelity, hiding an unavailable feature or increasing workers until the machine saturates is not a win. Use focused repeatable cases, not new permanent monitoring or a full benchmark for unrelated changes.
+
+For mascots and other animated scenes, start a representative batch and interact while the first assets decode and during sustained animation. Compare at the same active count, original assets, animation timing, resolution, effects, sound and controls. Profile the causal path: decoding, rendering/compositing, frame dispatch or resource contention. Favor shared immutable assets/caches, incremental work and bounded scheduling that completes the same batch; use a verified Rust/native hot path when it wins end to end. A mascot cap, skipped poses/frames, reduced fidelity or hiding busy mascots is not the fix.
+
 ## Ratchet rule
 Once a candidate wins the zero-loss gate, promote it as the reusable baseline and preserve the benchmark/regression evidence when practical. Future work compares against the strongest verified baseline, not an older slower one.
 

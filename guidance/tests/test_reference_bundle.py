@@ -30,6 +30,16 @@ class ReferenceBundleTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(first)) as archive:
             self.assertEqual(set(archive.namelist()), set(manifest['files']) | {'REFERENCE-MANIFEST.json'})
         self.assertEqual(bundle.verify(ROOT, first)['documents'], len(manifest['files']))
+    def test_action_independence_is_routed_in_the_packaged_release(self):
+        with zipfile.ZipFile(io.BytesIO(bundle.build(ROOT))) as archive:
+            rules = archive.read('PRODUCT_INVARIANTS.md').decode('utf-8')
+            index = archive.read('PORTFOLIO_PILLARS.md').decode('utf-8')
+            perf = archive.read('PERFORMANCE_ACCEPTANCE.md').decode('utf-8')
+        self.assertIn(20, bundle.checked_release(ROOT)['invariantIds'])
+        self.assertIn('20. Independent actions and responsive controls', rules)
+        self.assertIn('PRODUCT_INVARIANTS.md#20-independent-actions-and-responsive-controls', index)
+        self.assertIn('## Concurrent interaction proof', perf)
+
     def test_tamper_not_accepted_even_with_self_consistent_archive(self):
         data = self.changed(lambda name, data: (name, data.replace(b'Athena', b'athena')))
         with self.assertRaises(ValueError): bundle.verify(ROOT, data)
