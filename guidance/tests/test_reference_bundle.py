@@ -21,7 +21,15 @@ class ReferenceBundleTests(unittest.TestCase):
     def test_repeatable_complete_reference(self):
         first = bundle.build(ROOT)
         self.assertEqual(first, bundle.build(ROOT))
-        self.assertEqual(bundle.verify(ROOT, first)['documents'], 16)
+        manifest = bundle.checked_release(ROOT)
+        self.assertTrue({
+            'PORTFOLIO_PILLARS.md',
+            'FIVE_PRODUCT_EXPERIENCE_PILLARS.md',
+            'PRODUCT_INVARIANTS.md',
+        } <= set(manifest['files']))
+        with zipfile.ZipFile(io.BytesIO(first)) as archive:
+            self.assertEqual(set(archive.namelist()), set(manifest['files']) | {'REFERENCE-MANIFEST.json'})
+        self.assertEqual(bundle.verify(ROOT, first)['documents'], len(manifest['files']))
     def test_tamper_not_accepted_even_with_self_consistent_archive(self):
         data = self.changed(lambda name, data: (name, data.replace(b'Athena', b'athena')))
         with self.assertRaises(ValueError): bundle.verify(ROOT, data)
