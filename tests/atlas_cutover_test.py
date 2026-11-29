@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.verify_atlas_cutover import SNAPSHOT, verify, verify_wiki
 
@@ -102,6 +103,20 @@ class CutoverRecovery(unittest.TestCase):
         self.manifest['files'][0]['bytes'] += 1
         with self.assertRaisesRegex(ValueError, 'Source byte count mismatch'):
             self.run_verify()
+
+    def test_rejects_invalid_blob_size_before_batch(self):
+        self.manifest['files'][0]['bytes'] = -1
+        with self.assertRaisesRegex(ValueError, 'Invalid source blob metadata'):
+            self.run_verify()
+
+    def test_rejects_wrong_same_length_hash_in_batch(self):
+        self.manifest['files'][0]['source_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'Source hash mismatch'):
+            self.run_verify()
+
+    def test_supports_blobs_larger_than_the_batch_target(self):
+        with patch('scripts.verify_atlas_cutover.BATCH_SIZE', 1):
+            self.assertEqual(self.run_verify()['source_recovery'], 'verified')
 
     def test_rejects_different_source_revision(self):
         self.manifest['source_revision'] = 'a' * 40
