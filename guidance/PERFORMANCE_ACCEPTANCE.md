@@ -19,6 +19,8 @@ For an explicitly requested performance task, a candidate passes only when:
 
 For substantive non-performance changes that touch a hot path, a measured speedup is not mandatory when no safe opportunity exists, but the bounded free-speed pass and no-material-regression rule still apply.
 
+For an addition, compare the same existing workflow on the proven baseline and the candidate: before the addition is used, on actual first use, and under representative overlap where relevant. Check tail latency and resource cost rather than only feature throughput. For a pillar or other governance change, review its real enforcement path: no additional default agent loading, checks, startup work, or CI unless narrowly justified; use existing gates or measure the added route when it actually changes execution. Capture a verified no-loss gain when available; otherwise record why none was found without claiming a gain.
+
 ## Multi-dimensional zero-loss gate
 Protect every relevant dimension, not only the metric being optimized. Depending on the workload this can include:
 - correctness, complete result count, feature coverage, fidelity, compatibility, determinism, data safety, and QoL;
