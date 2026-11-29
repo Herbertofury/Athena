@@ -71,23 +71,31 @@ def remote_version(c):
     return api(f"{prefix}/releases/tags/{escaped}"), api(f"{prefix}/git/ref/tags/{escaped}")
 
 
-def verify_tag(c, tag):
+def tag_commit(c, tag):
     require(tag is not None, "expected version tag is absent")
     obj = tag["object"]
     for _ in range(8):
         if obj["type"] == "commit":
-            require(obj["sha"] == c["head"], "version tag points to different source; refusing mismatched artifacts")
-            return
+            return obj["sha"]
         require(obj["type"] == "tag", "version tag has unsupported target type")
         obj = api(f"repos/{c['repository']}/git/tags/{obj['sha']}")["object"]
     raise RuntimeError("version tag nesting exceeds expected bounds")
 
 
+def verify_tag(c, tag):
+    require(tag_commit(c, tag) == c["head"], "version tag points to different source; refusing mismatched artifacts")
+
+
 def eligible(c):
     release, tag = remote_version(c)
-    if release is not None or (c["main"] and tag is not None):
+    if release is not None:
         print(f"Preserving existing version {c['tag']}; no assets, release or tag will be overwritten.")
         return False
+    if c["main"] and tag is not None:
+        if tag_commit(c, tag) != c["head"]:
+            print(f"Preserving existing tag {c['tag']} at a different commit; publication skipped.")
+            return False
+        print(f"Resuming unpublished tag {c['tag']} at the exact candidate commit.")
     if not c["main"]:
         verify_tag(c, tag)
     return True
@@ -104,36 +112,50 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def validate_member(name):
+def validate_member(name, is_directory=False):
     path = PurePosixPath(name)
     require("\\" not in name and not path.is_absolute() and ".." not in path.parts,
             "unsafe archive member")
     require(path.parts and path.parts[0] == "StorageGuard", "archive must contain one StorageGuard top-level folder")
+    canonical = path.as_posix()
+    require(name == canonical or (is_directory and name == canonical + "/"), "noncanonical archive member")
+    return canonical
 
 
 def archive_files(path):
     result = {}
+    seen = set()
+
+    def record(name, is_directory):
+        canonical = validate_member(name, is_directory)
+        # Windows extracts case-insensitively. Check every entry, including
+        # directories, so different archive spellings cannot alias one target.
+        key = canonical.casefold()
+        require(key not in seen, "duplicate or case-aliased archive member")
+        seen.add(key)
+
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
             for member in archive.infolist():
-                validate_member(member.filename)
+                record(member.filename, member.is_dir())
                 require(not stat.S_ISLNK(member.external_attr >> 16), "release archive contains a symbolic link")
                 if not member.is_dir():
-                    require(member.filename not in result, "duplicate archive member")
                     result[member.filename] = archive.read(member)
     else:
         with tarfile.open(path, "r:gz") as archive:
             for member in archive.getmembers():
-                validate_member(member.name)
+                record(member.name, member.isdir())
                 require(member.isfile() or member.isdir(), "release archive contains a non-regular entry")
                 if member.isfile():
-                    require(member.name not in result, "duplicate archive member")
                     result[member.name] = archive.extractfile(member).read()
     return result
 
 
 def verify_artifacts():
     verified = []
+    candidate_files = [Path("README.md"), Path("LICENSE-MIT"), Path("THIRD-PARTY-NOTICES.txt")]
+    for directory in ("docs", "evidence"):
+        candidate_files.extend(sorted(p.relative_to(PACKAGE) for p in (PACKAGE / directory).rglob("*") if p.is_file()))
     for platform, name, binary in [
         ("linux", "storageguard-Linux-X64.tar.gz", "storageguard"),
         ("windows", "storageguard-Windows-X64.zip", "storageguard.exe"),
@@ -145,10 +167,13 @@ def verify_artifacts():
         archive_digest = sha256(path.read_bytes())
         require(words[0] == archive_digest, f"archive checksum mismatch: {name}")
         files = archive_files(path)
+        expected = {f"StorageGuard/{relative.as_posix()}" for relative in candidate_files}
+        expected.update(f"StorageGuard/{relative}" for relative in (binary, "storageguard.sha256.json", "rustic-round-trip.json"))
+        require(set(files) == expected, f"archive file set differs from the exact candidate package: {name}")
         actual_binary = sha256(files[f"StorageGuard/{binary}"])
         declared = json.loads(files["StorageGuard/storageguard.sha256.json"].decode("utf-8-sig"))
         require(actual_binary == declared["sha256"], f"bundled executable hash mismatch: {name}")
-        for relative in [Path("README.md"), Path("LICENSE-MIT"), Path("THIRD-PARTY-NOTICES.txt"), *sorted(Path("docs").joinpath(p.relative_to(PACKAGE / "docs")) for p in (PACKAGE / "docs").rglob("*") if p.is_file())]:
+        for relative in candidate_files:
             packaged = files[f"StorageGuard/{relative.as_posix()}"]
             source = (PACKAGE / relative).read_bytes()
             require(packaged.replace(b"\r\n", b"\n") == source.replace(b"\r\n", b"\n"), f"packaged documentation differs: {relative}")
@@ -268,7 +293,8 @@ def publish(c):
     subprocess.run(["python3", "guidance/tools/release_checkout.py", "--receipt", str(RECEIPT), "--head", git("rev-parse", "HEAD")], check=True)
     if not eligible(c):
         return
-    if c["main"]:
+    _, existing_tag = remote_version(c)
+    if c["main"] and existing_tag is None:
         # Atomic create refuses a concurrent pre-existing tag. gh --target alone
         # could otherwise reuse a tag created between checking and publishing.
         api(f"repos/{c['repository']}/git/refs", {"ref": f"refs/tags/{c['tag']}", "sha": c["head"]})

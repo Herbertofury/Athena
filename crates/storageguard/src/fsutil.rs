@@ -202,7 +202,7 @@ impl SafeRoot {
 
     fn open_leaf(&self, parent: &Dir, name: &Path, mutation: bool) -> Result<File> {
         let metadata = parent.symlink_metadata(name)?;
-        regular_kind(&metadata)?;
+        let kind = regular_kind(&metadata)?;
         #[cfg(windows)]
         if mutation {
             use cap_std::fs::MetadataExt;
@@ -216,7 +216,11 @@ impl SafeRoot {
         options
             .read(true)
             .follow(FollowSymlinks::No)
-            .maybe_dir(true);
+            // cap-primitives removes FILE_SHARE_DELETE for directory-capable
+            // opens to pin ancestors. Regular-file readers must keep their
+            // default sharing so they can inspect our held DELETE handle.
+            // Mutation handles still explicitly deny write/delete sharing.
+            .maybe_dir(kind == EntryKind::Directory);
         #[cfg(unix)]
         {
             use cap_fs_ext::OpenOptionsSyncExt;

@@ -57,7 +57,7 @@ fn quarantine_and_restore_preserve_bytes_and_unselected_source() {
     let f = Fixture::new();
     let p = f.make(Action::Quarantine);
     let j = f.apply(&p).unwrap();
-    assert_eq!(j.status, "quarantined");
+    assert_eq!(j.status, "quarantined", "execution receipt: {j:#?}");
     assert!(!f.config.dev_root.join("build-output/a.bin").exists());
     assert_eq!(
         fs::read(f.config.dev_root.join(&j.entries[0].staged)).unwrap(),
@@ -86,7 +86,7 @@ fn approved_delete_removes_only_exact_files_and_reports_no_fictitious_free_space
     let f = Fixture::new();
     let p = f.make(Action::Delete);
     let j = f.apply(&p).unwrap();
-    assert_eq!(j.status, "deleted");
+    assert_eq!(j.status, "deleted", "execution receipt: {j:#?}");
     assert!(j.entries.iter().all(|e| e.state == "deleted"));
     assert!(!f.config.dev_root.join("build-output/a.bin").exists());
     assert!(f.config.dev_root.join("keep.txt").exists());
@@ -163,7 +163,7 @@ fn exclusions_inside_disposable_roots_preserve_protected_files() {
     let p = f.make(Action::Delete);
     assert_eq!(p.payload.skipped.len(), 1);
     let j = f.apply(&p).unwrap();
-    assert_eq!(j.status, "deleted");
+    assert_eq!(j.status, "deleted", "execution receipt: {j:#?}");
     assert_eq!(
         fs::read(protected.join("save.dat")).unwrap(),
         b"unique data"

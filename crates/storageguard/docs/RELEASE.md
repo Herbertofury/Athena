@@ -24,15 +24,17 @@ the official distribution; it is not silently installed or bundled.
 ## Publication and evidence
 
 After both native jobs pass, a push to `main` may publish the first prerelease for
-the version in `Cargo.toml`. An existing version tag or release is preserved and
-causes main-push publication to skip. A push of an explicit `storageguard-vVERSION`
+the version in `Cargo.toml`. An existing release or a version tag pointing to a
+different commit is preserved and causes main-push publication to skip. An
+unpublished tag at the exact candidate commit may resume publication without
+changing that tag. A push of an explicit `storageguard-vVERSION`
 tag may publish only when the tag matches the Cargo version and points to the
 exact tested commit; an existing release is never replaced. A new version requires
 a deliberate version bump. Tags and assets are never force-updated or overwritten.
 
 Before publication, the release job independently reads back both native job
 conclusions, verifies archive and bundled executable hashes, checks the packaged
-guide/license/notices/docs, and clones the actual public Wiki. Its `StorageGuard.md`
+exact package file set and guide/license/notices/docs/evidence, and clones the actual public Wiki. Its `StorageGuard.md`
 must byte-match `wiki/StorageGuard.md` from the candidate and the live `Home.md`
 must link to it. A missing or stale live Wiki blocks publication even when its
 repository source exists. The existing Athena Wiki workflow publishes source
@@ -44,7 +46,8 @@ artifact hashes, recorded optimization assessments and stack decisions, actual
 published Wiki commit, and known limits. Athena's release receipt validator checks
 its structure after the real evidence checks; structural validity alone does not
 prove execution. If tag creation succeeds but later publication fails, the tag is
-retained for inspection instead of deleted or silently reused on a later main push.
+retained. A rerun can recover only while no release exists and the tag still
+resolves to the exact tested candidate; the complete evidence gates run again.
 
 Read README.md for setup and exact commands. No personal drive letters or
 installation paths are compiled into the program. The tool never starts cleanup

@@ -152,6 +152,29 @@ fn readonly_windows_file_is_not_moved_or_unprotected() {
     fs::set_permissions(&path, permissions).unwrap();
 }
 
+#[cfg(windows)]
+#[test]
+fn verification_reads_share_our_delete_handle_without_allowing_writers() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Storage::FileSystem::{DELETE, FILE_GENERIC_READ, FILE_SHARE_READ};
+    let (temp, root) = fixture();
+    let expected = root.inspect(Path::new("source"), true).unwrap();
+    let path = temp.path().join("source");
+    // Match StorageGuard's mutation-handle permissions and sharing. Its
+    // verification reader must coexist with DELETE access without permitting
+    // another writer or deleter to acquire a conflicting handle.
+    let held = fs::OpenOptions::new()
+        .access_mode(FILE_GENERIC_READ | DELETE)
+        .share_mode(FILE_SHARE_READ)
+        .open(&path)
+        .unwrap();
+    assert_eq!(root.inspect(Path::new("source"), true).unwrap(), expected);
+    assert!(fs::OpenOptions::new().write(true).open(&path).is_err());
+    assert!(fs::remove_file(&path).is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"reviewed bytes");
+    drop(held);
+}
+
 #[cfg(unix)]
 #[test]
 fn leaf_links_and_staging_parent_links_are_never_followed() {
