@@ -2,7 +2,8 @@
   "reviewed_on": "2026-11-29",
   "toolchain": {
     "version": "1.100.1",
-    "source": "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/"
+    "source": "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/",
+    "release_notes": "https://doc.rust-lang.org/releases.html"
   },
   "direct_resolutions": [
     {
@@ -54,23 +55,59 @@
       "version": "0.61.2"
     }
   ],
-  "resolution_note": "Cargo resolved the highest compatible registry versions on this date; the lockfile pins all transitive packages. Platform/runtime acceptance is recorded separately.",
+  "resolution_note": "Actual cargo update --dry-run on 2026-11-29 reported 0 changes to the highest Rust 1.100-compatible registry resolutions. No production dependencies were added by this hardening/optimization pass. The lockfile pins transitive packages; final source hashes and native acceptance are separate evidence.",
   "github_actions": [
     {
       "repository": "actions/checkout",
       "release": "v7.0.1",
-      "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+      "commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "latest_release_api": "https://api.github.com/repos/actions/checkout/releases/latest",
+      "published_at": "2026-07-20T15:10:05Z",
+      "release_url": "https://github.com/actions/checkout/releases/tag/v7.0.1"
     },
     {
       "repository": "actions/upload-artifact",
       "release": "v7.0.2",
-      "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+      "commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "latest_release_api": "https://api.github.com/repos/actions/upload-artifact/releases/latest",
+      "published_at": "2026-10-07T10:08:14Z",
+      "release_url": "https://github.com/actions/upload-artifact/releases/tag/v7.0.2"
     },
     {
       "repository": "actions/download-artifact",
       "release": "v8.0.2",
-      "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+      "commit": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "latest_release_api": "https://api.github.com/repos/actions/download-artifact/releases/latest",
+      "published_at": "2026-10-07T10:09:51Z",
+      "release_url": "https://github.com/actions/download-artifact/releases/tag/v8.0.2"
     }
   ],
-  "older_version_holds": []
+  "older_version_holds": [],
+  "review_scope": "StorageGuard 0.2.0 shipping native runtime, backup adapters, and pinned release actions; final native acceptance is recorded separately.",
+  "rustup": {
+    "version": "1.29.3",
+    "source": "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
+    "observed_local_version": "rustup 1.29.3 (edbc831ce 2026-11-02)"
+  },
+  "backup_backends": [
+    {
+      "id": "rustic",
+      "version": "0.12.0",
+      "default": true,
+      "latest_release_api": "https://api.github.com/repos/rustic-rs/rustic/releases/latest",
+      "release": "https://github.com/rustic-rs/rustic/releases/tag/v0.12.0",
+      "published_at": "2026-11-17T23:34:49Z",
+      "local_version": "rustic v0.12.0"
+    },
+    {
+      "id": "restic",
+      "version": "0.20.0",
+      "default": false,
+      "explicit_alternative": true,
+      "latest_release_api": "https://api.github.com/repos/restic/restic/releases/latest",
+      "release": "https://github.com/restic/restic/releases/tag/v0.20.0",
+      "published_at": "2026-11-19T12:11:52Z",
+      "local_version": "restic 0.20.0 compiled with go1.27.4 on linux/amd64"
+    }
+  ]
 }

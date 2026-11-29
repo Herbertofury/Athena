@@ -375,6 +375,13 @@ impl SafeRoot {
             snapshot_file(&current)? == expected,
             "state changed before atomic replacement"
         );
+        // Legacy FileRenameInformation rejects replacing an open destination
+        // even when its readers allow delete sharing. The project lock and
+        // held parent provide coordination/confinement; these read handles do
+        // not provide conditional replacement and must close before the rename.
+        // Keep the newly written source handle open with DELETE access.
+        drop(current);
+        drop(existing);
         rename_file(&parent, &temporary, &parent, Path::new(&name), &file, true)?;
         sync_directory(&parent)
     }
@@ -938,6 +945,7 @@ mod mount_tests {
     fn statx_and_fdinfo_mount_identity_agree_for_held_file_and_directory_handles() {
         let temporary = tempfile::tempdir().unwrap();
         fs::write(temporary.path().join("file"), b"mount identity fixture").unwrap();
+        let mut fast_path_verified = 0;
         for path in [
             temporary.path().to_path_buf(),
             temporary.path().join("file"),
@@ -947,9 +955,13 @@ mod mount_tests {
             assert_ne!(fallback, 0);
             if let Some(fast) = statx_mount_id(&file) {
                 assert_eq!(fast, fallback);
+                fast_path_verified += 1;
             }
             assert_eq!(mount_id(&file).unwrap(), fallback);
         }
+        eprintln!(
+            "statx_mount_id_verified_handles={fast_path_verified}; fdinfo_verified_handles=2"
+        );
     }
 
     #[test]

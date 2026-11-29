@@ -277,8 +277,10 @@ fn reports_cannot_write_protected_or_active_task_paths() {
     }
     let policy = dev.join("policy.json");
     let mut config = Config::new("fixture".into(), &dev, None).unwrap();
-    config.exclusions.push(dev.join("protected"));
-    config.exclusions.push(dev.join("future-protected/child"));
+    config.exclusions.push(config.dev_root.join("protected"));
+    config
+        .exclusions
+        .push(config.dev_root.join("future-protected/child"));
     config.save_new(&policy).unwrap();
     storageguard::plan::acquire(
         &config,

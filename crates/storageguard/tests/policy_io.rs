@@ -32,13 +32,19 @@ fn policy_cannot_make_itself_disposable_or_change_its_root() {
     let (_temp, original, policy) = fixture();
     let original_bytes = fs::read(&policy).unwrap();
     let mut changed = original.clone();
-    changed.disposable_roots.push(policy.clone());
-    assert!(changed.replace(&policy).is_err());
+    changed
+        .disposable_roots
+        .push(original.dev_root.join("policy.json"));
+    assert!(
+        format!("{:#}", changed.replace(&policy).unwrap_err())
+            .contains("policy file must remain outside disposable outputs")
+    );
     let other = original.dev_root.join("other");
     fs::create_dir(&other).unwrap();
     changed.disposable_roots.clear();
-    changed.dev_root = other;
+    changed.dev_root = other.clone();
     assert!(changed.replace(&policy).is_err());
+    assert!(!other.join(".storageguard").exists());
     assert_eq!(fs::read(&policy).unwrap(), original_bytes);
 }
 

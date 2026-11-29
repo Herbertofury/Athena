@@ -1678,9 +1678,13 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn verified_descriptor_prevents_pathname_replacement_from_changing_child() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let executable = dir.path().join("bound-tool");
-        fs::copy(fs::canonicalize("/bin/echo").unwrap(), &executable).unwrap();
+        // A host utility can be a multicall executable that dispatches using
+        // argv[0]. Use our own native test executable so renaming the fixture
+        // cannot change its intended behavior independently of descriptor pinning.
+        fs::copy(std::env::current_exe().unwrap(), &executable).unwrap();
         let binding = ToolBinding {
             invoked_as: None,
             executable: executable.clone(),
@@ -1690,13 +1694,16 @@ mod tests {
         // Prepare the command while the binding still matches. Rename and
         // replace the path at the precise hash-to-spawn boundary.
         let mut command = verified.command(&binding).unwrap();
-        command.arg("original");
+        command.arg("--list");
         fs::rename(&executable, dir.path().join("original-tool")).unwrap();
-        fs::copy(fs::canonicalize("/bin/false").unwrap(), &executable).unwrap();
+        fs::write(&executable, "#!/bin/sh\nexit 99\n").unwrap();
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
         let output = command.output().unwrap();
-        assert!(output.status.success());
-        assert_eq!(output.stdout, b"original\n");
-        assert!(!Command::new(executable).status().unwrap().success());
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8(output.stdout).unwrap().contains(
+            "tools::tests::verified_descriptor_prevents_pathname_replacement_from_changing_child"
+        ));
+        assert_eq!(Command::new(executable).status().unwrap().code(), Some(99));
     }
 
     #[cfg(unix)]

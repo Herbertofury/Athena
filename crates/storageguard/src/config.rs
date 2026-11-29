@@ -441,6 +441,10 @@ impl Config {
     pub fn replace_if_unchanged(&self, path: &Path, expected: &str) -> Result<()> {
         self.validate()?;
         self.validate_policy_location(path)?;
+        ensure!(
+            Self::load(path)?.dev_root == self.dev_root,
+            "an existing policy cannot switch development roots"
+        );
         let _lock = self.lock()?;
         let existing = Self::load(path)?;
         ensure!(

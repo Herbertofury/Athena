@@ -28,7 +28,7 @@ libc = "0.2"
 tempfile = "3"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = "debuginfo"
 
