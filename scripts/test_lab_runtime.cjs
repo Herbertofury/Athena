@@ -277,6 +277,11 @@ c.commit();c.close()`,journal,String(seedBase)],{encoding:'utf8'});
    assert.equal(requests.length,before+1);
   }finally{page.off('request',observe);}
  });
+ // The existing hosted Windows extracted-package step exercises this fixture.
+ // Linux is unchanged by default, with an explicit opt-in for local rehearsal.
+ if(portable&&(process.platform==='win32'||process.env.ATHENA_TEST_ATLAS_GALLERY_OVERVIEW==='1')){
+  await require('./atlas-gallery-overview-browser.cjs').checkAtlasGalleryOverview({browser,origin,pkg,out,check});
+ }
  assert.deepEqual(await page.evaluate(()=>window.__athenaCSP),[]);assert.deepEqual(report.cspViolations,[]);assert.deepEqual(report.errors,[]);assert.deepEqual(report.outsideRequests,[]);await verifyFinalDatabase();report.result='pass';
 })().catch(async error=>{report.result='failed';report.failure=error.stack;process.exitCode=1;if(page){try{report.failureView=await page.evaluate(()=>({hash:location.hash,status:document.querySelector('.workspace-status')?.textContent,content:document.querySelector('.workspace-container')?.shadowRoot?.innerHTML?.slice(-20000),csp:window.__athenaCSP}));await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});}catch{}}}).finally(async()=>{
  try{await browser?.close();}catch(error){report.result='failed';report.browserCloseFailure=String(error);process.exitCode=1;}
