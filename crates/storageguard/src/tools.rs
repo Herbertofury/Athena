@@ -1804,14 +1804,42 @@ mod tests {
         #[cfg(target_os = "linux")]
         {
             let pid: u32 = result.stdout.parse().unwrap();
-            if let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat")) {
-                // A killed grandchild may briefly await the system reaper, but
-                // it must not continue executing after this call returns.
-                assert_eq!(
-                    stat.rsplit_once(") ").unwrap().1.split_whitespace().next(),
-                    Some("Z")
+            assert_background_worker_stopped(pid);
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn assert_background_worker_stopped(pid: u32) {
+        // SIGKILL delivery and kernel task teardown are asynchronous. Pipe EOF
+        // can precede /proc changing from running to zombie. A 30-second sleep
+        // must terminate within this short bound; simply surviving until its
+        // normal exit can never make this assertion pass.
+        let started = Instant::now();
+        let bound = Duration::from_secs(2);
+        loop {
+            let state = match fs::read_to_string(format!("/proc/{pid}/stat")) {
+                Ok(stat) => stat
+                    .rsplit_once(") ")
+                    .and_then(|(_, fields)| fields.split_whitespace().next())
+                    .expect("valid process state")
+                    .to_owned(),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => "gone".into(),
+                Err(error) => panic!("cannot inspect exact background PID {pid}: {error}"),
+            };
+            let elapsed = started.elapsed();
+            assert!(
+                elapsed <= bound,
+                "background PID {pid} did not reach an observed terminal state within the bound after SIGKILL: state={state}, elapsed={elapsed:?}, bound={bound:?}"
+            );
+            if matches!(state.as_str(), "Z" | "X" | "gone") {
+                eprintln!(
+                    "background_pid={pid}; terminal_state={state}; observed_elapsed_us={}; bound_ms={}",
+                    elapsed.as_micros(),
+                    bound.as_millis()
                 );
+                return;
             }
+            thread::sleep(Duration::from_millis(1));
         }
     }
 
@@ -1844,11 +1872,6 @@ mod tests {
         assert!(result.success, "{result:?}");
         assert!(!result.output_incomplete && !result.timed_out);
         #[cfg(target_os = "linux")]
-        if let Ok(stat) = fs::read_to_string(format!("/proc/{}/stat", result.stdout)) {
-            assert_eq!(
-                stat.rsplit_once(") ").unwrap().1.split_whitespace().next(),
-                Some("Z")
-            );
-        }
+        assert_background_worker_stopped(result.stdout.parse().unwrap());
     }
 }

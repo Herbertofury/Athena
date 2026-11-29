@@ -189,6 +189,40 @@ fn explicit_case_aliases_are_canonicalized_without_losing_hardlink_names() {
         serde_json::to_value(once).unwrap(),
         serde_json::to_value(aliased).unwrap()
     );
+    let leaves = scan::audit(
+        &config,
+        &[
+            "mixed/first.bin".into(),
+            "MIXED/OTHER.BIN".into(),
+            "MiXeD/FIRST.BIN".into(),
+        ],
+        true,
+        100,
+    )
+    .unwrap();
+    assert!(leaves.complete, "{:?}", leaves.errors);
+    assert_eq!(
+        leaves
+            .entries
+            .iter()
+            .map(|entry| entry.path.clone())
+            .collect::<Vec<_>>(),
+        [
+            PathBuf::from("MiXeD/First.bin"),
+            PathBuf::from("MiXeD/Other.bin"),
+        ]
+    );
+    assert_eq!(leaves.hardlinked_paths, 2);
+    assert_eq!(leaves.logical_file_bytes, 28);
+    assert!(leaves.entries[0].snapshot.sha256.is_some());
+    assert_eq!(
+        leaves.entries[0].snapshot.identity,
+        leaves.entries[1].snapshot.identity
+    );
+    assert_eq!(
+        leaves.entries[0].snapshot.sha256,
+        leaves.entries[1].snapshot.sha256
+    );
 }
 
 #[cfg(windows)]
