@@ -17,6 +17,8 @@ adversarial review. See [performance evidence](https://github.com/Herbertofury/A
   inconsistent recovery receipts; preserve interrupted 0.1 restoration records.
 - Keep complete private journals in compact JSON and refuse a batch before any
   mutation when its completed receipt would exceed the existing reader limit.
+  Report partial restoration of a deletion receipt with exit code 5 as well as
+  the complete JSON record of unavailable files.
 - Preserve nested state/policy templates in Rustic backups and match disposable
   paths literally even when names contain glob metacharacters. Keep cleanup
   protection separate from backup inclusion and authorized deployment.
@@ -28,6 +30,8 @@ adversarial review. See [performance evidence](https://github.com/Herbertofury/A
 - Test real Rustic recovery through the exact release-profile CLI and require
   its binary hash to match the packaged executable. Retain release provenance
   rejection tests and exact input coverage for all optimization source files.
+
+## Preserved capabilities
 
 - Configurable development/backup roots, exclusions, deployment protections,
   disposable outputs, file-allocation budget, retention and executable bindings.

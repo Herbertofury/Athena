@@ -431,7 +431,13 @@ fn run(cli: Cli) -> Result<u8> {
                 return Ok(5);
             }
         }
-        Commands::Restore { receipt } => emit(&plan::restore_checked(&c, &cli.config, &receipt)?)?,
+        Commands::Restore { receipt } => {
+            let journal = plan::restore_checked(&c, &cli.config, &receipt)?;
+            emit(&journal)?;
+            if journal.status == "partially_restored_deleted_files_unavailable" {
+                return Ok(5);
+            }
+        }
         Commands::Lease { command } => match command {
             LeaseCommand::List => emit(&plan::leases(&c)?)?,
             LeaseCommand::Acquire { id, owner, path } => {

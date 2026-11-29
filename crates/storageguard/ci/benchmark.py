@@ -139,6 +139,8 @@ def main() -> None:
     parser.add_argument("--cold-rounds", type=int, default=7)
     parser.add_argument("--reuse-fixture", action="store_true")
     args = parser.parse_args()
+    if not __debug__:
+        parser.error("run without Python optimization so every equivalence assertion is checked")
     if args.rounds < 3 or args.cold_rounds < 1:
         parser.error("at least 3 warm rounds and 1 cold round required")
     baseline, candidate, work = args.baseline.resolve(), args.candidate.resolve(), args.work_dir.resolve()
@@ -164,6 +166,7 @@ def main() -> None:
         workloads["git-probe"] = ["tools", "run", "git", "probe", "--execute"]
     report = {
         "schema_version": 1,
+        "complete": False,
         "platform": platform.platform(),
         "machine": platform.machine(),
         "logical_cpus": os.cpu_count(),
@@ -246,6 +249,8 @@ def main() -> None:
     manifest = json.loads((work / "fixture-manifest.json").read_text())
     report["fixture_unchanged"] = digest(policy) == manifest["policy_sha256"] and all(digest(work / "fixture" / entry["path"]) == entry["sha256"] for entry in manifest["files"])
     assert report["fixture_unchanged"]
+    report["complete"] = True
+    report["completed_process_samples"] = sum(len(samples) for item in report["workloads"].values() for measurement in item["measurements"].values() for samples in measurement["samples"].values())
     args.output.write_text(json.dumps(report, indent=2) + "\n")
 
 

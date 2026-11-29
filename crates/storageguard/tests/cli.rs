@@ -103,6 +103,78 @@ fn actual_cli_edit_audit_quarantine_and_restore_workflow() {
 }
 
 #[test]
+fn restoring_deleted_files_reports_unavailable_content_and_exit_five() {
+    use storageguard::config::Config;
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    fs::create_dir(dev.join("output")).unwrap();
+    let discarded = dev.join("output/disposable.bin");
+    fs::write(&discarded, b"synthetic task-owned disposable fixture").unwrap();
+    let sentinel = dev.join("keep.bin");
+    fs::write(&sentinel, b"retained source").unwrap();
+    let policy = dev.join(".storageguard.json");
+    let mut config = Config::new("fixture".into(), &dev, None).unwrap();
+    config.disposable_roots.push(config.dev_root.join("output"));
+    config.save_new(&policy).unwrap();
+    let plan_path = dev.join("review.json");
+    let plan = ok(invoke(
+        &policy,
+        &[
+            "plan",
+            "--path",
+            "output",
+            "--action",
+            "delete",
+            "--owner",
+            "fixture-agent",
+            "--reason",
+            "synthetic task-owned deletion regression",
+            "--output",
+            plan_path.to_str().unwrap(),
+        ],
+    ));
+    let id = plan["id"].as_str().unwrap();
+    let deleted = ok(invoke(
+        &policy,
+        &[
+            "apply",
+            "--plan",
+            plan_path.to_str().unwrap(),
+            "--approve",
+            id,
+            "--approval-reference",
+            "synthetic disposable test fixture authorization",
+        ],
+    ));
+    assert_eq!(deleted["status"], "deleted");
+    assert!(!discarded.exists());
+    let receipt = dev
+        .join(".storageguard/receipts")
+        .join(format!("{id}.json"));
+    for _ in 0..2 {
+        let output = invoke(
+            &policy,
+            &["restore", "--receipt", receipt.to_str().unwrap()],
+        );
+        assert_eq!(output.status.code(), Some(5));
+        let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            result["status"],
+            "partially_restored_deleted_files_unavailable"
+        );
+        assert_eq!(result["entries"].as_array().unwrap().len(), 1);
+        assert_eq!(result["entries"][0]["state"], "deleted");
+        assert_eq!(
+            serde_json::from_slice::<Value>(&fs::read(&receipt).unwrap()).unwrap(),
+            result
+        );
+        assert!(!discarded.exists());
+        assert_eq!(fs::read(&sentinel).unwrap(), b"retained source");
+    }
+}
+
+#[test]
 fn catalog_does_not_need_policy_and_has_rustic_default() {
     let output = Command::new(env!("CARGO_BIN_EXE_storageguard"))
         .args(["tools", "list"])
