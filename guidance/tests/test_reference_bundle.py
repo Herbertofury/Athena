@@ -39,6 +39,9 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('20. Independent actions and responsive controls', rules)
         self.assertIn('PRODUCT_INVARIANTS.md#20-independent-actions-and-responsive-controls', index)
         self.assertIn('## Concurrent interaction proof', perf)
+        self.assertIn('**Scoped updates are the default.**', rules)
+        self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
+        self.assertIn('### Scoped updates for any state change', perf)
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#incremental-refresh-after-installation', index)
         self.assertIn('### Incremental refresh after installation', perf)
 
