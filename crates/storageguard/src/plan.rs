@@ -783,7 +783,7 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
                         }
                         continue;
                     }
-                    bail!("staged file unavailable; original receipt preserved: {err:#}")
+                    bail!("staged file unavailable; remaining data preserved: {err:#}")
                 }
             };
             ensure!(
