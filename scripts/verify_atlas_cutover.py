@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify retained Atlas source completeness without claiming product acceptance."""
 import hashlib
+import io
 import json
 import os
 import re
@@ -11,13 +12,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = Path('migration/engineering-atlas/cutover-2026-11-13')
 
-def inspect_git(directory, *args):
+def inspect_git(directory, *args, input_bytes=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(GIT_ALLOW_PROTOCOL='file', GIT_TERMINAL_PROMPT='0',
                GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
                GIT_OPTIONAL_LOCKS='0')
-    return subprocess.run(['git', '-C', str(directory), *args], check=True, env=env,
-                          capture_output=True, timeout=45).stdout
+    return subprocess.run(['git', '--no-replace-objects', '-C', str(directory), *args], check=True, env=env,
+                          capture_output=True, timeout=45, input=input_bytes).stdout
 
 
 def stage_bundle(source, destination, record):
@@ -60,6 +61,57 @@ def source_tree(directory, revision):
             raise ValueError(f'Unsupported source tree entry: {path!r} ({kind!r})')
         tree[path] = oid.decode('ascii')
     return tree
+
+BATCH_SIZE = 8 * 1024 * 1024
+
+
+def verify_retained_blobs(directory, rows):
+    # Validate size against Git before reading payloads. Chunk by payload bytes
+    # and row count, not just unique hashes: repeated blobs still occupy output.
+    entries = []
+    for row in rows:
+        oid, size, sha = row["source_blob"], row["bytes"], row["source_sha256"]
+        if (not isinstance(oid, str) or not re.fullmatch(r"[0-9a-f]{40}", oid)
+                or type(size) is not int or size < 0
+                or not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha)):
+            raise ValueError("Invalid source blob metadata")
+        entries.append((oid.encode("ascii"), size, sha, row["source_path"]))
+    chunk, total = [], 0
+    for item in entries:
+        if chunk and (total + item[1] > BATCH_SIZE or len(chunk) == 256):
+            verify_retained_batch(directory, chunk)
+            chunk, total = [], 0
+        chunk.append(item)
+        total += item[1]
+    if chunk:
+        verify_retained_batch(directory, chunk)
+
+
+def verify_retained_batch(directory, entries):
+    query = b"".join(oid + b"\n" for oid, _, _, _ in entries)
+    headers = [oid + b" blob " + str(size).encode("ascii") + b"\n" for oid, size, _, _ in entries]
+    observed = inspect_git(directory, "cat-file", "--batch-check", input_bytes=query)
+    if observed != b"".join(headers):
+        raise ValueError("Source byte count mismatch or wrong blob identity")
+    # Keep support for a valid source blob larger than the batch target.
+    # Such a blob gets the original single-object read, never co-buffered.
+    if len(entries) == 1 and entries[0][1] > BATCH_SIZE:
+        oid, size, sha, path = entries[0]
+        data = inspect_git(directory, "cat-file", "blob", oid.decode("ascii"))
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+            raise ValueError(f"Source hash mismatch: {path}")
+        return
+    raw = inspect_git(directory, "cat-file", "--batch", input_bytes=query)
+    stream = io.BytesIO(raw)
+    for (_, size, sha, path), expected in zip(entries, headers):
+        if stream.read(len(expected)) != expected:
+            raise ValueError(f"Source blob header mismatch: {path}")
+        data = stream.read(size)
+        if len(data) != size or stream.read(1) != b"\n" or hashlib.sha256(data).hexdigest() != sha:
+            raise ValueError(f"Source hash mismatch: {path}")
+    if stream.read(1):
+        raise ValueError("Unexpected trailing source blob data")
+
 
 def verify(root=ROOT, *, include_wiki=False):
     manifest = json.loads((root / SNAPSHOT / 'source-manifest.json').read_text())
@@ -106,11 +158,7 @@ def verify(root=ROOT, *, include_wiki=False):
             oid = tracked[row['source_path'].encode('utf-8')]
             if oid != row['source_blob']:
                 raise ValueError(f'Source path/blob mismatch: {row["source_path"]}')
-            data = inspect_git(directory, 'cat-file', 'blob', oid)
-            if len(data) != row['bytes']:
-                raise ValueError(f'Source byte count mismatch: {row["source_path"]}')
-            if hashlib.sha256(data).hexdigest() != row['source_sha256']:
-                raise ValueError(f'Source hash mismatch: {row["source_path"]}')
+        verify_retained_blobs(directory, rows)
     result = {'source_revision':manifest['source_revision'],'files':len(rows),'refs':len(refs),'source_recovery':'verified','native_acceptance':'not established by this check'}
     if include_wiki:
         result['wiki_recovery'] = verify_wiki(root, verified_source={
