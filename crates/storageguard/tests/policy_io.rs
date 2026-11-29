@@ -71,7 +71,8 @@ fn invalid_backup_compression_is_rejected_before_persisting() {
 fn bounded_json_and_artifact_reads_preserve_full_contents() {
     let (_temp, config, _policy) = fixture();
     let path = config.dev_root.join("unicode-report.json");
-    let value = json!({"name":"preserve é 世界", "values": [0, 1, 255], "nested":{"complete":true}});
+    let value =
+        json!({"name":"preserve é 世界", "values": [0, 1, 255], "nested":{"complete":true}});
     write_new_json(&path, &value).unwrap();
     assert_eq!(read_json::<Value>(&path).unwrap(), value);
     let bytes = fs::read(&path).unwrap();
@@ -80,7 +81,10 @@ fn bounded_json_and_artifact_reads_preserve_full_contents() {
     assert_eq!(fs::read(&path).unwrap(), bytes);
 
     let oversized = config.dev_root.join("oversized.json");
-    fs::File::create(&oversized).unwrap().set_len(64 * 1024 * 1024 + 1).unwrap();
+    fs::File::create(&oversized)
+        .unwrap()
+        .set_len(64 * 1024 * 1024 + 1)
+        .unwrap();
     assert!(read_json::<Value>(&oversized).is_err());
     assert!(hash_file(&config.dev_root).is_err());
     assert!(read_json::<Value>(&config.dev_root).is_err());
@@ -139,10 +143,17 @@ fn atomic_policy_replacement_preserves_private_permissions() {
     fs::set_permissions(&policy, fs::Permissions::from_mode(0o600)).unwrap();
     config.budget_bytes = Some(99);
     config.replace(&policy).unwrap();
-    assert_eq!(fs::metadata(&policy).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(
+        fs::metadata(&policy).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
     assert_eq!(Config::load(&policy).unwrap().budget_bytes, Some(99));
     assert!(config.dev_root.read_dir().unwrap().all(|entry| {
-        !entry.unwrap().file_name().to_string_lossy().starts_with(".storageguard-write-")
+        !entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".storageguard-write-")
     }));
 }
 

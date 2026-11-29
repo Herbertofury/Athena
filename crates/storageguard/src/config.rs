@@ -1,5 +1,5 @@
-use crate::{SCHEMA_VERSION, STATE_DIR, hash_file, hash_json, read_json, write_new_json};
 use crate::fsutil::SafeRoot;
+use crate::{SCHEMA_VERSION, STATE_DIR, hash_file, hash_json, read_json, write_new_json};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -308,11 +308,16 @@ impl Config {
                 "tool path must be absolute"
             );
             if let Some(invoked_as) = &binding.invoked_as {
-                ensure!(cfg!(unix), "native invocation-name overrides are supported only on Unix; bind the native Windows executable/proxy directly");
+                ensure!(
+                    cfg!(unix),
+                    "native invocation-name overrides are supported only on Unix; bind the native Windows executable/proxy directly"
+                );
                 ensure!(
                     invoked_as.is_absolute()
                         && invoked_as.to_str().is_some()
-                        && !invoked_as.components().any(|c| matches!(c, Component::ParentDir)),
+                        && !invoked_as
+                            .components()
+                            .any(|c| matches!(c, Component::ParentDir)),
                     "tool invocation name must be an absolute normalized UTF-8 path"
                 );
             }
@@ -414,7 +419,10 @@ impl Config {
     fn validate_policy_location(&self, path: &Path) -> Result<()> {
         let policy = normalize(path, &std::env::current_dir()?)?;
         ensure!(
-            !self.disposable_roots.iter().any(|root| within(&policy, root)),
+            !self
+                .disposable_roots
+                .iter()
+                .any(|root| within(&policy, root)),
             "policy file must remain outside disposable outputs"
         );
         Ok(())
@@ -439,11 +447,16 @@ impl Config {
             existing.dev_root == self.dev_root,
             "an existing policy cannot switch development roots"
         );
-        ensure!(existing.digest()? == expected, "policy changed while preparing the edit; reload before retrying");
+        ensure!(
+            existing.digest()? == expected,
+            "policy changed while preparing the edit; reload before retrying"
+        );
         let (parent, leaf) = SafeRoot::open_parent(&std::path::absolute(path)?)?;
         let mut bytes = serde_json::to_vec_pretty(self)?;
         bytes.push(b'\n');
-        parent.atomic_replace(&leaf, &bytes).context("publish policy atomically")?;
+        parent
+            .atomic_replace(&leaf, &bytes)
+            .context("publish policy atomically")?;
         Ok(())
     }
 

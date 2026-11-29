@@ -243,14 +243,20 @@ fn local_output(c: &Config, path: &Path) -> Result<PathBuf> {
 
 fn validate_write_scope(c: &Config, path: &Path) -> Result<()> {
     ensure!(
-        !c.exclusions.iter().chain(&c.deployment_targets).chain(&c.backup_root)
+        !c.exclusions
+            .iter()
+            .chain(&c.deployment_targets)
+            .chain(&c.backup_root)
             .any(|protected| storageguard::config::overlaps(path, protected)),
         "output overlaps a protected path"
     );
     let relative = path.strip_prefix(&c.dev_root)?;
     for lease in plan::leases(c)? {
         ensure!(
-            !lease.paths.iter().any(|p| storageguard::config::overlaps(relative, p)),
+            !lease
+                .paths
+                .iter()
+                .any(|p| storageguard::config::overlaps(relative, p)),
             "output overlaps active lease {} owned by {}",
             lease.id,
             lease.owner
@@ -267,7 +273,10 @@ fn validate_raw_outputs(c: &Config, stdout: Option<&Path>, stderr: Option<&Path>
 }
 
 fn unchanged_policy(c: &Config, path: &Path) -> Result<()> {
-    ensure!(Config::load(path)?.digest()? == c.digest()?, "policy changed before execution");
+    ensure!(
+        Config::load(path)?.digest()? == c.digest()?,
+        "policy changed before execution"
+    );
     Ok(())
 }
 
@@ -533,7 +542,11 @@ fn run(cli: Cli) -> Result<u8> {
                     destination.as_deref(),
                 )?;
                 if action == "restore" {
-                    let destination = c.resolve(destination.as_deref().context("restore destination required")?)?;
+                    let destination = c.resolve(
+                        destination
+                            .as_deref()
+                            .context("restore destination required")?,
+                    )?;
                     validate_write_scope(&c, &destination)?;
                 }
                 let result = tools::run_with_logs(
@@ -561,19 +574,31 @@ fn main() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) => {
-            if matches!(error.kind(), clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion) {
-                return if error.print().is_ok() { ExitCode::SUCCESS } else { ExitCode::from(2) };
+            if matches!(
+                error.kind(),
+                clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion
+            ) {
+                return if error.print().is_ok() {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::from(2)
+                };
             }
-            let _ = writeln!(std::io::stderr().lock(), "{}", json!({
-                "ok":false, "kind":format!("{:?}", error.kind()), "error":error.to_string()
-            }));
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "{}",
+                json!({
+                    "ok":false, "kind":format!("{:?}", error.kind()), "error":error.to_string()
+                })
+            );
             return ExitCode::from(2);
         }
     };
     if let Err(e) = ctrlc::set_handler(|| {
         storageguard::CANCELLED.store(true, std::sync::atomic::Ordering::Relaxed)
     }) {
-        let _ = writeln!(std::io::stderr().lock(),
+        let _ = writeln!(
+            std::io::stderr().lock(),
             "{}",
             json!({"ok":false,"error":format!("cannot install cancellation handler: {e}")})
         );
@@ -582,7 +607,11 @@ fn main() -> ExitCode {
     match run(cli) {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
-            let _ = writeln!(std::io::stderr().lock(), "{}", json!({"ok":false,"error":format!("{e:#}")}));
+            let _ = writeln!(
+                std::io::stderr().lock(),
+                "{}",
+                json!({"ok":false,"error":format!("{e:#}")})
+            );
             ExitCode::from(2)
         }
     }

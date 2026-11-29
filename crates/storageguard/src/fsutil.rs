@@ -650,15 +650,51 @@ fn snapshot_file(file: &File) -> Result<Snapshot> {
 
 #[cfg(target_os = "linux")]
 fn mount_id(handle: &impl std::os::fd::AsRawFd) -> Result<u64> {
+    if let Some(id) = statx_mount_id(handle) {
+        return Ok(id);
+    }
+    fdinfo_mount_id(handle)
+        .context("Linux mount identity unavailable through statx and /proc/self/fdinfo")
+}
+
+#[cfg(target_os = "linux")]
+fn statx_mount_id(handle: &impl std::os::fd::AsRawFd) -> Option<u64> {
+    // STATX_MNT_ID uses the traditional mountinfo/fdinfo namespace, unlike
+    // STATX_MNT_ID_UNIQUE. Both the fast path and fallback therefore compare
+    // compatible IDs, including separate bind mounts on the same device.
+    // SAFETY: the descriptor is borrowed and live, the empty C string is
+    // static, and the kernel receives a correctly sized/aligned writable POD.
+    let mut status: libc::statx = unsafe { std::mem::zeroed() };
+    let result = unsafe {
+        libc::statx(
+            handle.as_raw_fd(),
+            c"".as_ptr(),
+            libc::AT_EMPTY_PATH | libc::AT_SYMLINK_NOFOLLOW,
+            libc::STATX_MNT_ID,
+            &mut status,
+        )
+    };
+    (result == 0 && status.stx_mask & libc::STATX_MNT_ID != 0 && status.stx_mnt_id != 0)
+        .then_some(status.stx_mnt_id)
+}
+
+#[cfg(target_os = "linux")]
+fn fdinfo_mount_id(handle: &impl std::os::fd::AsRawFd) -> Result<u64> {
     let fd = handle.as_raw_fd();
     let info = std::fs::read_to_string(format!("/proc/self/fdinfo/{fd}"))
         .context("Linux mount confinement requires /proc/self/fdinfo")?;
-    info.lines()
+    let id = info
+        .lines()
         .find_map(|line| line.strip_prefix("mnt_id:"))
         .context("missing Linux mount identity")?
         .trim()
         .parse()
-        .context("invalid Linux mount identity")
+        .context("invalid Linux mount identity")?;
+    ensure!(
+        id != 0,
+        "filesystem does not expose a usable mount identity"
+    );
+    Ok(id)
 }
 
 #[cfg(target_os = "linux")]
@@ -891,4 +927,40 @@ fn delete_handle(file: &File) -> Result<()> {
         return Err(std::io::Error::last_os_error().into());
     }
     Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod mount_tests {
+    use super::*;
+    use std::{fs, os::fd::AsRawFd};
+
+    #[test]
+    fn statx_and_fdinfo_mount_identity_agree_for_held_file_and_directory_handles() {
+        let temporary = tempfile::tempdir().unwrap();
+        fs::write(temporary.path().join("file"), b"mount identity fixture").unwrap();
+        for path in [
+            temporary.path().to_path_buf(),
+            temporary.path().join("file"),
+        ] {
+            let file = fs::File::open(path).unwrap();
+            let fallback = fdinfo_mount_id(&file).unwrap();
+            assert_ne!(fallback, 0);
+            if let Some(fast) = statx_mount_id(&file) {
+                assert_eq!(fast, fallback);
+            }
+            assert_eq!(mount_id(&file).unwrap(), fallback);
+        }
+    }
+
+    #[test]
+    fn missing_mount_identity_fails_closed_in_both_paths() {
+        struct InvalidDescriptor;
+        impl AsRawFd for InvalidDescriptor {
+            fn as_raw_fd(&self) -> std::os::fd::RawFd {
+                -1
+            }
+        }
+        assert!(statx_mount_id(&InvalidDescriptor).is_none());
+        assert!(mount_id(&InvalidDescriptor).is_err());
+    }
 }

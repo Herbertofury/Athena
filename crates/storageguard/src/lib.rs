@@ -50,7 +50,10 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 /// capability. All identity/size checks refer to this same handle.
 pub fn read_json_file<T: DeserializeOwned>(mut file: std::fs::File) -> Result<T> {
     let before = snapshot_std_file(&file)?;
-    ensure!(before.kind == fsutil::EntryKind::File, "JSON input is not a regular file");
+    ensure!(
+        before.kind == fsutil::EntryKind::File,
+        "JSON input is not a regular file"
+    );
     ensure!(before.len <= MAX_JSON_BYTES, "JSON input exceeds 64 MiB");
     let mut bytes = Vec::with_capacity(before.len as usize);
     let mut block = [0u8; 64 * 1024];
@@ -63,7 +66,10 @@ pub fn read_json_file<T: DeserializeOwned>(mut file: std::fs::File) -> Result<T>
             break;
         }
         bytes.extend_from_slice(&block[..n]);
-        ensure!(bytes.len() as u64 <= MAX_JSON_BYTES, "JSON input exceeds 64 MiB");
+        ensure!(
+            bytes.len() as u64 <= MAX_JSON_BYTES,
+            "JSON input exceeds 64 MiB"
+        );
     }
     ensure!(
         before == snapshot_std_file(&file)? && bytes.len() as u64 == before.len,

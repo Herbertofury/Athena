@@ -165,6 +165,7 @@ pub fn create(
             .any(|e| e.snapshot.kind == EntryKind::File),
         "selection contains no files"
     );
+    let mut file_identities = BTreeSet::new();
     for e in &report.entries {
         ensure!(
             c.disposable(&e.path),
@@ -172,6 +173,10 @@ pub fn create(
             e.path.display()
         );
         if e.snapshot.kind == EntryKind::File {
+            ensure!(
+                file_identities.insert(&e.snapshot.identity),
+                "the same file is selected through multiple paths; use one unambiguous selection"
+            );
             ensure!(
                 e.snapshot.nlink == 1,
                 "hardlinked files are audit-only in v1: {}",
@@ -470,6 +475,7 @@ fn apply_with_receipt_limit(
             && hash_json(&fresh.skipped)? == hash_json(&plan.payload.skipped)?,
         "selected tree changed; review a new plan"
     );
+    let mut file_identities = BTreeSet::new();
     for e in &plan.payload.entries {
         safe_relative(&e.path)?;
         ensure!(
@@ -484,6 +490,10 @@ fn apply_with_receipt_limit(
             "entry outside selection"
         );
         if e.snapshot.kind == EntryKind::File {
+            ensure!(
+                file_identities.insert(&e.snapshot.identity),
+                "the same file is selected through multiple paths; review one unambiguous selection"
+            );
             ensure!(
                 e.snapshot.nlink == 1 && e.snapshot.sha256.is_some(),
                 "unverified file"
@@ -722,8 +732,10 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
             same_contents(&observed, &e.expected),
             "quarantined identity or content changed; cannot restore automatically"
         );
-        journal.status = "restoring".into();
-        persist(&root, &expected_receipt, &journal)?;
+        if journal.status != "restoring" {
+            journal.status = "restoring".into();
+            persist(&root, &expected_receipt, &journal)?;
+        }
         let e = &journal.entries[i];
         root.stage_file(&e.staged, &e.source, &observed)
             .context("restore refused (destination must remain absent); quarantine preserved")?;

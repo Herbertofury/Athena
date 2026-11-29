@@ -201,6 +201,29 @@ impl AuditWalk<'_> {
     }
 }
 
+#[cfg(windows)]
+fn canonical_selection(config: &Config, root: &SafeRoot, path: &Path) -> PathBuf {
+    // Inspect the original spelling first: canonicalization must not turn an
+    // otherwise forbidden trailing-dot/ADS/link path into an accepted path.
+    // Tying both spellings to the same snapshot also prevents a raced ambient
+    // canonicalization from selecting a different file. Genuine hardlink names
+    // and distinct names in case-sensitive directories retain their own paths.
+    let resolved = (|| -> Result<PathBuf> {
+        let before = root.inspect(path, false)?;
+        let absolute = config.resolve(path)?;
+        let relative = absolute.strip_prefix(&config.dev_root)?.to_path_buf();
+        safe_relative(&relative)?;
+        ensure!(
+            root.inspect(&relative, false)? == before,
+            "selection changed while resolving its canonical spelling"
+        );
+        Ok(relative)
+    })();
+    // Invalid/inaccessible selections still go through normal audit error
+    // reporting; they cannot disappear merely because resolution failed.
+    resolved.unwrap_or_else(|_| path.to_path_buf())
+}
+
 pub fn audit(config: &Config, paths: &[PathBuf], hash: bool, max_entries: usize) -> Result<Audit> {
     let root = SafeRoot::open(&config.dev_root)?;
     let output = Audit {schema_version:SCHEMA_VERSION,root:config.dev_root.clone(),root_identity:root.root_identity().clone(),
@@ -220,6 +243,10 @@ pub fn audit(config: &Config, paths: &[PathBuf], hash: bool, max_entries: usize)
     let mut selections = paths.to_vec();
     for path in &selections {
         safe_relative(path)?;
+    }
+    #[cfg(windows)]
+    for path in &mut selections {
+        *path = canonical_selection(config, &root, path);
     }
     selections.sort();
     selections.reverse();

@@ -163,3 +163,45 @@ fn held_parent_traversal_does_not_follow_child_links() {
         b"protected bytes"
     );
 }
+
+#[cfg(windows)]
+#[test]
+fn explicit_case_aliases_are_canonicalized_without_losing_hardlink_names() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir_all(dev.join("MiXeD")).unwrap();
+    fs::write(dev.join("MiXeD/First.bin"), b"same real file").unwrap();
+    fs::hard_link(dev.join("MiXeD/First.bin"), dev.join("MiXeD/Other.bin")).unwrap();
+    let config = Config::new("case alias fixture".into(), &dev, None).unwrap();
+    let once = scan::audit(&config, &["MiXeD".into()], true, 100).unwrap();
+    let aliased = scan::audit(
+        &config,
+        &["mixed".into(), "MIXED".into(), "MiXeD/FIRST.BIN".into()],
+        true,
+        100,
+    )
+    .unwrap();
+    assert!(aliased.complete, "{:?}", aliased.errors);
+    assert_eq!(aliased.entries.len(), 3);
+    assert_eq!(aliased.hardlinked_paths, 2);
+    assert_eq!(aliased.logical_file_bytes, 28);
+    assert_eq!(
+        serde_json::to_value(once).unwrap(),
+        serde_json::to_value(aliased).unwrap()
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn canonical_selection_does_not_accept_forbidden_windows_spelling() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    fs::write(dev.join("plain"), b"retained").unwrap();
+    let config = Config::new("canonical spelling fixture".into(), &dev, None).unwrap();
+    let report = scan::audit(&config, &["plain.".into()], true, 100).unwrap();
+    assert!(!report.complete);
+    assert!(report.entries.is_empty());
+    assert_eq!(report.errors[0].path, PathBuf::from("plain."));
+    assert_eq!(fs::read(dev.join("plain")).unwrap(), b"retained");
+}
