@@ -3,7 +3,7 @@
 StorageGuard is Athena's reusable Rust library and standalone CLI for configurable
 development storage policy. Rustic is the selected default recovery backend.
 
-The pending 0.3.1 patch adds a mandatory full-repository `check --read-data`
+The 0.3.1 patch adds a mandatory full-repository `check --read-data`
 before every executed restore. Failed, timed-out, cancelled or incomplete checks
 return a structured `restore-integrity-preflight` result with
 `restore_started: false`. After a successful check, StorageGuard revalidates the
