@@ -790,7 +790,9 @@ fn verify_rustic_corrupt_pack_failure(
     );
     (
         check.exit_code,
-        restore["integrity_check"]["exit_code"].as_i64().map(|code| code as i32),
+        restore["integrity_check"]["exit_code"]
+            .as_i64()
+            .map(|code| code as i32),
     )
 }
 
