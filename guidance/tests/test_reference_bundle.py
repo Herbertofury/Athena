@@ -58,6 +58,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('### Treat each requirement as critical', rules)
         self.assertIn('a small substitute for the requested result is not', rules)
         self.assertIn('stop when the requested outcome is demonstrated', rules)
+        self.assertIn('PRODUCT_INVARIANTS.md#resolve-actionable-errors-before-closeout', index)
+        self.assertIn('### Resolve actionable errors before closeout', rules)
+        self.assertIn('rerun the same failing scenario', rules)
+        self.assertIn('Do not hide, mute, filter, or downgrade messages', rules)
 
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)

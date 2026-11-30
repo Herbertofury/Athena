@@ -65,6 +65,12 @@ If the desired behavior is uncertain, prepare and test a reversible dev-only fix
 
 Use the existing regression check and closeout to record the observed defect, tested result and any rollback. No new blanket audit, persistent flag or repetitive approval loop is required.
 
+### Resolve actionable errors before closeout
+
+Read the actual logs and error output from the workflow you ran, not just its exit status or pass count. Check the relevant runtime, build/test, browser console, worker or release logs for the changed path. Trace unexpected errors, repeated warnings and automatic fallbacks to the cause. If a real error affects the result and can be repaired within scope, fix it before closing the work, rerun the same failing scenario and nearby workflows, and confirm the error no longer recurs without dropping functionality. A warning label is not proof that the behavior is harmless; an apparently successful screen is not proof that nothing was lost.
+
+Do not hide, mute, filter, or downgrade messages to manufacture a clean run. Deliberately induced test errors or normal diagnostics can remain only when their meaning is verified and the expected behavior is checked. When an actual error requires access, approval, an external fix or a separate scope, keep the affected work open and finish everything else you can. Report the smallest actionable blocker, what was tried, and the next step; do not hand the user an unexplained log dump or present the affected workflow as complete.
+
 ## 14. Continuous zero-loss performance ratchet
 **Rule.** Always look for safe ways to make substantive runtime work faster, leaner, and more responsive, and take verified wins at the loss of nothing. Performance is a continuous ratchet: once a better equivalent-work baseline is proven, later changes may not materially regress it without explicit user approval.
 
