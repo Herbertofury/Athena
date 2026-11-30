@@ -43,7 +43,9 @@ handling. It continues to read supported 0.1 and 0.2 recovery receipts.
   This is especially important for Rustic 0.12.0, whose pinned restore worker can
   abort on a deliberately corrupted pack. The check can be expensive on large
   repositories; it is the default safety boundary, not a substitute for independent
-  off-device backups or verified restore drills.
+  off-device backups or verified restore drills. Because the full check can take
+  time, the exact snapshot and fresh destination policy are validated again after
+  preflight immediately before the restore process is spawned.
 
 The [published 0.2.0 baseline](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.2.0)
 introduced complete-inventory improvements, stale-edit protection, confined state
