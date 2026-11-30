@@ -1,190 +1,555 @@
-name: StorageGuard native CLI
+name: StorageGuard isolated syscall diagnostic
+# Diagnostic-only branch. Never merge or release this workflow.
 on:
   push:
-    branches: [main, 'feat/storageguard-*']
-    tags: ['storageguard-v*']
-    paths: ['crates/storageguard/**', '.github/workflows/storageguard.yml']
-  pull_request:
-    paths: ['crates/storageguard/**', '.github/workflows/storageguard.yml']
+    branches: [feat/storageguard-syscall-diagnostic]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: storageguard-${{ github.ref }}
-  cancel-in-progress: true
+  group: storageguard-isolated-syscall-diagnostic
+  cancel-in-progress: false
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: crates/storageguard
+  trace:
+    if: github.ref == 'refs/heads/feat/storageguard-syscall-diagnostic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the isolated diagnostic branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Keep native fixture scratch inside the checkout
-        shell: pwsh
+      - name: Build pinned sources and collect exactly four diagnostic traces
+        shell: bash
+        env:
+          PYTHONUNBUFFERED: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          $storageTemp = Join-Path $PWD '.storageguard-ci-temp'
-          New-Item -ItemType Directory -Path $storageTemp | Out-Null
-          foreach ($storageVariable in @('TMPDIR', 'TMP', 'TEMP')) {
-            "$storageVariable=$storageTemp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          set -euo pipefail
+          storage_task="$GITHUB_WORKSPACE/.storageguard-dev/cloud-syscall-diagnostic"
+          mkdir -p "$storage_task/proof"
+          cat > "$storage_task/cloud_syscall_runner.py" <<'PYTHON'
+          #!/usr/bin/env python3
+          """Four diagnostic traces on pinned public source; no benchmark claims."""
+          from __future__ import annotations
+
+          from collections import Counter, defaultdict
+          from datetime import datetime, timezone
+          import hashlib
+          import importlib.util
+          import json
+          import os
+          from pathlib import Path
+          import platform
+          import re
+          import shutil
+          import subprocess
+          import sys
+          import tomllib
+          import traceback
+
+          CURRENT = "0372efe46b9a27ba94a65df78c09390a0dc5c85c"
+          CURRENT_TREE = "27eaa68483f226936acedd6029c4f57721b2bdba"
+          BASELINE = "64c44c7becd7472e5e82a4fec07c559b74fdb691"
+          TOOLCHAIN = "1.100.1"
+          EXPECTED_INPUTS = {
+              "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+              "crates/storageguard/Cargo.lock": "9b9e44e4f68a7015842e6f449719a7eac687a7e97214707e37cfcc844c77a726",
+              "crates/storageguard/Cargo.toml": "20a3709cceb99ce0b41561839ba240ed2cadfe51edff4514c8d13ea9809e54ac",
+              "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+              "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+              "crates/storageguard/ci/release.py": "09ef1ec0daab12d396ddb5d297b8cc013e3ec7dd46526069959815dce5567629",
+              "crates/storageguard/ci/test_release.py": "6e8967045b2a69d36ee6c76c0de6b896979cef1188c0f34bda55f2ab8670ba0a",
+              "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+              "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+              "crates/storageguard/src/backup.rs": "5552f58a4cd347f214aeaadaf80a94605428d0cd6e1b494729cc2d858e63e7c4",
+              "crates/storageguard/src/config.rs": "350662eb85f227f22ca92010413f5cca505e6c867bf92c8fd20e92eff87484c4",
+              "crates/storageguard/src/fsutil.rs": "57d5fafe80a40f09f37d688e3f711d623d33ac5d0dd88c708e02913ebd8323e3",
+              "crates/storageguard/src/lib.rs": "627590c6f2281d39c3913e6f8fb962f48ab547d5e4dd6334ee8628fc5dcd389a",
+              "crates/storageguard/src/main.rs": "cee2a666480344328dd49a78bc58b4dcea5da80839c106d2e258510b7399be88",
+              "crates/storageguard/src/native_path.rs": "d2ba8552bb6a10ab04216d85586d2c630277913394616c097b108b77899ff603",
+              "crates/storageguard/src/plan.rs": "08aba0bb2ddd58f31630770f8b944862fdb2e2b050ab31029aaba0f5b4442a9b",
+              "crates/storageguard/src/scan.rs": "d7414e2456b851e9e272c98338206ce6bb87f7f12d94982d917faf45a970e095",
+              "crates/storageguard/src/tools.rs": "bcebb3e2789b591867bbb319bff1c6423a025cc2536c739a386ba6721eff757a",
+              "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+              "crates/storageguard/tests/backup_cli.rs": "d92d66c4af48162c1fe9388dde48f3752c1183d12cb98d825f616a6aaf3c8f70",
+              "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+              "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+              "crates/storageguard/tests/cli.rs": "34f7066c16d5b32e0041bf08b606935d38e173813f8eadb4a2e106a61a2589df",
+              "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+              "crates/storageguard/tests/json_io.rs": "e6f919e02e44b49bdb729d907ef6e21dfe20d406f72968ce748dc6ffbaf2d2f6",
+              "crates/storageguard/tests/native_paths.rs": "1872be547025d7af0ac1f1ae19e37ea2c7a408374892cf846eb4ad69fe720b2d",
+              "crates/storageguard/tests/policy_io.rs": "fe573457651fa1d233764b5b222dbb15ff1e333473ffaa588e3e550a2ad6aaea",
+              "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
           }
-      - name: Install pinned Rust toolchain
-        run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
-      - name: Formatting
-        run: cargo +1.100.1 fmt -- --check
-      - name: Release proof tests
-        run: python -m unittest discover -s ci -p test_release.py -v
-      - name: Functional and adversarial tests
-        run: cargo +1.100.1 test --locked --release --all-targets --no-fail-fast
-      - name: Strict compiler lint
-        run: cargo +1.100.1 clippy --locked --all-targets -- -D warnings
-      - name: Fetch checksum-pinned Rustic 0.12.0 for native recovery proof
-        shell: pwsh
-        run: |
-          $storageTarget = 'x86_64-unknown-linux-musl'
-          $storageExpected = 'c7dc0772bb6e81f9acdcd7c2642c076c99455b20e3a57b2dfc1b7caee0035184'
-          if ($IsWindows) {
-            $storageTarget = 'x86_64-pc-windows-msvc'
-            $storageExpected = '792bb1ecf32b9a01144f0316b5c1cb1e3e23fc20a8d9c2362e067d266e6ddfc9'
+          DRIVER_SHA256 = "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f"
+          HELPER_SOURCE_SHA256 = "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53"
+          ROOT = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          TASK = ROOT / ".storageguard-dev/cloud-syscall-diagnostic"
+          PROOF = TASK / "proof"
+          PROOF.mkdir(parents=True, exist_ok=True)
+
+
+          def digest(path: Path) -> str:
+              with path.open("rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+          def stamp() -> str:
+              return datetime.now(timezone.utc).isoformat()
+
+
+          def require(condition: bool, message: str) -> None:
+              if not condition:
+                  raise RuntimeError(message)
+
+
+          def artifact(path: Path) -> dict:
+              return {"path": str(path.relative_to(TASK)), "bytes": path.stat().st_size,
+                      "sha256": digest(path)}
+
+
+          receipt = {
+              "schema_version": 1, "complete": False, "started_utc": stamp(),
+              "purpose": "Causal syscall counts and byte-flow diagnostic for the unresolved complete hashed audit output guard.",
+              "instrumented_times_are_benchmark_evidence": False,
+              "scope": "Exactly four traced audits. Version queries and the pinned fixture's setup CLI calls are untraced preparation. No alternate source variant or release action.",
+              "platform": platform.platform(), "machine": platform.machine(),
+              "source": {"current_commit": CURRENT, "current_tree": CURRENT_TREE,
+                         "baseline_commit": BASELINE},
+              "commands": [], "runs": [],
+              "planned_traces": [["baseline", "stdout"], ["control", "stdout"],
+                                 ["control", "report"], ["baseline", "report"]],
+              "limits": [
+                  "Tracing perturbs timing; no strace time, average, or duration is a speed result.",
+                  "Cloud compiler outputs are hashed independently and are not asserted byte-identical to local performance artifacts.",
+                  "File-content cache advice is advisory; metadata, shared libraries, and the whole host are not claimed cold.",
+                  "Equal syscall counts alone cannot establish equal kernel CPU cost or statistical performance equivalence.",
+              ],
           }
-          $storageToolDir = Join-Path $PWD '.storageguard-ci-tools'
-          New-Item -ItemType Directory -Path $storageToolDir | Out-Null
-          $storageArchive = Join-Path $storageToolDir 'rustic.tar.gz'
-          Invoke-WebRequest -Uri "https://github.com/rustic-rs/rustic/releases/download/v0.12.0/rustic-v0.12.0-$storageTarget.tar.gz" -OutFile $storageArchive
-          if ((Get-FileHash -Algorithm SHA256 $storageArchive).Hash.ToLowerInvariant() -ne $storageExpected) { throw 'Rustic archive checksum mismatch' }
-          tar -xzf $storageArchive -C $storageToolDir
-          if ($LASTEXITCODE -ne 0) { throw 'Rustic archive extraction failed' }
-          $storageExecutables = @(Get-ChildItem -Path $storageToolDir -Recurse -File | Where-Object { $_.Name -eq 'rustic' -or $_.Name -eq 'rustic.exe' })
-          if ($storageExecutables.Count -ne 1) { throw 'Expected exactly one Rustic executable' }
-          "STORAGEGUARD_RUSTIC_BIN=$($storageExecutables[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "STORAGEGUARD_BACKUP_EVIDENCE=$PWD/rustic-round-trip.json" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof
-        shell: pwsh
-        run: |
-          $storageLegacyArchiveName = 'storageguard-Linux-X64.tar.gz'
-          $storageLegacyArchiveHash = '279a6f2c854d7b7cfaf24964eedabdc1b1b847c7c4f97e2c5936dbb1300b8e59'
-          $storageLegacyBinaryName = 'storageguard'
-          $storageLegacyBinaryHash = '2669336ca73b5397f02e38e50b91b0149c30f953389f245546ff51f7cde95f39'
-          if ($IsWindows) {
-            $storageLegacyArchiveName = 'storageguard-Windows-X64.zip'
-            $storageLegacyArchiveHash = '0d203de8e27a7bf84cade779d267a80142a40262c8d7af78473ec9b32b3946bf'
-            $storageLegacyBinaryName = 'storageguard.exe'
-            $storageLegacyBinaryHash = 'c4675788a9fe68d7d09d38e0cd62529fdbbcc0feacfa41b557c546ce210a6d9d'
-          }
-          $storageLegacyDir = Join-Path $PWD '.storageguard-ci-tools/legacy-0.2.0'
-          New-Item -ItemType Directory -Path $storageLegacyDir | Out-Null
-          $storageLegacyArchive = Join-Path $storageLegacyDir $storageLegacyArchiveName
-          Invoke-WebRequest -Uri "https://github.com/Herbertofury/Athena/releases/download/storageguard-v0.2.0/$storageLegacyArchiveName" -OutFile $storageLegacyArchive -TimeoutSec 60
-          if ((Get-FileHash -Algorithm SHA256 $storageLegacyArchive).Hash.ToLowerInvariant() -ne $storageLegacyArchiveHash) { throw 'Previous StorageGuard archive checksum mismatch' }
-          if ($IsWindows) {
-            Expand-Archive -LiteralPath $storageLegacyArchive -DestinationPath $storageLegacyDir -ErrorAction Stop
-          } else {
-            tar -xzf $storageLegacyArchive -C $storageLegacyDir
-            if ($LASTEXITCODE -ne 0) { throw 'Previous StorageGuard archive extraction failed' }
-          }
-          $storageLegacyBinary = Join-Path $storageLegacyDir "StorageGuard/$storageLegacyBinaryName"
-          if ((Get-FileHash -Algorithm SHA256 $storageLegacyBinary).Hash.ToLowerInvariant() -ne $storageLegacyBinaryHash) { throw 'Previous StorageGuard binary checksum mismatch' }
-          $storageLegacyVersion = & $storageLegacyBinary --version
-          if ($LASTEXITCODE -ne 0 -or $storageLegacyVersion -ne 'storageguard 0.2.0') { throw 'Previous StorageGuard version mismatch' }
-          "STORAGEGUARD_LEGACY_BIN=$storageLegacyBinary" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Previous published CLI rejects active journals and reads compact receipts
-        shell: pwsh
-        run: |
-          $storageLegacyTest = 'plan::checkpoint_tests::previous_cli_rejects_active_progress_and_accepts_compacted_receipts'
-          $storageLegacyTests = @(cargo +1.100.1 test --locked --release --lib $storageLegacyTest -- --ignored --exact --list)
-          if ($LASTEXITCODE -ne 0 -or $storageLegacyTests -notcontains "${storageLegacyTest}: test") { throw 'Expected native previous-CLI compatibility test is missing' }
-          cargo +1.100.1 test --locked --release --lib $storageLegacyTest -- --ignored --exact --nocapture
-          if ($LASTEXITCODE -ne 0) { throw 'Native previous-CLI compatibility test failed' }
-      - name: Native Rustic backup, full-data check, and independent restore comparison
-        run: cargo +1.100.1 test --locked --release --test backup_cli rustic_round_trip -- --ignored --nocapture
-      - name: Build portable CLI
-        run: cargo +1.100.1 build --locked --release
-      - name: CLI smoke (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          ./target/release/storageguard --version
-          ./target/release/storageguard tools list
-          ./target/release/storageguard hash ./target/release/storageguard > storageguard.sha256.json
-      - name: CLI smoke (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          .\target\release\storageguard.exe --version
-          if ($LASTEXITCODE -ne 0) { throw 'Windows version smoke failed' }
-          .\target\release\storageguard.exe tools list
-          if ($LASTEXITCODE -ne 0) { throw 'Windows command inventory smoke failed' }
-          .\target\release\storageguard.exe hash .\target\release\storageguard.exe | Out-File -Encoding utf8 storageguard.sha256.json
-          if ($LASTEXITCODE -ne 0) { throw 'Windows binary hashing failed' }
-      - name: Package a single portable folder
-        shell: pwsh
-        run: |
-          $storagePackage = Join-Path $PWD 'StorageGuard'
-          New-Item -ItemType Directory -Path $storagePackage | Out-Null
-          $storageBinary = 'target/release/storageguard'
-          if ($IsWindows) { $storageBinary += '.exe' }
-          Copy-Item $storageBinary $storagePackage
-          Copy-Item README.md,LICENSE-MIT,THIRD-PARTY-NOTICES.txt,storageguard.sha256.json,rustic-round-trip.json $storagePackage
-          Copy-Item docs $storagePackage -Recurse
-          Copy-Item evidence $storagePackage -Recurse
-          $storageArchive = "storageguard-$env:RUNNER_OS-$env:RUNNER_ARCH"
-          if ($IsWindows) {
-            $storageArchive += '.zip'
-            Compress-Archive -Path $storagePackage -DestinationPath $storageArchive
-          } else {
-            $storageArchive += '.tar.gz'
-            tar -czf $storageArchive -C $PWD StorageGuard
-            if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
-          }
-          $storageHash = (Get-FileHash -Algorithm SHA256 $storageArchive).Hash.ToLowerInvariant()
-          "$storageHash  $storageArchive" | Out-File -FilePath "$storageArchive.sha256" -Encoding ascii
-      - name: Retain exact candidate binary and guide
+
+
+          def save() -> None:
+              (PROOF / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+
+          def command(argv: list[str], *, cwd: Path = ROOT, env: dict | None = None,
+                      timeout: int = 60, check: bool = True) -> str:
+              index = len(receipt["commands"])
+              prefix = PROOF / f"command-{index:02d}"
+              out, err = prefix.with_suffix(".stdout.log"), prefix.with_suffix(".stderr.log")
+              record = {"argv": argv, "cwd": str(cwd), "started_utc": stamp(),
+                        "stdout_path": str(out.relative_to(TASK)), "stderr_path": str(err.relative_to(TASK))}
+              receipt["commands"].append(record)
+              save()
+              try:
+                  with out.open("xb") as stdout, err.open("xb") as stderr:
+                      process = subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                               stdout=stdout, stderr=stderr, timeout=timeout)
+                  record["exit_code"] = process.returncode
+                  record["stdout"], record["stderr"] = artifact(out), artifact(err)
+                  if check:
+                      require(process.returncode == 0,
+                              f"Command {index} failed ({process.returncode}): {argv!r}; see recorded stderr")
+                  return out.read_text(errors="replace")
+              except BaseException as error:
+                  record["error"] = f"{type(error).__name__}: {error}"
+                  raise
+              finally:
+                  record["finished_utc"] = stamp()
+                  save()
+
+
+          def git(*args: str, cwd: Path = ROOT) -> str:
+              return command(["git", *args], cwd=cwd).strip()
+
+
+          def source_inputs(root: Path) -> dict[str, str]:
+              names = git("ls-files", "-z", "--", "crates/storageguard", cwd=root).split("\0")
+              fixed = {"Cargo.lock", "Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml"}
+              selected = []
+              for name in names:
+                  if not name:
+                      continue
+                  relative = Path(name).relative_to("crates/storageguard")
+                  if str(relative) in fixed or (
+                      len(relative.parts) > 1 and
+                      ((relative.parts[0] in {"src", "tests", "examples"} and relative.suffix == ".rs") or
+                       (relative.parts[0] == "ci" and relative.suffix == ".py"))
+                  ):
+                      selected.append(name)
+              return {name: digest(root / name) for name in sorted(selected)}
+
+
+          def parse_trace(path: Path, policy: Path, dev: Path, output_report: Path | None) -> dict:
+              """Preserve raw evidence and report parsing gaps instead of inventing counts."""
+              prefix = re.compile(r"^(?:(?:\[pid\s+(\d+)\]|(\d+))\s+)?(\d+\.\d+)\s+(.*)$")
+              completed = re.compile(r"^(\w+)\((.*)\)\s+=\s+(.*?)(?:\s+<([0-9.]+)>)?$")
+              resumed = re.compile(r"^<\.\.\. (\w+) resumed>(.*)$")
+              pending, fd_paths = {}, {0: "<stdin>", 1: "<stdout>", 2: "<stderr>"}
+              counts, errors, summary_counts, summary_errors = Counter(), Counter(), {}, {}
+              io = defaultdict(lambda: {"calls": 0, "requested_known_bytes": 0,
+                                       "unknown_request_calls": 0, "returned_bytes": 0,
+                                       "errors": 0, "request_sizes": Counter(), "return_sizes": Counter()})
+              markers, unparsed, execs = {}, [], []
+              summary_lines, sequence = [], 0
+
+              def number(value: str) -> int | None:
+                  match = re.match(r"^(-?(?:0x[0-9a-fA-F]+|[0-9]+))", value.strip())
+                  return int(match.group(1), 0) if match else None
+
+              def role(value: str | None) -> str:
+                  if value == "<stdout>":
+                      return "stdout"
+                  if value == "<stderr>":
+                      return "stderr"
+                  if value == str(policy):
+                      return "policy"
+                  if output_report is not None and value == str(output_report):
+                      return "report"
+                  if value and value.startswith(str(dev / "source") + "/"):
+                      return "source"
+                  if value and value.startswith(str(dev / "restored") + "/"):
+                      return "restored"
+                  return "other" if value is not None else "unattributed"
+
+              def mark(name: str, line_number: int, pid: str, body: str) -> None:
+                  item = {"line": line_number, "sequence": sequence, "pid": pid, "call": body}
+                  markers.setdefault(name + "_first", item)
+                  markers[name + "_last"] = item
+
+              with path.open(errors="replace") as stream:
+                  for line_number, line in enumerate(stream, 1):
+                      line = line.rstrip("\n")
+                      match = prefix.match(line)
+                      if not match:
+                          parts = line.split()
+                          if len(parts) in {5, 6} and re.fullmatch(r"\d+\.\d+", parts[0]) and re.fullmatch(r"\w+", parts[-1]):
+                              name = parts[-1]
+                              if name != "total":
+                                  try:
+                                      summary_counts[name] = int(parts[3])
+                                      summary_errors[name] = int(parts[4]) if len(parts) == 6 else 0
+                                  except ValueError:
+                                      unparsed.append({"line": line_number, "reason": "unparsed aggregate row"})
+                              summary_lines.append(line)
+                          continue
+                      pid, body = match.group(1) or match.group(2) or "main", match.group(4)
+                      if " <unfinished ...>" in body:
+                          if pid in pending:
+                              unparsed.append({"line": line_number, "reason": "replaced unfinished syscall", "pid": pid})
+                          pending[pid] = body.split(" <unfinished ...>", 1)[0]
+                          continue
+                      resume = resumed.match(body)
+                      if resume:
+                          start = pending.pop(pid, None)
+                          if start is None or not start.startswith(resume.group(1) + "("):
+                              unparsed.append({"line": line_number, "reason": "unmatched resumed syscall", "pid": pid})
+                              continue
+                          body = start + resume.group(2)
+                      match = completed.match(body)
+                      if not match:
+                          if re.match(r"^\w+\(", body):
+                              unparsed.append({"line": line_number, "reason": "unparsed syscall", "pid": pid})
+                          continue
+                      sequence += 1
+                      name, arguments, result = match.group(1), match.group(2), match.group(3)
+                      counts[name] += 1
+                      failed = result.startswith("-1 ")
+                      if failed:
+                          errors[name] += 1
+                      pieces = arguments.split(",")
+                      fd = number(pieces[0]) if pieces else None
+                      category = role(fd_paths.get(fd))
+                      returned = number(result)
+                      if name in {"execve", "execveat"}:
+                          execs.append({"line": line_number, "pid": pid, "call": body})
+                      if name in {"open", "openat", "openat2", "creat", "dup", "dup2", "dup3", "fcntl"} and not failed:
+                          mapped = re.match(r"^(\d+)<([^>]*)>", result)
+                          if mapped:
+                              fd_paths[int(mapped.group(1))] = mapped.group(2)
+                              if output_report is not None and mapped.group(2) == str(output_report):
+                                  mark("report_open", line_number, pid, body)
+                      if name in {"read", "pread64", "readv", "write", "pwrite64", "writev"}:
+                          direction = "read" if name in {"read", "pread64", "readv"} else "write"
+                          entry = io[category + ":" + direction]
+                          entry["calls"] += 1
+                          entry["errors"] += int(failed)
+                          requested = number(pieces[2]) if len(pieces) >= 3 and name not in {"readv", "writev"} else None
+                          if requested is None or requested < 0:
+                              entry["unknown_request_calls"] += 1
+                          else:
+                              entry["requested_known_bytes"] += requested
+                              entry["request_sizes"][str(requested)] += 1
+                          if returned is not None and returned >= 0 and not failed:
+                              if requested is not None and name not in {"readv", "writev"} and returned > requested:
+                                  unparsed.append({"line": line_number, "reason": "return count exceeds scalar request"})
+                              else:
+                                  entry["returned_bytes"] += returned
+                                  entry["return_sizes"][str(returned)] += 1
+                          elif not failed:
+                              unparsed.append({"line": line_number, "reason": "unparsed I/O result"})
+                          if category in {"source", "policy", "report", "stdout"}:
+                              mark(category + "_" + direction, line_number, pid, body)
+                      if name in {"fsync", "fdatasync"}:
+                          mark(category + "_" + name, line_number, pid, body)
+                      if name == "close" and not failed:
+                          fd_paths.pop(fd, None)
+              filesystem_names = {"open", "openat", "openat2", "newfstatat", "statx", "fstat", "lstat", "stat",
+                                  "readlink", "readlinkat", "getcwd", "getdents64", "fsync", "fdatasync", "fcntl", "flock", "close"}
+              mismatches = {name: {"aggregate": summary_counts.get(name, 0), "parsed_complete": counts.get(name, 0)}
+                            for name in sorted(set(summary_counts) | set(counts))
+                            if summary_counts.get(name, 0) != counts.get(name, 0)}
+              return {
+                  "aggregate_syscall_counts": summary_counts, "aggregate_error_counts": summary_errors,
+                  "parsed_complete_syscall_counts": dict(counts), "parsed_error_counts": dict(errors),
+                  "filesystem_counts": {name: summary_counts.get(name, 0) for name in sorted(filesystem_names)},
+                  "io_by_descriptor_role": dict(io), "ordering_markers": markers,
+                  "aggregate_vs_complete_parse_differences": mismatches,
+                  "unparsed": unparsed, "unfinished_at_end": pending, "observed_exec_calls": execs,
+                  "aggregate_summary_lines": summary_lines,
+                  "byte_attribution_limit": "Descriptor paths use strace -yy open/dup results; global descriptor mapping assumes this CLI's threads share files. Unexpected exec calls or unattributed bytes remain explicit. Vector requests have unknown requested bytes; their returned byte counts remain recorded.",
+                  "timing_limit": "Raw trace and strace -C rows include instrumented time solely for source ordering/context; not performance evidence.",
+              }
+
+
+          def main() -> None:
+              require(__debug__, "Python optimization must be disabled so imported fixture assertions remain enabled")
+              require(os.environ.get("GITHUB_REF") == "refs/heads/feat/storageguard-syscall-diagnostic",
+                      "This diagnostic may run only on its isolated branch")
+              task_dirs = [TASK / name for name in ["tmp", "cargo", "rustup", "worktrees", "targets", "measurement-work"]]
+              for path in task_dirs:
+                  path.mkdir(parents=True, exist_ok=True)
+              forbidden = {key: value for key, value in os.environ.items() if value and
+                           (key in {"RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTC", "CARGO_BUILD_RUSTFLAGS"}
+                            or key.startswith("CARGO_PROFILE_RELEASE_"))}
+              require(not forbidden, "Unexpected Rust compiler/profile overrides are set: " + ", ".join(sorted(forbidden)))
+              env = dict(os.environ)
+              env.update(CARGO_HOME=str(TASK / "cargo"), RUSTUP_HOME=str(TASK / "rustup"),
+                         TMPDIR=str(TASK / "tmp"), CARGO_TERM_COLOR="never")
+              os.environ.update({key: env[key] for key in ["CARGO_HOME", "RUSTUP_HOME", "TMPDIR", "CARGO_TERM_COLOR"]})
+              receipt["build_environment"] = {key: env[key] for key in ["CARGO_HOME", "RUSTUP_HOME", "TMPDIR", "CARGO_TERM_COLOR"]}
+              receipt["diagnostic_head"] = git("rev-parse", "HEAD")
+              require(git("rev-parse", CURRENT + "^{tree}") == CURRENT_TREE, "Pinned source tree differs")
+              git("merge-base", "--is-ancestor", CURRENT, "HEAD")
+              changed = git("diff", "--name-only", "-z", CURRENT, "HEAD").split("\0")
+              changed = [name for name in changed if name]
+              require(changed == [".github/workflows/storageguard.yml"], "Diagnostic branch must alter only its workflow")
+              require(not git("diff", "--name-only", "HEAD", "--", "crates/storageguard"), "Tracked crate files are dirty")
+              current_inputs = source_inputs(ROOT)
+              require(current_inputs == EXPECTED_INPUTS, "Current 28 source/build/test/helper inputs differ from the selected control")
+              (PROOF / "source-inputs-control.json").write_text(json.dumps(current_inputs, indent=2) + "\n")
+              for source, name in [(Path(__file__), "cloud_syscall_runner.py"),
+                                   (ROOT / ".github/workflows/storageguard.yml", "workflow.yml")]:
+                  destination = PROOF / name
+                  shutil.copy2(source, destination)
+                  receipt[name] = artifact(destination)
+              strace_text, rustup_text = shutil.which("strace"), shutil.which("rustup")
+              require(strace_text is not None, "Installed strace is unavailable; no profiler installation or replacement is allowed")
+              require(rustup_text is not None, "Installed rustup is unavailable")
+              strace, rustup = Path(strace_text).resolve(), Path(rustup_text).resolve()
+              notice = Path("/usr/share/doc/strace/copyright")
+              require(notice.is_file(), "Installed strace copyright notice is unavailable")
+              shutil.copy2(notice, PROOF / "strace-copyright.txt")
+              receipt["strace"] = {
+                  "path": str(strace), "sha256": digest(strace), "bytes": strace.stat().st_size,
+                  "version": command([str(strace), "--version"]),
+                  "copyright": artifact(PROOF / "strace-copyright.txt"),
+                  "package_owner": command(["dpkg-query", "-S", str(strace)], check=False),
+                  "package_version": command(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Architecture}\n", "strace"], check=False),
+                  "license_scope": "Full installed copyright notice retained, including per-file exceptions; package lookup and executable digest recorded independently.",
+              }
+              receipt["rustup"] = {"path": str(rustup), "sha256": digest(rustup),
+                                   "version": command([str(rustup), "--version"], env=env)}
+              command([str(rustup), "toolchain", "install", TOOLCHAIN, "--profile", "minimal"], env=env, timeout=900)
+              receipt["toolchain"] = {"requested": TOOLCHAIN,
+                                      "rustc": command([str(rustup), "run", TOOLCHAIN, "rustc", "-vV"], env=env),
+                                      "cargo": command([str(rustup), "run", TOOLCHAIN, "cargo", "-V"], env=env)}
+              require("release: " + TOOLCHAIN in receipt["toolchain"]["rustc"], "Compiler release differs from pin")
+              for name in ["rustc", "cargo"]:
+                  path = Path(command([str(rustup), "which", "--toolchain", TOOLCHAIN, name], env=env).strip())
+                  receipt["toolchain"][name + "_binary"] = {"path": str(path), "sha256": digest(path), "bytes": path.stat().st_size}
+              baseline_root = TASK / "worktrees/baseline"
+              require(not baseline_root.exists(), "Refusing to reuse a preexisting baseline checkout")
+              git("worktree", "add", "--detach", str(baseline_root), BASELINE)
+              require(git("rev-parse", "HEAD", cwd=baseline_root) == BASELINE, "Baseline worktree source differs")
+              baseline_inputs = source_inputs(baseline_root)
+              (PROOF / "source-inputs-baseline.json").write_text(json.dumps(baseline_inputs, indent=2) + "\n")
+              receipt["source"]["baseline_tree"] = git("rev-parse", "HEAD^{tree}", cwd=baseline_root)
+              receipt["source"]["control_inputs"] = artifact(PROOF / "source-inputs-control.json")
+              receipt["source"]["baseline_inputs"] = artifact(PROOF / "source-inputs-baseline.json")
+              profile_baseline = tomllib.loads((baseline_root / "crates/storageguard/Cargo.toml").read_text())["profile"]["release"]
+              profile_control = tomllib.loads((ROOT / "crates/storageguard/Cargo.toml").read_text())["profile"]["release"]
+              require(profile_baseline == profile_control, "Release profiles differ")
+              receipt["release_profile"] = profile_control
+              binary_dir = PROOF / "binaries"
+              binary_dir.mkdir()
+              binaries, helpers = {}, {}
+              receipt["binaries"], receipt["helpers"] = {}, {}
+              for label, source in [("baseline", baseline_root), ("control", ROOT)]:
+                  build_env = dict(env, CARGO_TARGET_DIR=str(TASK / "targets" / label))
+                  command([str(rustup), "run", TOOLCHAIN, "cargo", "build", "--locked", "--release",
+                           "--bin", "storageguard", "--example", "measure_process"],
+                          cwd=source / "crates/storageguard", env=build_env, timeout=1200)
+                  binaries[label] = binary_dir / ("storageguard-" + label)
+                  helpers[label] = binary_dir / ("measure_process-" + label)
+                  for original, destination in [(TASK / "targets" / label / "release/storageguard", binaries[label]),
+                                                 (TASK / "targets" / label / "release/examples/measure_process", helpers[label])]:
+                      shutil.copy2(original, destination)
+                  version = command([str(binaries[label]), "--version"]).strip()
+                  require(version == ("storageguard 0.2.0" if label == "baseline" else "storageguard 0.3.0"), "CLI version differs")
+                  receipt["binaries"][label] = {**artifact(binaries[label]), "version": version}
+                  receipt["helpers"][label] = {**artifact(helpers[label]), "usage": "Built and hashed for provenance; not used to interpret trace timing as speed."}
+                  save()
+              driver = ROOT / "crates/storageguard/ci/benchmark.py"
+              helper_source = ROOT / "crates/storageguard/examples/measure_process.rs"
+              require(digest(driver) == DRIVER_SHA256, "Original fixture driver differs")
+              require(digest(helper_source) == HELPER_SOURCE_SHA256, "Original native measurement helper source differs")
+              receipt["driver"] = {"path": "crates/storageguard/ci/benchmark.py", "sha256": DRIVER_SHA256,
+                                   "functions_reused_unchanged": ["prepare", "file_content_cold"]}
+              receipt["helper_source"] = {"path": "crates/storageguard/examples/measure_process.rs", "sha256": HELPER_SOURCE_SHA256}
+              spec = importlib.util.spec_from_file_location("pinned_original_benchmark", driver)
+              require(spec is not None and spec.loader is not None, "Cannot import pinned benchmark driver")
+              benchmark = importlib.util.module_from_spec(spec)
+              spec.loader.exec_module(benchmark)
+              fixture_work = TASK / "fixture-work"
+              policy, files = benchmark.prepare(fixture_work, binaries["baseline"])
+              dev = policy.parent
+              manifest_path = fixture_work / "fixture-manifest.json"
+              manifest = json.loads(manifest_path.read_text())
+              manifest_hash = digest(manifest_path)
+              require(len(files) == len(manifest["files"]) == 8200, "Original full fixture has wrong file count")
+              shutil.copy2(manifest_path, PROOF / "fixture-manifest.json")
+              shutil.copy2(policy, PROOF / "synthetic-policy.json")
+              receipt["fixture_manifest"] = artifact(PROOF / "fixture-manifest.json")
+
+              def verify_fixture() -> None:
+                  require(digest(policy) == manifest["policy_sha256"], "Synthetic policy changed")
+                  for path, entry in zip(files, manifest["files"], strict=True):
+                      require(not path.is_symlink() and path.is_file() and path == dev / entry["path"], "Fixture path changed")
+                      require(path.stat().st_size == entry["bytes"] and digest(path) == entry["sha256"], "Fixture content changed")
+                  actual = {str(path.relative_to(dev)) for tree in ["source", "restored"]
+                            for path in (dev / tree).rglob("*") if path.is_file()}
+                  require(actual == {entry["path"] for entry in manifest["files"]}, "Fixture regular-file membership changed")
+                  require(digest(manifest_path) == manifest_hash, "Fixture manifest changed")
+
+              verify_fixture()
+              receipt["fixture_verified_before"] = True
+              reports = dev / "reports/syscall-profile"
+              reports.mkdir(parents=True, exist_ok=False)
+              reference = None
+              parsed_runs = {}
+              for label, mode in receipt["planned_traces"]:
+                  name = label + "-" + mode
+                  trace, stdout, stderr = [PROOF / (name + suffix) for suffix in [".strace.log", ".stdout.json", ".stderr.log"]]
+                  output_report = reports / (name + ".json") if mode == "report" else None
+                  require(output_report is None or not output_report.exists(), "Report destination already exists")
+                  cold = benchmark.file_content_cold(files)
+                  target = [str(binaries[label]), "--config", str(policy), "audit", "--path", "source", "--hash"]
+                  if output_report is not None:
+                      target += ["--output", str(output_report)]
+                  argv = [str(strace), "-f", "-C", "-yy", "-ttt", "-T", "-s", "512",
+                          "-e", "trace=%file,%desc,%memory,%process,fsync,fdatasync,getcwd,futex",
+                          "-e", "raw=read,write,pread64,pwrite64,readv,writev", "-o", str(trace), "--", *target]
+                  record = {"name": name, "variant": label, "mode": mode, "argv": argv,
+                            "cwd": str(TASK / "measurement-work"), "cold_prep": cold, "started_utc": stamp()}
+                  receipt["runs"].append(record)
+                  save()
+                  try:
+                      with stdout.open("xb") as out, stderr.open("xb") as err:
+                          process = subprocess.run(argv, cwd=TASK / "measurement-work", env=env,
+                                                   stdin=subprocess.DEVNULL, stdout=out, stderr=err, timeout=240)
+                      record["exit_code"] = process.returncode
+                      require(process.returncode == 0, "Trace failed; see retained stderr. No profiler or permission workaround will be attempted.")
+                      raw = stdout.read_bytes()
+                      value = json.loads(raw)
+                      require(value.get("complete") is True and not value.get("errors"), "Audit did not complete cleanly")
+                      if reference is None:
+                          reference = raw
+                      require(raw == reference, "Complete audit stdout bytes differ from the first baseline trace")
+                      record["complete_stdout_bytes_equal"] = True
+                      if output_report is not None:
+                          require(output_report.read_bytes() == raw, "Report bytes differ from complete stdout")
+                          record["report"] = {"path": str(output_report.relative_to(TASK)),
+                                              "bytes": output_report.stat().st_size, "sha256": digest(output_report),
+                                              "byte_identical_to_stdout": True}
+                          output_report.unlink()
+                          record["report"]["unlinked_after_verification"] = True
+                      parsed = parse_trace(trace, policy, dev, output_report)
+                      require(bool(parsed["aggregate_syscall_counts"]), "strace aggregate syscall counts were not captured")
+                      for output_role in (["stdout", "report"] if mode == "report" else ["stdout"]):
+                          entry = parsed["io_by_descriptor_role"].get(output_role + ":write", {})
+                          require(entry.get("returned_bytes") == len(raw), "Trace write-byte accounting does not reproduce " + output_role + " output length")
+                      compact = PROOF / (name + ".counts.json")
+                      compact.write_text(json.dumps(parsed, indent=2) + "\n")
+                      record["counts"] = artifact(compact)
+                      parsed_runs[name] = parsed
+                      print(json.dumps({"run": name, "complete_output_equal": True, "stdout_bytes": len(raw),
+                                        "trace_bytes": trace.stat().st_size}), flush=True)
+                  finally:
+                      record["finished_utc"] = stamp()
+                      for key, path in [("trace", trace), ("stdout", stdout), ("stderr", stderr)]:
+                          if path.exists():
+                              record[key] = artifact(path)
+                      if output_report is not None and output_report.exists():
+                          failed_report = PROOF / (name + ".unremoved-report.json")
+                          shutil.copy2(output_report, failed_report)
+                          record["unremoved_report"] = artifact(failed_report)
+                      save()
+              verify_fixture()
+              receipt["fixture_verified_unchanged_after"] = True
+              require(source_inputs(ROOT) == current_inputs, "Current input source drifted during diagnostic")
+              require(source_inputs(baseline_root) == baseline_inputs, "Baseline input source drifted during diagnostic")
+              for label in binaries:
+                  require(digest(binaries[label]) == receipt["binaries"][label]["sha256"], "CLI binary changed")
+                  require(digest(helpers[label]) == receipt["helpers"][label]["sha256"], "Helper binary changed")
+              require(digest(strace) == receipt["strace"]["sha256"], "strace binary changed")
+              receipt["source_and_binary_hashes_unchanged"] = True
+              differences = {}
+              comparisons = {mode + ":control-minus-baseline": ("baseline-" + mode, "control-" + mode)
+                             for mode in ["stdout", "report"]}
+              comparisons.update({label + ":report-minus-stdout": (label + "-stdout", label + "-report")
+                                  for label in ["baseline", "control"]})
+              for comparison, (left_name, right_name) in comparisons.items():
+                  left, right = parsed_runs[left_name], parsed_runs[right_name]
+                  lc, rc = left["aggregate_syscall_counts"], right["aggregate_syscall_counts"]
+                  syscall_delta = {name: rc.get(name, 0) - lc.get(name, 0) for name in sorted(set(lc) | set(rc))
+                                   if rc.get(name, 0) != lc.get(name, 0)}
+                  byte_delta = {}
+                  for role in sorted(set(left["io_by_descriptor_role"]) | set(right["io_by_descriptor_role"])):
+                      lio, rio = left["io_by_descriptor_role"].get(role, {}), right["io_by_descriptor_role"].get(role, {})
+                      byte_delta[role] = {key: rio.get(key, 0) - lio.get(key, 0)
+                                          for key in ["calls", "requested_known_bytes", "unknown_request_calls", "returned_bytes", "errors"]}
+                  differences[comparison] = {"aggregate_syscall_count_delta": syscall_delta, "io_delta": byte_delta}
+              (PROOF / "comparison.json").write_text(json.dumps({
+                  "complete_output_bytes_equal": True, "traces": len(receipt["runs"]),
+                  "differences": differences, "interpretation": "Diagnostic counts/bytes only. No performance equivalence or speedup is inferred. Raw traces and parser gaps are retained."
+              }, indent=2) + "\n")
+              receipt["comparison"] = artifact(PROOF / "comparison.json")
+              receipt["complete"] = True
+              receipt["completed_utc"] = stamp()
+              print(json.dumps({"complete": True, "traces": len(receipt["runs"]), "proof": str(PROOF)}), flush=True)
+
+
+          save()
+          try:
+              main()
+          except BaseException as error:
+              receipt["failure"] = {"type": type(error).__name__, "message": str(error), "utc": stamp()}
+              (PROOF / "failure.txt").write_text(traceback.format_exc())
+              raise
+          finally:
+              save()
+          PYTHON
+          python3 "$storage_task/cloud_syscall_runner.py"
+      - name: Retain only scoped diagnostic proof, including failures
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: storageguard-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
-          path: |
-            crates/storageguard/storageguard-*.zip
-            crates/storageguard/storageguard-*.tar.gz
-            crates/storageguard/storageguard-*.sha256
-          retention-days: 14
-          compression-level: 0
-          if-no-files-found: error
-  release:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/storageguard-v'))
-    needs: native
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - name: Plan immutable version publication
-        id: publication
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 crates/storageguard/ci/release.py plan
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.publication.outputs.publish == 'true'
-        with:
-          pattern: storageguard-*
-          path: storageguard-release
-          merge-multiple: true
-      - name: Verify native artifacts, published Wiki and release receipt
-        if: steps.publication.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 crates/storageguard/ci/release.py verify
-      - name: Publish validated portable candidate without overwriting a version
-        if: steps.publication.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 crates/storageguard/ci/release.py publish
+          name: storageguard-isolated-syscall-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .storageguard-dev/cloud-syscall-diagnostic/proof/
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 6
+          retention-days: 7
