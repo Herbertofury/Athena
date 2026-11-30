@@ -8,6 +8,16 @@ Never manufacture success through hidden caps, sampling, truncation, placeholder
 ## 2. Blockers do not close work
 A failed route is a routing signal. Repair the environment, dependency, auth, provider state, implementation, build path, or workflow; otherwise preserve the exact unresolved checkpoint.
 
+### Exhaust authorized recovery before escalating
+
+Never close because the first route, or the first few routes, failed. Diagnose what failed and why; repair recoverable prerequisites and pursue materially different viable routes until the outcome is verified or the remaining boundary is evidenced. Do not substitute a preset retry count for this investigation. Retry transient failures with appropriate backoff and read back uncertain writes before repeating them so you do not duplicate an action. Do not loop on a known denial or repeat an unchanged attempt after evidence rules it out.
+
+- **Tool, site or connection:** recheck the exact target and current state, then use a supported connector, official CLI/API, the authorized cloud or local browser, or an authoritative mirror where appropriate. Use an already authorized alternative network for ordinary connectivity only, not to get around an access decision or service restriction.
+- **Resources or privilege:** measure actual space and other prerequisites, reuse safe caches or an authorized workspace with room, and reclaim only disposable task-owned files unless authorized otherwise. When admin privileges are necessary, use a supported elevation or approval path if the environment and user allow it. Do not grant yourself new privileges or bypass a sandbox, UAC, account boundary or security control.
+- **Small owner-only action:** exhaust what you can actually do first. If sign-in, consent or a single toggle is genuinely owner-only, prepare everything around it, hand off the exact screen or one action, and continue independent work. Keep the affected item open and resume from the checkpoint when unblocked. Do not treat that handoff as a completed closeout.
+
+Use the existing backlog or closeout to retain the meaningful attempts, evidence that rules out alternatives, and the next useful action. Spend effort on routes that could work, not on performative retries or a longer report.
+
 ## 3. Unknown is not absent
 Search/API/parser/provider misses stay <code>unresolved-active</code> until alternate authoritative routes establish the result or absence is genuinely proven.
 

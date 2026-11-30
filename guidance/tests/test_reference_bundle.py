@@ -62,6 +62,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('### Resolve actionable errors before closeout', rules)
         self.assertIn('rerun the same failing scenario', rules)
         self.assertIn('Do not hide, mute, filter, or downgrade messages', rules)
+        self.assertIn('PRODUCT_INVARIANTS.md#exhaust-authorized-recovery-before-escalating', index)
+        self.assertIn('### Exhaust authorized recovery before escalating', rules)
+        self.assertIn('read back uncertain writes before repeating them', rules)
+        self.assertIn('Do not treat that handoff as a completed closeout', rules)
 
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)
