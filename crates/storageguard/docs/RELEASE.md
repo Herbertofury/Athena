@@ -1,3 +1,19 @@
+# StorageGuard 0.3.1
+
+Patch release following 0.3.0. Executed restore operations now perform a full
+repository data-integrity preflight and fail closed if the backend check fails,
+times out, is cancelled or produces incomplete output. A failed preflight returns
+a structured result with `restore_started: false`; no restore process is spawned.
+This guards the known Rustic 0.12.0 damaged-pack panic path when corruption is
+detectable by `check --read-data`.
+
+The preflight reads the repository data and can add substantial time to restore
+operations. It does not repair corruption or guarantee that restore will succeed
+after a clean check. Native Linux and Windows acceptance and the actual published
+release receipt are authoritative for this patch.
+
+---
+
 # StorageGuard 0.3.0
 
 Portable Rust command-line storage governance and recovery orchestration, with
