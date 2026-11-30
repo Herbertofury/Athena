@@ -6,8 +6,8 @@ const list = v => Array.isArray(v) && v.length > 0 && v.every(isText);
 function validate(receipt,release=false) {
   const failures = [];
   const add=(key,msg)=>failures.push(`${key}: ${msg}`);
-  if (!receipt || typeof receipt !== 'object' || ![1,2].includes(receipt.schemaVersion)) return ['schemaVersion: expected version 2 (version 1 is historical review only)'];
-  if (receipt.schemaVersion===1 && release) add('schemaVersion','historical receipt; a new release requires version 2 action evidence');
+  if (!receipt || typeof receipt !== 'object' || ![1,2,3].includes(receipt.schemaVersion)) return ['schemaVersion: expected version 3 (versions 1 and 2 are historical review only)'];
+  if (receipt.schemaVersion<3 && release) add('schemaVersion','historical receipt; a new release requires version 3 closeout evidence');
   if (!isText(receipt.surface)) add('surface','name the exact surface under review');
   if (!list(receipt.entryPoints)) add('entryPoints','identify how users start');
   if (!list(receipt.journeys)) add('journeys','name at least one real user goal');
@@ -27,7 +27,7 @@ function validate(receipt,release=false) {
       if (release) add(key,'applicable check is blocked');
     } else add(key,'status must be passed, blocked or not-applicable');
   }
-  if (receipt.schemaVersion===2) {
+  if (receipt.schemaVersion>=2) {
     const scope=receipt.actionScope;
     if (scope?.disposition==='unchanged') {
       if (!isText(scope.reason)||Object.hasOwn(scope,'actions')) add('actionScope','explain why no user action or exposed workflow changed; do not combine dispositions');
@@ -51,6 +51,18 @@ function validate(receipt,release=false) {
         } else add(key,'action status must be passed or blocked');
       }
     } else add('actionScope','list every changed action or explain why none changed');
+  }
+  if (receipt.schemaVersion===3) {
+    const pass=receipt.usefulnessPass;
+    if (pass?.status==='passed') {
+      if (!isText(pass.baseline)||!isText(pass.attempt)||!isText(pass.result)||!isText(pass.rationale)||!list(pass.evidence))
+        add('usefulnessPass','name the baseline, attempted improvement, observed comparison, decision reason and evidence');
+      if (!['kept-improvement','kept-baseline'].includes(pass.decision)) add('usefulnessPass','record which tested outcome earned its place');
+      if (rows.usefulness?.status!=='passed') add('usefulnessPass','a completed comparison does not replace the Usefulness acceptance check');
+    } else if (pass?.status==='blocked') {
+      if (!isText(pass.reason)||!isText(pass.next)) add('usefulnessPass','name the blocker and exact next verification');
+      if (release) add('usefulnessPass','the required comparison is blocked; do not close as accepted');
+    } else add('usefulnessPass','perform one real comparison before closing the material change');
   }
   if (keys.every(key=>rows[key]?.status==='not-applicable')) add('pillars','a user-facing surface cannot waive all checks');
   return failures;

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "surface": "Example review only; replace with product, host, route or command",
   "entryPoints": [
     "Example: launch path or public route"
@@ -19,6 +19,11 @@
         "next": "Prove the behavior first, then exercise the user entry and recovery"
       }
     ]
+  },
+  "usefulnessPass": {
+    "status": "blocked",
+    "reason": "Replace this example after a promising alternative is actually tried",
+    "next": "Compare the same task against the best practical alternative and record which outcome earns its place"
   },
   "pillars": {
     "usability": {
