@@ -51,6 +51,14 @@ Optimize orchestration waste, repeated discovery, redundant polling, and avoidab
 
 **Acceptance test.** Did the solution remove the causal failure while preserving the complete result and avoiding material performance/QoL regressions or hidden cost-shifting?
 
+### Fix obvious defects without waiting
+
+When an obvious defect turns up during authorized work, take ownership: check the expected behavior against evidence, fix the smallest causal scope without waiting for another prompt, and verify both the real user flow and nearby behavior. Examples include dead links, clipped controls, inaccessible actions, incorrect status and previously working features that regress. A personal preference, intentional project choice, or unsupported assumption is not a defect. Keep unrelated work untouched; record significant separate work in the existing backlog instead of expanding the current change.
+
+If the desired behavior is uncertain, prepare and test a reversible dev-only fix first when you can safely do so. Preserve the original behavior and document exactly how to restore it in the relevant dev files, for example with a focused revert or existing dev switch. Show the evidence, the tested alternative and the remaining decision together; do not ship the uncertain change as a new default before that decision. If exploring would itself be risky or unauthorized, ask before touching anything. This rule does not expand permissions or authorize destructive changes, public deployment, release, or changes to production or user data.
+
+Use the existing regression check and closeout to record the observed defect, tested result and any rollback. No new blanket audit, persistent flag or repetitive approval loop is required.
+
 ## 14. Continuous zero-loss performance ratchet
 **Rule.** Always look for safe ways to make substantive runtime work faster, leaner, and more responsive, and take verified wins at the loss of nothing. Performance is a continuous ratchet: once a better equivalent-work baseline is proven, later changes may not materially regress it without explicit user approval.
 

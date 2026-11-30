@@ -50,6 +50,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('### Customizability by default', help_text)
         self.assertIn('turn almost every UI element or feature on or off', help_text)
         self.assertIn('Hide is not disable', help_text)
+        self.assertIn('PRODUCT_INVARIANTS.md#fix-obvious-defects-without-waiting', index)
+        self.assertIn('### Fix obvious defects without waiting', rules)
+        self.assertIn('prepare and test a reversible dev-only fix first', rules)
+        self.assertIn('document exactly how to restore it in the relevant dev files', rules)
 
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)

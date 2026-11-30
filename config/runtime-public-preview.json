@@ -480,7 +480,7 @@
     },
     {
       "path": "workspaces/guidance/catalog.json",
-      "sha256": "17327435589150026943ad1f15574a53c62924b08e56c1760f79966e657c0d92"
+      "sha256": "4ee29176c8528707736844ddb832e09f962918053beb582ec301ec6aaa8ca6e6"
     },
     {
       "path": "workspaces/guidance/index.mjs",
