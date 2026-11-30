@@ -745,9 +745,21 @@ fn verify_rustic_corrupt_pack_failure(
     let failed_destination = config.state_dir().join("restore-damaged-pack");
     let failed_restore = cli_backup(config, "restore", Some(snapshot), Some(&failed_destination));
     assert_eq!(failed_restore.status.code(), Some(6), "{failed_restore:?}");
-    let restore: tools::CommandResult = serde_json::from_slice(&failed_restore.stdout).unwrap();
-    assert!(!restore.command_succeeded && !restore.success && !restore.timed_out);
-    assert!(!restore.stderr.is_empty() || !restore.stdout.is_empty());
+    let restore: Value = serde_json::from_slice(&failed_restore.stdout).unwrap();
+    assert_eq!(restore["stage"], "restore-integrity-preflight");
+    assert_eq!(restore["restore_started"], false);
+    assert_eq!(restore["ok"], false);
+    assert_eq!(restore["integrity_check"]["command_succeeded"], false);
+    assert_eq!(restore["integrity_check"]["success"], false);
+    assert!(!restore["integrity_check"]["timed_out"].as_bool().unwrap_or(false));
+    assert!(
+        !restore["integrity_check"]["stderr"].as_str().unwrap_or_default().is_empty()
+            || !restore["integrity_check"]["stdout"].as_str().unwrap_or_default().is_empty()
+    );
+    assert!(
+        !failed_destination.exists(),
+        "a failed integrity preflight must not create the restore destination"
+    );
     assert_eq!(
         &tree_hashes(&config.dev_root.join("source")),
         expected_source
