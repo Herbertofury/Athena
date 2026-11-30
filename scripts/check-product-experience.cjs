@@ -6,7 +6,8 @@ const list = v => Array.isArray(v) && v.length > 0 && v.every(isText);
 function validate(receipt,release=false) {
   const failures = [];
   const add=(key,msg)=>failures.push(`${key}: ${msg}`);
-  if (!receipt || typeof receipt !== 'object' || receipt.schemaVersion !== 1) return ['schemaVersion: expected version 1'];
+  if (!receipt || typeof receipt !== 'object' || ![1,2].includes(receipt.schemaVersion)) return ['schemaVersion: expected version 2 (version 1 is historical review only)'];
+  if (receipt.schemaVersion===1 && release) add('schemaVersion','historical receipt; a new release requires version 2 action evidence');
   if (!isText(receipt.surface)) add('surface','name the exact surface under review');
   if (!list(receipt.entryPoints)) add('entryPoints','identify how users start');
   if (!list(receipt.journeys)) add('journeys','name at least one real user goal');
@@ -25,6 +26,31 @@ function validate(receipt,release=false) {
       if (!isText(item.reason)||!isText(item.next)) add(key,'name the blocker and next verification');
       if (release) add(key,'applicable check is blocked');
     } else add(key,'status must be passed, blocked or not-applicable');
+  }
+  if (receipt.schemaVersion===2) {
+    const scope=receipt.actionScope;
+    if (scope?.disposition==='unchanged') {
+      if (!isText(scope.reason)||Object.hasOwn(scope,'actions')) add('actionScope','explain why no user action or exposed workflow changed; do not combine dispositions');
+    } else if (scope?.disposition==='changed' && Array.isArray(scope.actions) && scope.actions.length) {
+      if (rows.usefulness?.status==='not-applicable') add('usefulness','a changed user workflow cannot waive proof of usefulness');
+      const named=new Set();
+      for(const [i,action] of scope.actions.entries()){
+        const key='actionScope.actions['+i+']';
+        if (!action || !isText(action.entry)||!isText(action.userNeed)||!isText(action.outcome)) {
+          add(key,'name the exact entry, the user need and promised result');continue;
+        }
+        const normalized=action.entry.trim().toLowerCase();
+        if(named.has(normalized)) add(key,'action entry is repeated');
+        named.add(normalized);
+        if (action.status==='passed') {
+          if (!list(action.behaviorEvidence)||!list(action.entryEvidence)||!isText(action.failureOrUnavailable)||!list(action.failureEvidence))
+            add(key,'record underlying behavior, real user entry result and failure or unavailable handling evidence');
+        } else if(action.status==='blocked'){
+          if(!isText(action.reason)||!isText(action.next)) add(key,'name the blocked action and next verification');
+          if(release) add(key,'this action is blocked; do not ship it');
+        } else add(key,'action status must be passed or blocked');
+      }
+    } else add('actionScope','list every changed action or explain why none changed');
   }
   if (keys.every(key=>rows[key]?.status==='not-applicable')) add('pillars','a user-facing surface cannot waive all checks');
   return failures;

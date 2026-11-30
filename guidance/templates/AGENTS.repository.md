@@ -14,7 +14,7 @@ Approach authorized work **Aggressively, eagerly, ambitiously, intelligently, cr
 
 ## Portfolio pillars
 
-Read the pinned `.agents/athena/PORTFOLIO_PILLARS.md` index, or [the canonical index](https://github.com/Herbertofury/Athena/blob/main/guidance/PORTFOLIO_PILLARS.md) if not installed. Open only applicable rules. Give usability, usefulness, interactability, helpfulness and instant access independent evidence when changing a user-facing surface; keep repo-specific scope in the owning repository.
+Read the pinned `.agents/athena/PORTFOLIO_PILLARS.md` index, or [the canonical index](https://github.com/Herbertofury/Athena/blob/main/guidance/PORTFOLIO_PILLARS.md) if not installed. Open only applicable rules. Prove the actual useful result before designing or shipping its button, menu action, link or command; verify the exposed workflow and meaningful fallback in the same receipt. Give usability, usefulness, interactability, helpfulness and instant access independent evidence when changing a user-facing surface; keep repo-specific scope in the owning repository.
 
 ## Local-first routing
 
