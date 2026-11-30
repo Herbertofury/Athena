@@ -38,6 +38,12 @@ Long policy has one canonical source. Skills, agent files, wiki pages, and tool-
 ## 12. Maximum useful effort, minimum wasted motion
 Optimize orchestration waste, repeated discovery, redundant polling, and avoidable serialization—not quality, reasoning depth, verification, capability, or requested breadth.
 
+### Treat each requirement as critical
+
+Treat every required feature or behavior as critical to the outcome, even when the change looks small. Act promptly and apply the strongest relevant reasoning, tools and evidence. A small implementation may be the right answer; a small substitute for the requested result is not. Identify the actual user-facing outcome, inspect the working path and its dependencies, and deliver the complete behavior instead of an easier proxy, demo, checklist tick or unsupported claim. If an approach fails, use the best materially different in-scope route rather than doing the bare minimum or repeating the same attempt.
+
+Match the work to consequences, not to how impressive it looks. Keep unrelated changes out; use targeted tests for narrow changes and stronger coverage for higher-risk ones. Verify the real entry point and relevant failure or regression paths, then stop when the requested outcome is demonstrated. If essential proof is blocked, finish independent work and state exactly what remains; do not call a partial result done. Urgency is a reason to remove wasted motion, never to skip data safeguards, required approvals or verification, and never to add unnecessary tools, open-ended research, or extra review cycles.
+
 ## 13. Root-cause fixes over regression workarounds
 **Rule.** Solve the causal defect or bottleneck; do not manufacture a pass by making the product do less or by moving the cost somewhere less visible.
 

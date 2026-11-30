@@ -54,6 +54,10 @@ class ReferenceBundleTests(unittest.TestCase):
         self.assertIn('### Fix obvious defects without waiting', rules)
         self.assertIn('prepare and test a reversible dev-only fix first', rules)
         self.assertIn('document exactly how to restore it in the relevant dev files', rules)
+        self.assertIn('PRODUCT_INVARIANTS.md#treat-each-requirement-as-critical', index)
+        self.assertIn('### Treat each requirement as critical', rules)
+        self.assertIn('a small substitute for the requested result is not', rules)
+        self.assertIn('stop when the requested outcome is demonstrated', rules)
 
         self.assertIn('PERFORMANCE_ACCEPTANCE.md#scoped-updates-for-any-state-change', index)
         self.assertIn('### Scoped updates for any state change', perf)
