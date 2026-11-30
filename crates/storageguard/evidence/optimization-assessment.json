@@ -141,8 +141,8 @@
       "command": "shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard doctor; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard scan --lib --json; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard weigh <SELECTED_LOCAL_BINARY>; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard report --lib; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard status; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard verify -- python3 <PUBLISHER_VALIDATION_DRIVER>",
       "source_inputs_sha256": {
         "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
-        "crates/storageguard/Cargo.lock": "9b9e44e4f68a7015842e6f449719a7eac687a7e97214707e37cfcc844c77a726",
-        "crates/storageguard/Cargo.toml": "20a3709cceb99ce0b41561839ba240ed2cadfe51edff4514c8d13ea9809e54ac",
+        "crates/storageguard/Cargo.lock": "5bf1b4caacca2d1ac4b4cbb959a5f402f1993b435907d1508bde8b5d0af88bc3",
+        "crates/storageguard/Cargo.toml": "8e071917ac8e9188c76bde1d09fda7dbd30bcd851047f69c6e88926a1ae5b8b7",
         "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
         "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
         "crates/storageguard/ci/release.py": "5ded629983b56b907f552a72dfcf16fee799fa47d7866d06db4592e107349df0",
@@ -153,13 +153,13 @@
         "crates/storageguard/src/config.rs": "350662eb85f227f22ca92010413f5cca505e6c867bf92c8fd20e92eff87484c4",
         "crates/storageguard/src/fsutil.rs": "57d5fafe80a40f09f37d688e3f711d623d33ac5d0dd88c708e02913ebd8323e3",
         "crates/storageguard/src/lib.rs": "627590c6f2281d39c3913e6f8fb962f48ab547d5e4dd6334ee8628fc5dcd389a",
-        "crates/storageguard/src/main.rs": "cee2a666480344328dd49a78bc58b4dcea5da80839c106d2e258510b7399be88",
+        "crates/storageguard/src/main.rs": "8ce4a8ffb0bac1f626582fde37243c71b08cdabb989af875673c121fc2ee0976",
         "crates/storageguard/src/native_path.rs": "d2ba8552bb6a10ab04216d85586d2c630277913394616c097b108b77899ff603",
         "crates/storageguard/src/plan.rs": "08aba0bb2ddd58f31630770f8b944862fdb2e2b050ab31029aaba0f5b4442a9b",
         "crates/storageguard/src/scan.rs": "d7414e2456b851e9e272c98338206ce6bb87f7f12d94982d917faf45a970e095",
         "crates/storageguard/src/tools.rs": "bcebb3e2789b591867bbb319bff1c6423a025cc2536c739a386ba6721eff757a",
         "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
-        "crates/storageguard/tests/backup_cli.rs": "d92d66c4af48162c1fe9388dde48f3752c1183d12cb98d825f616a6aaf3c8f70",
+        "crates/storageguard/tests/backup_cli.rs": "839ec72cb27e5cf10b5077039bf7a5141d2f831bba64085bb3f752b082a3f9db",
         "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
         "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
         "crates/storageguard/tests/cli.rs": "34f7066c16d5b32e0041bf08b606935d38e173813f8eadb4a2e106a61a2589df",
@@ -1005,5 +1005,24 @@
       "google-migrate-to-rust Stage 0"
     ],
     "changed_Python_package_analysis": "Fresh, recorded in assessments.rust-anything; not reused."
+  },
+  "release_delta": {
+    "version": "0.3.1",
+    "source_commit": "30443f4a2c8861091f3c43b0ba2088d2ba51fdd0",
+    "reviewed_on": "2026-11-30",
+    "changes": [
+      "Bump the StorageGuard package and lockfile version from 0.3.0 to 0.3.1.",
+      "Add a mandatory full repository check --read-data before every executed restore; fail closed on backend failure, timeout, cancellation, or incomplete output.",
+      "Revalidate the exact snapshot and fresh restore destination immediately after the full check and immediately before spawning restore.",
+      "Add regression coverage for structured corrupt-pack preflight failure and destination creation during the preflight window."
+    ],
+    "performance_reassessment": "No new speedup or executable-shrink claim is made for 0.3.1. The full-data integrity preflight deliberately adds restore latency proportional to the repository data read. The 0.3.0 deletion-progress measurements remain historical and are not reattributed to this patch.",
+    "optimization_tool_decision": "The prior Shrink-Anything no_safe_win decision is retained; the 0.3.1 delta is a correctness/safety patch, not an optimization cut. The four changed optimization input hashes are refreshed to the exact merged source so the release gate rejects any subsequent unreviewed drift.",
+    "hash_refresh_scope": [
+      "crates/storageguard/Cargo.lock",
+      "crates/storageguard/Cargo.toml",
+      "crates/storageguard/src/main.rs",
+      "crates/storageguard/tests/backup_cli.rs"
+    ]
   }
 }
