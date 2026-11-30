@@ -245,6 +245,20 @@ impl SafeRoot {
         for entry in dir.entries()? {
             ensure!(!crate::cancelled(), "directory enumeration cancelled");
             let name = entry?.file_name();
+            #[cfg(windows)]
+            {
+                // Enumeration must retain an unsupported native name so the
+                // audit can report that exact entry and continue with siblings.
+                // Opening/inspection still applies every Windows name rule in
+                // components(); only structural single-child checks belong here.
+                let mut parts = Path::new(&name).components();
+                ensure!(
+                    matches!(parts.next(), Some(Component::Normal(part)) if part == name.as_os_str())
+                        && parts.next().is_none(),
+                    "invalid child name"
+                );
+            }
+            #[cfg(not(windows))]
             ensure!(
                 components(Path::new(&name), false)?.len() == 1,
                 "invalid child name"

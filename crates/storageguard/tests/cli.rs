@@ -581,6 +581,9 @@ fn preview_fixture() -> (
         Some(&temporary.path().join("backup")),
     )
     .unwrap();
+    // Direct field construction must use the same canonical Windows spelling
+    // as policy setters; TempDir paths need not have the normalized prefix.
+    let password = config.resolve(&password).unwrap();
     let executable = fs::canonicalize(env!("CARGO_BIN_EXE_storageguard")).unwrap();
     let binding = ToolBinding {
         sha256: storageguard::hash_file(&executable).unwrap(),

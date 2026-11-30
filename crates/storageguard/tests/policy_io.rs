@@ -79,7 +79,9 @@ fn policies_cannot_replace_controller_state_or_be_loaded_from_it() {
 #[test]
 fn policies_remain_outside_the_recovery_repository() {
     let (temp, mut config, original_policy) = fixture();
-    let backup = temp.path().join("backup");
+    // Preserve the policy API's normalized Windows spelling before assigning
+    // this field directly, so the test reaches its intended location check.
+    let backup = config.resolve(&temp.path().join("backup")).unwrap();
     fs::create_dir_all(backup.join("nested")).unwrap();
     config.backup_root = Some(backup.clone());
     for path in [backup.join("config"), backup.join("nested/policy.json")] {

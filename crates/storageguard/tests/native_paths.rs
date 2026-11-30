@@ -342,11 +342,20 @@ fn windows_unpaired_utf16_names_are_reported_losslessly_without_mutation() {
             .args(["init", "--project", "fixture", "--dev-root"])
             .arg(&dev),
     );
-    let units = [b'x' as u16, 0xd800];
-    let name = OsString::from_wide(&units);
-    let file = dev.join(&name);
-    fs::write(&file, b"exact native name retained").unwrap();
-    let encoded = json!({"platform":"windows", "utf16le_hex":hex::encode(units.into_iter().flat_map(u16::to_le_bytes).collect::<Vec<_>>())});
+    let unit_sets = [[b'x' as u16, 0xd800], [b'x' as u16, 0xd801]];
+    let names: Vec<_> = unit_sets
+        .iter()
+        .map(|units| OsString::from_wide(units))
+        .collect();
+    assert_ne!(names[0], names[1]);
+    assert_eq!(names[0].to_string_lossy(), names[1].to_string_lossy());
+    let encoded: Vec<_> = unit_sets.into_iter().map(|units| {
+        json!({"platform":"windows", "utf16le_hex":hex::encode(units.into_iter().flat_map(u16::to_le_bytes).collect::<Vec<_>>())})
+    }).collect();
+    for name in &names {
+        fs::write(dev.join(name), b"exact native name retained").unwrap();
+    }
+    fs::write(dev.join("ordinary.bin"), b"ordinary sibling retained").unwrap();
     for (operation, exit_code) in [("audit", 3), ("gate", 4)] {
         let output = cli(&policy).arg(operation).output().unwrap();
         assert_eq!(output.status.code(), Some(exit_code), "{output:?}");
@@ -358,15 +367,34 @@ fn windows_unpaired_utf16_names_are_reported_losslessly_without_mutation() {
             &value
         };
         assert_eq!(audit["complete"], false);
+        assert_eq!(audit["errors"].as_array().unwrap().len(), 2);
+        for expected in &encoded {
+            assert!(
+                audit["errors"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|error| error["path"] == *expected)
+            );
+        }
         assert!(
-            audit["errors"]
+            audit["entries"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .any(|error| error["path"] == encoded)
+                .any(|entry| entry["path"] == "ordinary.bin")
         );
     }
-    assert_eq!(fs::read(&file).unwrap(), b"exact native name retained");
+    for name in names {
+        assert_eq!(
+            fs::read(dev.join(name)).unwrap(),
+            b"exact native name retained"
+        );
+    }
+    assert_eq!(
+        fs::read(dev.join("ordinary.bin")).unwrap(),
+        b"ordinary sibling retained"
+    );
     assert!(!dev.join(".storageguard").exists());
 }
 
