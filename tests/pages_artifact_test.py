@@ -49,10 +49,22 @@ class PagesArtifactTest(unittest.TestCase):
         for payload in (
             listed(dict(ROW, name="github-pages-46196150402-1")),
             listed(dict(ROW, id=15283771949)), listed(dict(ROW, expired=True)),
-            listed(ROW, ROW), {"total_count": 1, "artifacts": []},
+            listed(ROW, ROW), {"total_count": 0, "artifacts": [dict(ROW, id=15283771949)]},
         ):
             with self.subTest(payload=payload), self.assertRaises(pages.ArtifactError):
                 pages.wait_for_artifact(lambda: payload, NAME, ARTIFACT, lambda _: self.fail("unexpected retry"))
+
+    def test_partial_unique_list_is_retryable_but_cannot_deploy(self):
+        for gap in ({"total_count": 1, "artifacts": []},
+                    {"total_count": 0, "artifacts": [ROW]}):
+            with self.subTest(gap=gap):
+                events = iter([gap, listed(ROW)])
+                delays = []
+                self.assertEqual(pages.wait_for_artifact(lambda: next(events), NAME,
+                                                        ARTIFACT, delays.append), 2)
+                self.assertEqual(delays, [1])
+                with self.assertRaisesRegex(pages.ArtifactError, "retry budget"):
+                    pages.wait_for_artifact(lambda: gap, NAME, ARTIFACT, lambda _: None, (1,))
 
     def test_rate_limit_retries_and_denial_stops_immediately(self):
         for status, calls in ((429, 2), (503, 2), (401, 1), (403, 1)):

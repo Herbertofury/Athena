@@ -27,9 +27,9 @@ def is_ready(payload, name, artifact_id):
         raise ArtifactError("Invalid artifact list response.")
     if count > 1 or len(rows) > 1:
         raise ArtifactError("The attempt-specific artifact name is not unique.")
-    if count != len(rows):
-        raise ArtifactError("Incomplete artifact list response.")
     if not rows:
+        # The run index sometimes exposes the count before the file row.
+        # Neither an empty nor a partial list authorizes deployment.
         return False
     row = rows[0]
     if (not isinstance(row, dict) or row.get("name") != name
@@ -37,7 +37,7 @@ def is_ready(payload, name, artifact_id):
         raise ArtifactError("Artifact name or ID differs from the current upload.")
     if row.get("expired") is not False:
         raise ArtifactError("The current upload is expired or has no expiry status.")
-    return True
+    return count == 1
 
 
 def wait_for_artifact(fetch, name, artifact_id, sleep=time.sleep, delays=DELAYS):
