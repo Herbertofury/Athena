@@ -788,7 +788,10 @@ fn verify_rustic_corrupt_pack_failure(
         &tree_hashes(&config.dev_root.join("source")),
         expected_source
     );
-    (check.exit_code, restore.exit_code)
+    (
+        check.exit_code,
+        restore["integrity_check"]["exit_code"].as_i64().map(|code| code as i32),
+    )
 }
 
 /// Runs the real upstream binary on a disposable generated corpus. CI must
