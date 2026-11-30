@@ -1150,3 +1150,44 @@ fn restic_literal_exclusions_round_trip() {
         storageguard::write_new_json(Path::new(&path), &receipt).unwrap();
     }
 }
+
+
+#[cfg(unix)]
+#[test]
+fn restore_fails_closed_when_integrity_preflight_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut f = fixture();
+    let policy = persist_config(&f.config);
+    let calls = f.config.dev_root.parent().unwrap().join("backend-calls.txt");
+    let backend = f.config.dev_root.parent().unwrap().join("fake-rustic");
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \" $* \" in *\" check \"*) exit 9 ;; *\" restore \"*) exit 0 ;; esac\n",
+        calls.display()
+    );
+    fs::write(&backend, script).unwrap();
+    let mut permissions = fs::metadata(&backend).unwrap().permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(&backend, permissions).unwrap();
+    f.config.bind_tool("rustic", &backend).unwrap();
+    f.config.replace(&policy).unwrap();
+
+    let output = cli_backup_at_policy(
+        &f.config,
+        &policy,
+        "restore",
+        Some(&"a".repeat(64)),
+        Some(Path::new("fresh-restore")),
+        (None, None),
+    );
+    assert_eq!(output.status.code(), Some(6), "{output:?}");
+    assert!(output.stderr.is_empty());
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["stage"], "restore-integrity-preflight");
+    assert_eq!(result["restore_started"], false);
+    assert_eq!(result["integrity_check"]["command_succeeded"], false);
+    let calls = fs::read_to_string(calls).unwrap();
+    assert!(calls.contains("check --read-data"), "{calls}");
+    assert!(!calls.contains("restore "), "{calls}");
+    assert!(!f.config.dev_root.join("fresh-restore").exists());
+}
