@@ -26,10 +26,16 @@ const POLL_INTERVAL: Duration = Duration::from_millis(20);
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommandSpec {
     pub tool: String,
+    #[serde(with = "crate::native_path")]
     pub executable: PathBuf,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "crate::native_path::option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub invoked_as: Option<PathBuf>,
     pub args: Vec<String>,
+    #[serde(with = "crate::native_path")]
     pub cwd: PathBuf,
 }
 
@@ -540,8 +546,13 @@ impl VerifiedExecutable {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct CommandResult {
     pub tool: String,
+    #[serde(with = "crate::native_path")]
     pub executable: PathBuf,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "crate::native_path::option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub invoked_as: Option<PathBuf>,
     pub exit_code: Option<i32>,
     /// The child exited zero before timeout, regardless of capture completeness.
@@ -559,7 +570,9 @@ pub struct CommandResult {
     pub stderr_truncated: bool,
     pub stdout_lossy_utf8: bool,
     pub stderr_lossy_utf8: bool,
+    #[serde(default, with = "crate::native_path::option")]
     pub stdout_file: Option<PathBuf>,
+    #[serde(default, with = "crate::native_path::option")]
     pub stderr_file: Option<PathBuf>,
     pub stdout_file_complete: bool,
     pub stderr_file_complete: bool,

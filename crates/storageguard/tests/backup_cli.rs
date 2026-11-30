@@ -444,10 +444,29 @@ fn cli_backup_with_logs(
     stdout: Option<&Path>,
     stderr: Option<&Path>,
 ) -> Output {
+    let policy = persist_config(config);
+    cli_backup_at_policy(
+        config,
+        &policy,
+        action,
+        snapshot,
+        destination,
+        (stdout, stderr),
+    )
+}
+
+fn cli_backup_at_policy(
+    config: &Config,
+    policy: &Path,
+    action: &str,
+    snapshot: Option<&str>,
+    destination: Option<&Path>,
+    logs: (Option<&Path>, Option<&Path>),
+) -> Output {
+    let (stdout, stderr) = logs;
     let mut command = Command::new(env!("CARGO_BIN_EXE_storageguard"));
     // Resolve the selected relative policy from the caller's directory, which
     // deliberately differs from the configured development/source root.
-    let policy = persist_config(config);
     let caller = config.dev_root.parent().unwrap();
     command
         .arg("--config")
@@ -475,7 +494,10 @@ fn run(
     snapshot: Option<&str>,
     destination: Option<&Path>,
 ) -> tools::CommandResult {
-    let output = cli_backup(config, action, snapshot, destination);
+    successful_result(action, cli_backup(config, action, snapshot, destination))
+}
+
+fn successful_result(action: &str, output: Output) -> tools::CommandResult {
     assert!(
         output.status.success(),
         "{action} failed through CLI: {} {}",
@@ -485,6 +507,110 @@ fn run(
     let result: tools::CommandResult = serde_json::from_slice(&output.stdout).unwrap();
     assert!(result.success, "{action} failed: {}", result.stderr);
     result
+}
+
+fn verify_rustic_whitespace_exclusions(executable: &Path) -> usize {
+    let mut f = fixture();
+    f.config.tools.clear();
+    f.config.bind_tool("rustic", executable).unwrap();
+    // Exercise Unicode White_Space, including the control characters which
+    // gitignore trims. Windows does not admit ASCII controls or trailing spaces
+    // in ordinary filenames, but it admits the non-ASCII whitespace suffixes.
+    let suffixes: Vec<char> = [
+        '\t', '\n', '\u{000b}', '\u{000c}', '\r', ' ', '\u{0085}', '\u{00a0}', '\u{1680}',
+        '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}',
+        '\u{2007}', '\u{2008}', '\u{2009}', '\u{200a}', '\u{2028}', '\u{2029}', '\u{202f}',
+        '\u{205f}', '\u{3000}',
+    ]
+    .into_iter()
+    .filter(|ch| cfg!(unix) || *ch > ' ')
+    .collect();
+    #[cfg(unix)]
+    let outputs = ("capture-output\t", "capture-errors\n");
+    #[cfg(not(unix))]
+    let outputs = ("capture-output\u{0085}", "capture-errors\u{2003}");
+    let policy_name = "selected-policy[1]!\u{2003}";
+    for name in [
+        "selected-policy[1]!",
+        "capture-output",
+        "capture-errors",
+        "source.txt",
+    ] {
+        fs::write(
+            f.config.dev_root.join(name),
+            format!("preserve ordinary {name}\n"),
+        )
+        .unwrap();
+    }
+    for index in 0..suffixes.len() {
+        let ordinary = f.config.dev_root.join(format!("temporary-{index}"));
+        fs::create_dir(&ordinary).unwrap();
+        fs::write(
+            ordinary.join("keep.txt"),
+            b"preserve the non-disposable sibling",
+        )
+        .unwrap();
+    }
+    let expected = tree_hashes(&f.config.dev_root);
+    for (index, suffix) in suffixes.iter().enumerate() {
+        let disposable = f.config.dev_root.join(format!("temporary-{index}{suffix}"));
+        fs::create_dir(&disposable).unwrap();
+        fs::write(disposable.join("omit.txt"), b"explicit disposable fixture").unwrap();
+        f.config.disposable_roots.push(disposable);
+    }
+    let policy = f.config.dev_root.join(policy_name);
+    f.config.save_new(&policy).unwrap();
+    successful_result(
+        "whitespace init",
+        cli_backup_at_policy(&f.config, &policy, "init", None, None, (None, None)),
+    );
+    let create = successful_result(
+        "whitespace backup",
+        cli_backup_at_policy(
+            &f.config,
+            &policy,
+            "create",
+            None,
+            None,
+            (Some(Path::new(outputs.0)), Some(Path::new(outputs.1))),
+        ),
+    );
+    assert!(create.stdout_file_complete && create.stderr_file_complete);
+    assert_eq!(
+        fs::read(f.config.dev_root.join(outputs.0)).unwrap(),
+        create.stdout.as_bytes()
+    );
+    assert_eq!(
+        fs::read(f.config.dev_root.join(outputs.1)).unwrap(),
+        create.stderr.as_bytes()
+    );
+    let snapshot: Value = serde_json::from_str(&create.stdout).unwrap();
+    let destination = f.config.state_dir().join("whitespace-restore");
+    successful_result(
+        "whitespace restore",
+        cli_backup_at_policy(
+            &f.config,
+            &policy,
+            "restore",
+            Some(snapshot["id"].as_str().unwrap()),
+            Some(&destination),
+            (None, None),
+        ),
+    );
+    // Exact comparison checks both privacy (no selected policy or active logs)
+    // and completeness (the trimmed-name siblings must all remain recoverable).
+    assert_eq!(tree_hashes(&destination), expected);
+    for (relative, digest) in &expected {
+        assert_eq!(
+            hash_file(&f.config.dev_root.join(relative)).unwrap(),
+            *digest
+        );
+    }
+    successful_result(
+        "whitespace repository check",
+        cli_backup_at_policy(&f.config, &policy, "check", None, None, (None, None)),
+    );
+    suffixes.len()
 }
 
 fn tree_hashes(root: &Path) -> BTreeMap<PathBuf, String> {
@@ -586,6 +712,61 @@ fn verify_live_output_handling(config: &Config, expected_source: &BTreeMap<PathB
         &tree_hashes(&config.dev_root.join("source")),
         expected_source
     );
+}
+
+fn verify_rustic_corrupt_pack_failure(
+    config: &Config,
+    snapshot: &str,
+    expected_source: &BTreeMap<PathBuf, String>,
+    prior_restore: &Path,
+) -> (Option<i32>, Option<i32>) {
+    let data = config.backup_root.as_ref().unwrap().join("data");
+    let packs = tree_hashes(&data);
+    let pack = packs
+        .keys()
+        .map(|path| data.join(path))
+        .max_by_key(|path| fs::metadata(path).unwrap().len())
+        .unwrap();
+    let original = fs::read(&pack).unwrap();
+    // The fixture's incompressible payload creates a data pack far larger than
+    // its tree metadata. Damage encrypted payload bytes without changing length.
+    assert!(original.len() > 256 * 1024);
+    let original_hash = hash_file(&pack).unwrap();
+    let mut damaged = original.clone();
+    let middle = damaged.len() / 2;
+    damaged[middle] ^= 0x80;
+    fs::write(&pack, &damaged).unwrap();
+
+    let failed_check = cli_backup(config, "check", None, None);
+    assert_eq!(failed_check.status.code(), Some(6), "{failed_check:?}");
+    let check: tools::CommandResult = serde_json::from_slice(&failed_check.stdout).unwrap();
+    assert!(!check.command_succeeded && !check.success && !check.timed_out);
+    assert!(!check.stderr.is_empty() || !check.stdout.is_empty());
+    let failed_destination = config.state_dir().join("restore-damaged-pack");
+    let failed_restore = cli_backup(config, "restore", Some(snapshot), Some(&failed_destination));
+    assert_eq!(failed_restore.status.code(), Some(6), "{failed_restore:?}");
+    let restore: tools::CommandResult = serde_json::from_slice(&failed_restore.stdout).unwrap();
+    assert!(!restore.command_succeeded && !restore.success && !restore.timed_out);
+    assert!(!restore.stderr.is_empty() || !restore.stdout.is_empty());
+    assert_eq!(
+        &tree_hashes(&config.dev_root.join("source")),
+        expected_source
+    );
+    assert_eq!(&tree_hashes(&prior_restore.join("source")), expected_source);
+
+    // Restore only the deliberately changed synthetic pack bytes; no repair,
+    // pruning or automatic repository mutation is performed by StorageGuard.
+    fs::write(&pack, &original).unwrap();
+    assert_eq!(hash_file(&pack).unwrap(), original_hash);
+    run(config, "check", None, None);
+    let retry = config.state_dir().join("restore-damaged-pack-retry");
+    run(config, "restore", Some(snapshot), Some(&retry));
+    assert_eq!(&tree_hashes(&retry.join("source")), expected_source);
+    assert_eq!(
+        &tree_hashes(&config.dev_root.join("source")),
+        expected_source
+    );
+    (check.exit_code, restore.exit_code)
 }
 
 /// Runs the real upstream binary on a disposable generated corpus. CI must
@@ -802,6 +983,9 @@ fn rustic_round_trip() {
         "backup and restore must not modify original source"
     );
     verify_live_output_handling(&f.config, &before);
+    let (corrupt_check_exit, corrupt_restore_exit) =
+        verify_rustic_corrupt_pack_failure(&f.config, first_id, &before, &destination);
+    let whitespace_suffixes = verify_rustic_whitespace_exclusions(&executable);
     let password = f.config.backup.as_ref().unwrap().password_file.clone();
     fs::write(&password, "incorrect-fixture-password").unwrap();
     let wrong_output = cli_backup(&f.config, "check", None, None);
@@ -809,7 +993,7 @@ fn rustic_round_trip() {
     let wrong_password: tools::CommandResult =
         serde_json::from_slice(&wrong_output.stdout).unwrap();
     assert!(!wrong_password.command_succeeded && !wrong_password.success);
-    let receipt = json!({
+    let mut receipt = json!({
         "schema_version":1,"test":"rustic_round_trip","platform":std::env::consts::OS,
         "architecture":std::env::consts::ARCH,"rustic_version":version.stdout.trim(),
         "storageguard_version":String::from_utf8(storageguard_version.stdout).unwrap().trim(),
@@ -831,6 +1015,27 @@ fn rustic_round_trip() {
             "full_check":check.elapsed_ms,"restore":restore.elapsed_ms,"total_fixture":started.elapsed().as_millis()},
         "limits":"Synthetic small fixture; not a user-data benchmark, ACL/ADS/system-image proof, or Windows validation when platform is not windows."
     });
+    for (field, value) in [
+        ("literal_whitespace_exclusions_verified", json!(true)),
+        ("whitespace_suffixes_tested", json!(whitespace_suffixes)),
+        ("corrupt_pack_check_failure_reported", json!(true)),
+        ("corrupt_pack_restore_failure_reported", json!(true)),
+        (
+            "corrupt_pack_check_child_exit_code",
+            json!(corrupt_check_exit),
+        ),
+        (
+            "corrupt_pack_restore_child_exit_code",
+            json!(corrupt_restore_exit),
+        ),
+        (
+            "corrupt_pack_source_and_prior_restore_preserved",
+            json!(true),
+        ),
+        ("corrupt_pack_reverted_fixture_retry_verified", json!(true)),
+    ] {
+        receipt[field] = value;
+    }
     println!("{}", serde_json::to_string_pretty(&receipt).unwrap());
     if let Some(path) = std::env::var_os("STORAGEGUARD_BACKUP_EVIDENCE") {
         storageguard::write_new_json(Path::new(&path), &receipt).unwrap();

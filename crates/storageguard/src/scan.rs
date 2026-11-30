@@ -14,6 +14,7 @@ use std::{
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
+    #[serde(with = "crate::native_path")]
     pub path: PathBuf,
     pub snapshot: Snapshot,
     pub classification: String,
@@ -21,6 +22,7 @@ pub struct Entry {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Issue {
+    #[serde(with = "crate::native_path")]
     pub path: PathBuf,
     pub reason: String,
 }
@@ -28,6 +30,7 @@ pub struct Issue {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Audit {
     pub schema_version: u32,
+    #[serde(with = "crate::native_path")]
     pub root: PathBuf,
     pub root_identity: FileIdentity,
     pub complete: bool,
@@ -333,7 +336,9 @@ pub fn audit(config: &Config, paths: &[PathBuf], hash: bool, max_entries: usize)
 #[derive(Debug, Serialize)]
 pub struct Comparison {
     pub schema_version: u32,
+    #[serde(with = "crate::native_path")]
     pub source: PathBuf,
+    #[serde(with = "crate::native_path")]
     pub restored: PathBuf,
     pub complete: bool,
     pub content_equal: bool,

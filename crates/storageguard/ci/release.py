@@ -185,13 +185,23 @@ def verify_artifacts():
         version = tomllib.loads((PACKAGE / "Cargo.toml").read_text())["package"]["version"]
         require(native.get("storageguard_version") == f"storageguard {version}", "native recovery used a different CLI version")
         require(native.get("wrong_password_cli_exit_code") == 6, "wrong-password failure was not visible to CLI automation")
+        require(type(native.get("whitespace_suffixes_tested")) is int
+                and native["whitespace_suffixes_tested"] == {"linux": 25, "windows": 19}[platform],
+                f"native recovery evidence missing: {platform} whitespace_suffixes_tested")
+        for field in ("corrupt_pack_check_child_exit_code", "corrupt_pack_restore_child_exit_code"):
+            require(field in native and (native[field] is None
+                    or (type(native[field]) is int and native[field] != 0)),
+                    f"native corruption failure was not visible: {platform} {field}")
         for field in ("independent_sha256_round_trip", "empty_directory_restored", "cleanup_protected_file_backed_up",
                       "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
                       "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration",
                       "executed_via_cli", "doctor_verified", "nested_state_and_policy_names_preserved",
                       "literal_metacharacter_exclusions_verified", "custom_policy_excluded",
                       "literal_custom_policy_sibling_preserved", "relative_policy_resolved_from_caller_directory",
-                      "active_output_files_excluded", "restore_output_overlap_rejected_before_creation"):
+                      "active_output_files_excluded", "restore_output_overlap_rejected_before_creation",
+                      "literal_whitespace_exclusions_verified", "corrupt_pack_check_failure_reported",
+                      "corrupt_pack_restore_failure_reported", "corrupt_pack_source_and_prior_restore_preserved",
+                      "corrupt_pack_reverted_fixture_retry_verified"):
             require(native.get(field) is True, f"native recovery evidence missing: {platform} {field}")
         verified.append({"platform": platform, "archive": name, "sha256": archive_digest,
                          "binary_sha256": actual_binary, "native_receipt_sha256": sha256(native_bytes),
@@ -207,6 +217,8 @@ def verify_native_jobs(c):
     jobs = api(prefix + "/jobs?filter=latest&per_page=100")["jobs"]
     evidence = []
     common = ["Formatting", "Release proof tests", "Functional and adversarial tests", "Strict compiler lint",
+              "Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof",
+              "Previous published CLI rejects active journals and reads compact receipts",
               "Native Rustic backup, full-data check, and independent restore comparison",
               "Build portable CLI", "Package a single portable folder", "Retain exact candidate binary and guide"]
     for runner, platform in (("ubuntu-latest", "Linux"), ("windows-latest", "Windows")):
@@ -310,7 +322,7 @@ def verify(c):
         "project_checks": {"status": "passed", "evidence": f"{run_url}: both native jobs and required formatting, full tests, strict lint, release build and CLI smoke steps independently read back as successful. {project_workflow['url']}: exact-candidate Athena learning build, tests, generated-content freshness and mandatory browser/runtime steps independently verified successful."},
         "workflow_acceptance": {"status": "passed", "evidence": f"{run_url}: Linux and Windows native Rustic init/backup/check/list/restore/retention/configure tests; archive receipts verified, with independent restored hashes and exclusion sentinels."},
         "artifact_integrity": {"status": "passed", "evidence": "Downloaded artifacts from this run: both archive SHA-256 records and bundled binary SHA-256 records verified; one top-level StorageGuard folder; packaged guide/license/docs compared with candidate source; exact hashes in artifacts."},
-        "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore, legacy interrupted-receipt compatibility and no-overwrite regression suite passed. This portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
+        "artifact_rollback": {"status": "passed", "evidence": f"{run_url}: native quarantine/restore and no-overwrite regressions passed. On Linux and Windows, checksum-pinned public StorageGuard 0.2.0 rejects active new-format journals before changes and reads compacted receipts. This portable CLI release replaces no installed binary and performs no installer or data migration; permanent deletion is not represented as reversible."},
         "review": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/docs/VALIDATION.md: source/component and filesystem review record, reconciled with current native CI; no universal absence-of-defects claim."},
         "stack_freshness": {"status": "passed", "evidence": f"{source_url}/{PACKAGE}/evidence/stack.json and {source_url}/{PACKAGE}/docs/BACKUP-RESEARCH.md: dated official-source versions, lockfile resolutions and selected current Rustic release.", "holds": stack["older_version_holds"]},
         "risk_specific": {"status": "passed", "evidence": f"{run_url}: both supported native environments run adversarial filesystem identities/links/approval/lease/rollback tests and subprocess containment tests; real native recovery receipt independently checked. This does not establish ACL/ADS fidelity or safety against uncooperative active writers."},

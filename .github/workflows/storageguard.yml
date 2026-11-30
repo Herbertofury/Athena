@@ -65,6 +65,43 @@ jobs:
           if ($storageExecutables.Count -ne 1) { throw 'Expected exactly one Rustic executable' }
           "STORAGEGUARD_RUSTIC_BIN=$($storageExecutables[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "STORAGEGUARD_BACKUP_EVIDENCE=$PWD/rustic-round-trip.json" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof
+        shell: pwsh
+        run: |
+          $storageLegacyArchiveName = 'storageguard-Linux-X64.tar.gz'
+          $storageLegacyArchiveHash = '279a6f2c854d7b7cfaf24964eedabdc1b1b847c7c4f97e2c5936dbb1300b8e59'
+          $storageLegacyBinaryName = 'storageguard'
+          $storageLegacyBinaryHash = '2669336ca73b5397f02e38e50b91b0149c30f953389f245546ff51f7cde95f39'
+          if ($IsWindows) {
+            $storageLegacyArchiveName = 'storageguard-Windows-X64.zip'
+            $storageLegacyArchiveHash = '0d203de8e27a7bf84cade779d267a80142a40262c8d7af78473ec9b32b3946bf'
+            $storageLegacyBinaryName = 'storageguard.exe'
+            $storageLegacyBinaryHash = 'c4675788a9fe68d7d09d38e0cd62529fdbbcc0feacfa41b557c546ce210a6d9d'
+          }
+          $storageLegacyDir = Join-Path $PWD '.storageguard-ci-tools/legacy-0.2.0'
+          New-Item -ItemType Directory -Path $storageLegacyDir | Out-Null
+          $storageLegacyArchive = Join-Path $storageLegacyDir $storageLegacyArchiveName
+          Invoke-WebRequest -Uri "https://github.com/Herbertofury/Athena/releases/download/storageguard-v0.2.0/$storageLegacyArchiveName" -OutFile $storageLegacyArchive -TimeoutSec 60
+          if ((Get-FileHash -Algorithm SHA256 $storageLegacyArchive).Hash.ToLowerInvariant() -ne $storageLegacyArchiveHash) { throw 'Previous StorageGuard archive checksum mismatch' }
+          if ($IsWindows) {
+            Expand-Archive -LiteralPath $storageLegacyArchive -DestinationPath $storageLegacyDir -ErrorAction Stop
+          } else {
+            tar -xzf $storageLegacyArchive -C $storageLegacyDir
+            if ($LASTEXITCODE -ne 0) { throw 'Previous StorageGuard archive extraction failed' }
+          }
+          $storageLegacyBinary = Join-Path $storageLegacyDir "StorageGuard/$storageLegacyBinaryName"
+          if ((Get-FileHash -Algorithm SHA256 $storageLegacyBinary).Hash.ToLowerInvariant() -ne $storageLegacyBinaryHash) { throw 'Previous StorageGuard binary checksum mismatch' }
+          $storageLegacyVersion = & $storageLegacyBinary --version
+          if ($LASTEXITCODE -ne 0 -or $storageLegacyVersion -ne 'storageguard 0.2.0') { throw 'Previous StorageGuard version mismatch' }
+          "STORAGEGUARD_LEGACY_BIN=$storageLegacyBinary" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Previous published CLI rejects active journals and reads compact receipts
+        shell: pwsh
+        run: |
+          $storageLegacyTest = 'plan::checkpoint_tests::previous_cli_rejects_active_progress_and_accepts_compacted_receipts'
+          $storageLegacyTests = @(cargo +1.100.1 test --locked --release --lib $storageLegacyTest -- --ignored --exact --list)
+          if ($LASTEXITCODE -ne 0 -or $storageLegacyTests -notcontains "${storageLegacyTest}: test") { throw 'Expected native previous-CLI compatibility test is missing' }
+          cargo +1.100.1 test --locked --release --lib $storageLegacyTest -- --ignored --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native previous-CLI compatibility test failed' }
       - name: Native Rustic backup, full-data check, and independent restore comparison
         run: cargo +1.100.1 test --locked --release --test backup_cli rustic_round_trip -- --ignored --nocapture
       - name: Build portable CLI

@@ -49,6 +49,98 @@ fn policy_cannot_make_itself_disposable_or_change_its_root() {
 }
 
 #[test]
+fn policies_cannot_replace_controller_state_or_be_loaded_from_it() {
+    for relative in [
+        "operation.lock",
+        "leases.json",
+        "receipts/policy.json",
+        "quarantine/policy.json",
+        "cache/rustic/policy.json",
+        "logs/policy.json",
+        "rustic-managed-profile.toml",
+    ] {
+        let (_temp, config, original_policy) = fixture();
+        let path = config.state_dir().join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let error = config.save_new(&path).unwrap_err();
+        assert!(format!("{error:#}").contains("controller-owned state"));
+        assert!(!path.exists(), "rejected policy must not create {relative}");
+
+        // A hand-edited or older policy must be rejected on read too, before
+        // it can replace an operation-lock inode or corrupt another state file.
+        let bytes = fs::read(&original_policy).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        assert!(Config::load(&path).is_err(), "unsafe location: {relative}");
+        assert!(config.replace(&path).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn policies_remain_outside_the_recovery_repository() {
+    let (temp, mut config, original_policy) = fixture();
+    let backup = temp.path().join("backup");
+    fs::create_dir_all(backup.join("nested")).unwrap();
+    config.backup_root = Some(backup.clone());
+    for path in [backup.join("config"), backup.join("nested/policy.json")] {
+        let error = config.save_new(&path).unwrap_err();
+        assert!(format!("{error:#}").contains("outside the recovery repository"));
+        assert!(!path.exists());
+        let bytes = serde_json::to_vec(&config).unwrap();
+        fs::write(&path, &bytes).unwrap();
+        assert!(Config::load(&path).is_err());
+        assert!(config.replace(&path).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
+    config.replace(&original_policy).unwrap();
+    assert_eq!(
+        Config::load(&original_policy).unwrap().backup_root,
+        Some(backup)
+    );
+}
+
+#[test]
+fn changing_policy_cannot_change_its_own_backup_password() {
+    let (_temp, mut config, _) = fixture();
+    let policy = config.state_dir().join("credentials/project-policy.json");
+    fs::create_dir_all(policy.parent().unwrap()).unwrap();
+    config.save_new(&policy).unwrap();
+    let bytes = fs::read(&policy).unwrap();
+    config.backup = Some(storageguard::config::BackupConfig {
+        engine: "rustic".into(),
+        password_file: policy.clone(),
+        compression: "auto".into(),
+    });
+    let error = config.replace(&policy).unwrap_err();
+    assert!(format!("{error:#}").contains("backup password file"));
+    assert_eq!(fs::read(&policy).unwrap(), bytes);
+    let unsafe_bytes = serde_json::to_vec(&config).unwrap();
+    fs::write(&policy, &unsafe_bytes).unwrap();
+    assert!(Config::load(&policy).is_err());
+    assert_eq!(fs::read(&policy).unwrap(), unsafe_bytes);
+}
+
+#[test]
+fn custom_policy_locations_and_controller_name_siblings_remain_usable() {
+    let (_temp, config, _) = fixture();
+    for relative in [
+        ".storageguard/project-policy.json",
+        ".storageguard/credentials/project-policy.json",
+        ".storageguard/operation.lock.backup",
+        ".storageguard/receipts-old/policy.json",
+        "nested/receipts/policy.json",
+    ] {
+        let path = config.dev_root.join(relative);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        config.save_new(&path).unwrap();
+        let mut updated = Config::load(&path).unwrap();
+        updated.budget_bytes = Some(42);
+        updated.replace(&path).unwrap();
+        assert_eq!(Config::load(&path).unwrap().budget_bytes, Some(42));
+    }
+}
+
+#[test]
 fn lock_excludes_other_cooperating_writers() {
     let (_temp, config, _policy) = fixture();
     let first = config.lock().unwrap();

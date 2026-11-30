@@ -92,6 +92,18 @@ fn actual_cli_edit_audit_quarantine_and_restore_workflow() {
     let receipt = dev
         .join(".storageguard/receipts")
         .join(format!("{id}.json"));
+    let recorded = fs::read(&receipt).unwrap();
+    {
+        // Inspection is genuinely read-only and available while another task
+        // holds the cooperative project lock.
+        let config = storageguard::config::Config::load(&policy).unwrap();
+        let _lock = config.lock().unwrap();
+        assert_eq!(
+            ok(invoke(&policy, &["receipt", receipt.to_str().unwrap()])),
+            result
+        );
+        assert_eq!(fs::read(&receipt).unwrap(), recorded);
+    }
     ok(invoke(
         &policy,
         &["restore", "--receipt", receipt.to_str().unwrap()],
@@ -100,6 +112,29 @@ fn actual_cli_edit_audit_quarantine_and_restore_workflow() {
         fs::read(dev.join("output/asset.bin")).unwrap(),
         [0, 1, 255, 16]
     );
+}
+
+#[test]
+fn receipt_inspection_rejects_missing_or_foreign_state_without_creating_files() {
+    let temp = tempfile::tempdir().unwrap();
+    let dev = temp.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let policy = dev.join("policy.json");
+    let config = storageguard::config::Config::new("fixture".into(), &dev, None).unwrap();
+    config.save_new(&policy).unwrap();
+    let before = fs::read(&policy).unwrap();
+    let foreign = temp.path().join("foreign.json");
+    fs::write(&foreign, b"{}").unwrap();
+    for receipt in [dev.join("missing.json"), foreign.clone()] {
+        let output = invoke(&policy, &["receipt", receipt.to_str().unwrap()]);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        let error: Value = serde_json::from_slice(&output.stderr).unwrap();
+        assert_eq!(error["ok"], false);
+        assert!(!dev.join(".storageguard").exists());
+        assert_eq!(fs::read(&policy).unwrap(), before);
+    }
+    assert_eq!(fs::read(foreign).unwrap(), b"{}");
 }
 
 #[test]
@@ -345,6 +380,24 @@ fn first_use_error_and_backup_help_explain_the_actual_next_step() {
     let audit_words = audit_text.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(audit_words.contains("relative to the development root"));
     assert!(audit_words.contains("'.' or no selector scans the whole root"));
+    let receipt_help = invoke(&policy, &["receipt", "--help"]);
+    assert!(receipt_help.status.success());
+    let receipt_text = String::from_utf8(receipt_help.stdout).unwrap();
+    let receipt_words = receipt_text
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for meaning in [
+        "durable deletion progress",
+        "without acquiring a project lock or changing files",
+        "not a fresh content audit",
+        "exits zero even when its status is partial or in progress",
+    ] {
+        assert!(
+            receipt_words.contains(meaning),
+            "missing receipt help {meaning}"
+        );
+    }
     assert!(!policy.exists(), "asking for help must not create a policy");
     // Following the suggested explicit initialization succeeds without a GUI
     // or a guessed development location.
@@ -492,7 +545,7 @@ fn invalid_command_arguments_are_machine_readable_and_help_stays_available() {
     let policy = temp.path().join("absent.json");
     for args in [
         vec!["unknown-command"],
-        vec!["tools", "run", "git", "probe", "--stdout-file", "log.json"],
+        vec!["tools", "run", "git", "unsupported-operation"],
         vec!["audit", "--max-entries", "invalid"],
     ] {
         let output = invoke(&policy, &args);
@@ -508,6 +561,219 @@ fn invalid_command_arguments_are_machine_readable_and_help_stays_available() {
         String::from_utf8(help.stdout)
             .unwrap()
             .contains("verify-restore")
+    );
+}
+
+fn preview_fixture() -> (
+    tempfile::TempDir,
+    storageguard::config::Config,
+    std::path::PathBuf,
+) {
+    use storageguard::config::{BackupConfig, Config, ToolBinding};
+    let temporary = tempfile::tempdir().unwrap();
+    let dev = temporary.path().join("dev");
+    fs::create_dir(&dev).unwrap();
+    let password = temporary.path().join("fixture-password");
+    fs::write(&password, b"synthetic-preview-password").unwrap();
+    let mut config = Config::new(
+        "preview-fixture".into(),
+        &dev,
+        Some(&temporary.path().join("backup")),
+    )
+    .unwrap();
+    let executable = fs::canonicalize(env!("CARGO_BIN_EXE_storageguard")).unwrap();
+    let binding = ToolBinding {
+        sha256: storageguard::hash_file(&executable).unwrap(),
+        executable,
+        invoked_as: None,
+    };
+    config.tools.insert("rustic".into(), binding.clone());
+    config.tools.insert("git".into(), binding);
+    config.backup = Some(BackupConfig {
+        engine: "rustic".into(),
+        password_file: password,
+        compression: "auto".into(),
+    });
+    let policy = config.dev_root.join("selected[policy].json");
+    config.save_new(&policy).unwrap();
+    (temporary, config, policy)
+}
+
+#[test]
+fn backup_preview_includes_exact_capture_exclusions_without_creating_outputs() {
+    let (_temporary, config, policy) = preview_fixture();
+    let original_policy = fs::read(&policy).unwrap();
+    assert!(!config.state_dir().exists());
+    let ordinary = ok(invoke(&policy, &["backup", "create"]));
+    let old_shape =
+        storageguard::backup::build_command_with_policy(&config, "create", None, None, &policy)
+            .unwrap();
+    assert_eq!(ordinary, serde_json::to_value(old_shape).unwrap());
+
+    let preview = ok(invoke(
+        &policy,
+        &[
+            "backup",
+            "create",
+            "--stdout-file",
+            "capture[out].json",
+            "--stderr-file",
+            "capture[err].log",
+        ],
+    ));
+    let stdout = config.dev_root.join("capture[out].json");
+    let stderr = config.dev_root.join("capture[err].log");
+    let planned = storageguard::backup::build_command_with_outputs(
+        &config,
+        "create",
+        None,
+        None,
+        &policy,
+        Some(&stdout),
+        Some(&stderr),
+    )
+    .unwrap();
+    assert_eq!(preview["args"], serde_json::to_value(planned.args).unwrap());
+    assert_ne!(preview["args"], ordinary["args"]);
+    assert_eq!(
+        preview["stdout_file"],
+        serde_json::to_value(&stdout).unwrap()
+    );
+    assert_eq!(
+        preview["stderr_file"],
+        serde_json::to_value(&stderr).unwrap()
+    );
+    assert!(!stdout.exists() && !stderr.exists());
+    assert!(!config.state_dir().exists());
+    assert!(!config.backup_root.as_ref().unwrap().exists());
+    assert_eq!(fs::read(&policy).unwrap(), original_policy);
+}
+
+#[test]
+fn tool_preview_keeps_capture_optional_and_execution_creates_only_selected_outputs() {
+    let (_temporary, config, policy) = preview_fixture();
+    let only_stderr = ok(invoke(
+        &policy,
+        &[
+            "tools",
+            "run",
+            "git",
+            "probe",
+            "--stderr-file",
+            "probe.stderr",
+        ],
+    ));
+    assert!(only_stderr.get("stdout_file").is_none());
+    assert_eq!(
+        only_stderr["stderr_file"],
+        serde_json::to_value(config.dev_root.join("probe.stderr")).unwrap()
+    );
+    assert!(!config.dev_root.join("probe.stderr").exists());
+    assert!(!config.state_dir().exists());
+
+    let args = [
+        "tools",
+        "run",
+        "git",
+        "probe",
+        "--stdout-file",
+        "probe.stdout",
+        "--stderr-file",
+        "probe.stderr",
+    ];
+    let preview = ok(invoke(&policy, &args));
+    assert_eq!(preview["args"], serde_json::json!(["--version"]));
+    assert!(!config.dev_root.join("probe.stdout").exists());
+    let mut execute = args.to_vec();
+    execute.push("--execute");
+    let result = ok(invoke(&policy, &execute));
+    assert_eq!(result["success"], true);
+    assert_eq!(result["stdout_file"], preview["stdout_file"]);
+    assert_eq!(result["stderr_file"], preview["stderr_file"]);
+    assert_eq!(result["stdout_file_complete"], true);
+    assert_eq!(result["stderr_file_complete"], true);
+    assert_eq!(
+        fs::read_to_string(config.dev_root.join("probe.stdout"))
+            .unwrap()
+            .trim(),
+        format!("storageguard {}", env!("CARGO_PKG_VERSION"))
+    );
+    assert!(
+        fs::read(config.dev_root.join("probe.stderr"))
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn preview_rejects_capture_and_restore_conflicts_without_mutation() {
+    let (_temporary, config, policy) = preview_fixture();
+    let snapshot = "a".repeat(64);
+    for args in [
+        vec![
+            "backup",
+            "create",
+            "--stdout-file",
+            "same",
+            "--stderr-file",
+            "same",
+        ],
+        vec![
+            "tools",
+            "run",
+            "git",
+            "probe",
+            "--stdout-file",
+            "same",
+            "--stderr-file",
+            "same",
+        ],
+        vec![
+            "backup",
+            "restore",
+            "--snapshot",
+            &snapshot,
+            "--destination",
+            "fresh",
+            "--stdout-file",
+            "fresh",
+        ],
+    ] {
+        let result = invoke(&policy, &args);
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+        let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+        assert_eq!(error["ok"], false);
+        assert!(!config.dev_root.join("same").exists());
+        assert!(!config.dev_root.join("fresh").exists());
+        assert!(!config.state_dir().exists());
+    }
+    storageguard::plan::acquire(
+        &config,
+        "active".into(),
+        "another-worker".into(),
+        vec!["fresh".into()],
+    )
+    .unwrap();
+    let lease_bytes = fs::read(config.state_dir().join("leases.json")).unwrap();
+    let result = invoke(
+        &policy,
+        &[
+            "backup",
+            "restore",
+            "--snapshot",
+            &snapshot,
+            "--destination",
+            "fresh",
+        ],
+    );
+    assert_eq!(result.status.code(), Some(2));
+    let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+    assert!(error["error"].as_str().unwrap().contains("active lease"));
+    assert!(!config.dev_root.join("fresh").exists());
+    assert_eq!(
+        fs::read(config.state_dir().join("leases.json")).unwrap(),
+        lease_bytes
     );
 }
 

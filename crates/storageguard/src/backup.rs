@@ -135,10 +135,18 @@ fn rustic_exclude(path: &Path) -> Result<String> {
             .to_str()
             .context("non-UTF-8 disposable path")?;
         for ch in name.chars() {
-            if matches!(
-                ch,
-                '\\' | '*' | '?' | '[' | ']' | '{' | '}' | '!' | '#' | ' '
-            ) {
+            // ignore's gitignore parser trims trailing Unicode whitespace.
+            // A backslash only protects its special ASCII-space case. Quote
+            // whitespace as a single-alternative literal group: its final '}'
+            // survives trimming, and its literal preserves complete UTF-8
+            // sequences (unlike globset's byte-oriented character classes).
+            if ch.is_whitespace() {
+                pattern.push('{');
+                pattern.push(ch);
+                pattern.push('}');
+                continue;
+            }
+            if matches!(ch, '\\' | '*' | '?' | '[' | ']' | '{' | '}' | '!' | '#') {
                 pattern.push('\\');
             }
             pattern.push(ch);

@@ -100,6 +100,13 @@ enum Commands {
         #[arg(long)]
         receipt: PathBuf,
     },
+    /// Inspect a complete recorded cleanup receipt, including durable deletion progress.
+    ///
+    /// Reads the original local receipt without acquiring a project lock or
+    /// changing files. This reports recorded progress, not a fresh content audit.
+    /// A valid receipt exits zero even when its status is partial or in progress;
+    /// inspect the status and entries before deciding how to recover.
+    Receipt { receipt: PathBuf },
     /// Register active task ownership. Leases never silently expire.
     Lease {
         #[command(subcommand)]
@@ -136,11 +143,17 @@ enum Commands {
         /// Limit the runtime of the selected backend operation in seconds.
         #[arg(long, default_value_t = 3600, long_help = EXECUTION_TIMEOUT_HELP, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
-        /// Store complete raw stdout in a new file under the development root.
-        #[arg(long, requires = "execute")]
+        /// Preview or capture complete raw stdout in a new file under the development root.
+        ///
+        /// Preview validates and displays this destination without creating it;
+        /// --execute creates it. Backup creation excludes its own live capture.
+        #[arg(long)]
         stdout_file: Option<PathBuf>,
-        /// Store complete raw stderr in a new file under the development root.
-        #[arg(long, requires = "execute")]
+        /// Preview or capture complete raw stderr in a new file under the development root.
+        ///
+        /// Preview validates and displays this destination without creating it;
+        /// --execute creates it. It must differ from the stdout destination.
+        #[arg(long)]
         stderr_file: Option<PathBuf>,
     },
     /// SHA-256 a local executable or artifact for provenance.
@@ -231,13 +244,49 @@ enum ToolCommand {
         /// Limit the configured tool's runtime in seconds.
         #[arg(long, default_value_t = 60, long_help = EXECUTION_TIMEOUT_HELP, value_parser = clap::value_parser!(u64).range(1..=86_400))]
         timeout_secs: u64,
-        /// Store complete raw stdout in a new file under the development root.
-        #[arg(long, requires = "execute")]
+        /// Preview or capture complete raw stdout in a new file under the development root.
+        ///
+        /// Preview validates and displays the destination without creating it.
+        /// Add --execute to create the file and run the configured tool.
+        #[arg(long)]
         stdout_file: Option<PathBuf>,
-        /// Store complete raw stderr in a new file under the development root.
-        #[arg(long, requires = "execute")]
+        /// Preview or capture complete raw stderr in a new file under the development root.
+        ///
+        /// Preview creates no files. The destination must be new and different
+        /// from stdout; --execute creates it when the configured tool runs.
+        #[arg(long)]
         stderr_file: Option<PathBuf>,
     },
+}
+
+#[derive(Serialize)]
+struct OutputPaths {
+    #[serde(
+        with = "storageguard::native_path::option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    stdout_file: Option<PathBuf>,
+    #[serde(
+        with = "storageguard::native_path::option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    stderr_file: Option<PathBuf>,
+}
+
+#[derive(Serialize)]
+struct CommandPreview<'a> {
+    #[serde(flatten)]
+    command: &'a tools::CommandSpec,
+    #[serde(flatten)]
+    outputs: &'a OutputPaths,
+}
+
+#[derive(Serialize)]
+struct GateReport<'a> {
+    audit: &'a scan::Audit,
+    leases: Vec<plan::Lease>,
+    passed: bool,
+    scope: &'static str,
 }
 
 fn emit(value: &impl Serialize) -> Result<()> {
@@ -293,11 +342,24 @@ fn validate_write_scope(c: &Config, path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn validate_raw_outputs(c: &Config, stdout: Option<&Path>, stderr: Option<&Path>) -> Result<()> {
-    for path in tools::validate_log_paths(&c.dev_root, stdout, stderr)? {
-        validate_write_scope(c, &path)?;
+fn validate_raw_outputs(
+    c: &Config,
+    stdout: Option<&Path>,
+    stderr: Option<&Path>,
+) -> Result<OutputPaths> {
+    let paths = tools::validate_log_paths(&c.dev_root, stdout, stderr)?;
+    ensure!(
+        paths.len() == usize::from(stdout.is_some()) + usize::from(stderr.is_some()),
+        "raw output validation did not retain every requested destination"
+    );
+    for path in &paths {
+        validate_write_scope(c, path)?;
     }
-    Ok(())
+    let mut paths = paths.into_iter();
+    Ok(OutputPaths {
+        stdout_file: stdout.and_then(|_| paths.next()),
+        stderr_file: stderr.and_then(|_| paths.next()),
+    })
 }
 
 fn unchanged_policy(c: &Config, path: &Path) -> Result<()> {
@@ -325,7 +387,7 @@ fn audit_selection(paths: Vec<PathBuf>) -> Result<Vec<PathBuf>> {
 
 fn run(cli: Cli) -> Result<u8> {
     if let Commands::Hash { path } = &cli.command {
-        emit(&json!({"path":path,"sha256":hash_file(path)?}))?;
+        emit(&json!({"path":storageguard::native_path::PathRef(path),"sha256":hash_file(path)?}))?;
         return Ok(0);
     }
     if let Commands::Tools {
@@ -422,9 +484,12 @@ fn run(cli: Cli) -> Result<u8> {
             let report = scan::audit(&c, &[], false, max_entries)?;
             let passed =
                 report.complete && !report.budget_exceeded && report.allocation_unknown_files == 0;
-            emit(
-                &json!({"passed":passed,"audit":report,"leases":plan::leases(&c)?,"scope":"Read-only project inventory and file allocation budget; no claim that unrelated processes, CI or deployment are controlled."}),
-            )?;
+            emit(&GateReport {
+                passed,
+                audit: &report,
+                leases: plan::leases(&c)?,
+                scope: "Read-only project inventory and file allocation budget; no claim that unrelated processes, CI or deployment are controlled.",
+            })?;
             if !passed {
                 return Ok(4);
             }
@@ -486,6 +551,7 @@ fn run(cli: Cli) -> Result<u8> {
                 return Ok(5);
             }
         }
+        Commands::Receipt { receipt } => emit(&plan::read_receipt(&c, &receipt)?)?,
         Commands::Lease { command } => match command {
             LeaseCommand::List => emit(&plan::leases(&c)?)?,
             LeaseCommand::Acquire { id, owner, path } => {
@@ -549,17 +615,23 @@ fn run(cli: Cli) -> Result<u8> {
                     tools::audit(&c, &id)?
                 };
                 if !execute {
-                    emit(&spec)?
+                    let outputs =
+                        validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
+                    emit(&CommandPreview {
+                        command: &spec,
+                        outputs: &outputs,
+                    })?
                 } else {
                     let _lock = c.lock()?;
                     unchanged_policy(&c, &cli.config)?;
-                    validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
+                    let outputs =
+                        validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
                     let result = tools::run_with_logs(
                         &spec,
                         c.tools.get(&id).context("tool is unconfigured")?,
                         timeout_secs,
-                        stdout_file.as_deref(),
-                        stderr_file.as_deref(),
+                        outputs.stdout_file.as_deref(),
+                        outputs.stderr_file.as_deref(),
                     )?;
                     let success = result.success;
                     emit(&result)?;
@@ -578,43 +650,42 @@ fn run(cli: Cli) -> Result<u8> {
             stdout_file,
             stderr_file,
         } => {
-            if !execute {
-                emit(&backup::build_command_with_policy(
-                    &c,
-                    &action,
-                    snapshot.as_deref(),
-                    destination.as_deref(),
-                    &cli.config,
-                )?)?
-            } else {
-                let _lock = c.lock()?;
+            let _lock = execute.then(|| c.lock()).transpose()?;
+            if execute {
                 unchanged_policy(&c, &cli.config)?;
-                validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
-                let spec = backup::build_command_with_outputs(
-                    &c,
-                    &action,
-                    snapshot.as_deref(),
-                    destination.as_deref(),
-                    &cli.config,
-                    stdout_file.as_deref(),
-                    stderr_file.as_deref(),
+            }
+            let outputs = validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
+            let spec = backup::build_command_with_outputs(
+                &c,
+                &action,
+                snapshot.as_deref(),
+                destination.as_deref(),
+                &cli.config,
+                outputs.stdout_file.as_deref(),
+                outputs.stderr_file.as_deref(),
+            )?;
+            if action == "restore" {
+                let destination = c.resolve(
+                    destination
+                        .as_deref()
+                        .context("restore destination required")?,
                 )?;
-                if action == "restore" {
-                    let destination = c.resolve(
-                        destination
-                            .as_deref()
-                            .context("restore destination required")?,
-                    )?;
-                    validate_write_scope(&c, &destination)?;
-                }
+                validate_write_scope(&c, &destination)?;
+            }
+            if !execute {
+                emit(&CommandPreview {
+                    command: &spec,
+                    outputs: &outputs,
+                })?
+            } else {
                 let result = tools::run_with_logs(
                     &spec,
                     c.tools
                         .get(&spec.tool)
                         .context("backup tool not configured")?,
                     timeout_secs,
-                    stdout_file.as_deref(),
-                    stderr_file.as_deref(),
+                    outputs.stdout_file.as_deref(),
+                    outputs.stderr_file.as_deref(),
                 )?;
                 let success = result.success;
                 emit(&result)?;

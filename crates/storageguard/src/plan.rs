@@ -7,9 +7,10 @@ use crate::{
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -18,6 +19,7 @@ use std::{
 pub struct Lease {
     pub id: String,
     pub owner: String,
+    #[serde(with = "crate::native_path::vec")]
     pub paths: Vec<PathBuf>,
     pub created_unix: u64,
 }
@@ -112,6 +114,7 @@ pub struct Payload {
     pub action: Action,
     pub owner: String,
     pub reason: String,
+    #[serde(with = "crate::native_path::vec")]
     pub requested_paths: Vec<PathBuf>,
     pub entries: Vec<Entry>,
     pub skipped: Vec<Issue>,
@@ -221,7 +224,9 @@ fn check_leases(c: &Config, paths: &[PathBuf]) -> Result<()> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JournalEntry {
+    #[serde(with = "crate::native_path")]
     pub source: PathBuf,
+    #[serde(with = "crate::native_path")]
     pub staged: PathBuf,
     pub expected: Snapshot,
     pub staged_snapshot: Option<Snapshot>,
@@ -234,6 +239,7 @@ pub struct Journal {
     pub schema_version: u32,
     pub plan_id: String,
     pub action: Action,
+    #[serde(with = "crate::native_path")]
     pub dev_root: PathBuf,
     pub root_identity: FileIdentity,
     pub policy_sha256: String,
@@ -245,6 +251,163 @@ pub struct Journal {
     pub removed_file_allocation_bytes: u64,
     pub actual_reclaimed_bytes: Option<u64>,
     pub note: String,
+}
+
+// Only active, checkpoint-backed deletion receipts use schema 2. The complete
+// materialized receipt still uses schema 1, preserving existing completed and
+// legacy recovery records. Old readers must reject the active schema before
+// moving files instead of silently ignoring progress kept outside that JSON.
+const DELETE_PROGRESS_RECEIPT_SCHEMA: u32 = 2;
+const DELETE_PROGRESS_BYTES: usize = 120;
+const DELETE_PROGRESS_MAGIC: &[u8; 8] = b"SGDEL\0\0\x01";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DeleteProgress {
+    plan_sha256: [u8; 32],
+    receipt_sha256: [u8; 32],
+    deleted_entries: u64,
+    removed_file_allocation_bytes: u64,
+}
+
+impl DeleteProgress {
+    fn encode(&self) -> [u8; DELETE_PROGRESS_BYTES] {
+        // Private fixed-size record: versioned magic, raw plan/base digests,
+        // two little-endian counters, then SHA-256 of all preceding bytes.
+        // No public receipt fields or recovery entries are omitted.
+        let mut bytes = [0; DELETE_PROGRESS_BYTES];
+        bytes[..8].copy_from_slice(DELETE_PROGRESS_MAGIC);
+        bytes[8..40].copy_from_slice(&self.plan_sha256);
+        bytes[40..72].copy_from_slice(&self.receipt_sha256);
+        bytes[72..80].copy_from_slice(&self.deleted_entries.to_le_bytes());
+        bytes[80..88].copy_from_slice(&self.removed_file_allocation_bytes.to_le_bytes());
+        let checksum = Sha256::digest(&bytes[..88]);
+        bytes[88..].copy_from_slice(&checksum);
+        bytes
+    }
+
+    fn decode(bytes: &[u8; DELETE_PROGRESS_BYTES]) -> Result<Self> {
+        ensure!(
+            &bytes[..8] == DELETE_PROGRESS_MAGIC,
+            "unsupported deletion checkpoint format/version"
+        );
+        ensure!(
+            bytes[88..] == Sha256::digest(&bytes[..88])[..],
+            "deletion checkpoint checksum mismatch"
+        );
+        let mut plan_sha256 = [0; 32];
+        plan_sha256.copy_from_slice(&bytes[8..40]);
+        let mut receipt_sha256 = [0; 32];
+        receipt_sha256.copy_from_slice(&bytes[40..72]);
+        let mut deleted_entries = [0; 8];
+        deleted_entries.copy_from_slice(&bytes[72..80]);
+        let mut allocation = [0; 8];
+        allocation.copy_from_slice(&bytes[80..88]);
+        Ok(Self {
+            plan_sha256,
+            receipt_sha256,
+            deleted_entries: u64::from_le_bytes(deleted_entries),
+            removed_file_allocation_bytes: u64::from_le_bytes(allocation),
+        })
+    }
+}
+
+fn plan_digest(plan_id: &str) -> Result<[u8; 32]> {
+    let mut digest = [0; 32];
+    hex::decode_to_slice(plan_id, &mut digest).context("invalid deletion checkpoint plan ID")?;
+    Ok(digest)
+}
+
+fn receipt_digest(value: &impl Serialize) -> Result<[u8; 32]> {
+    // Match hash_json's canonical bytes without allocating another full copy
+    // of a potentially large staged receipt solely to hash it.
+    struct HashWriter(Sha256);
+    impl Write for HashWriter {
+        // Serde emits many small fields; keep one shared SHA update path
+        // instead of duplicating it at every inlined serialization call site.
+        #[inline(never)]
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.update(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut writer = HashWriter(Sha256::new());
+    serde_json::to_writer(&mut writer, value)?;
+    Ok(writer.0.finalize().into())
+}
+
+fn deletion_progress_path(plan_id: &str) -> PathBuf {
+    Path::new(STATE_DIR)
+        .join("receipts")
+        .join(format!("{plan_id}.delete-progress.bin"))
+}
+
+fn read_delete_progress(root: &SafeRoot, plan_id: &str) -> Result<DeleteProgress> {
+    let mut file = root.read_regular_file(&deletion_progress_path(plan_id))?;
+    let before = crate::fsutil::snapshot_std_file(&file)?;
+    ensure!(
+        before.nlink == 1 && before.len == DELETE_PROGRESS_BYTES as u64,
+        "deletion checkpoint must be a singly-linked file of exactly 120 bytes"
+    );
+    ensure!(!crate::cancelled(), "deletion checkpoint read cancelled");
+    let mut bytes = [0; DELETE_PROGRESS_BYTES];
+    file.read_exact(&mut bytes)?;
+    // Fixed stack storage plus one growth probe bounds even a concurrent appender.
+    let mut probe = [0];
+    ensure!(
+        file.read(&mut probe)? == 0
+            && !crate::cancelled()
+            && before == crate::fsutil::snapshot_std_file(&file)?,
+        "deletion checkpoint changed while reading or read was cancelled"
+    );
+    DeleteProgress::decode(&bytes)
+}
+
+fn materialize_delete_progress(root: &SafeRoot, journal: &mut Journal) -> Result<()> {
+    ensure!(
+        journal.schema_version == DELETE_PROGRESS_RECEIPT_SCHEMA
+            && journal.action == Action::Delete
+            && journal.status == "deleting"
+            && journal.error.is_none()
+            && journal.removed_file_allocation_bytes == 0
+            && journal.entries.iter().all(|entry| entry.state == "staged"),
+        "checkpoint-backed receipt must describe the complete staged deletion barrier"
+    );
+    let progress = read_delete_progress(root, &journal.plan_id).context(
+        "active deletion checkpoint is unavailable or invalid; recovery state preserved",
+    )?;
+    ensure!(
+        progress.plan_sha256 == plan_digest(&journal.plan_id)?
+            && progress.receipt_sha256 == receipt_digest(journal)?,
+        "deletion checkpoint does not match its original receipt"
+    );
+    let count =
+        usize::try_from(progress.deleted_entries).context("deletion prefix is too large")?;
+    ensure!(
+        count <= journal.entries.len(),
+        "deletion checkpoint exceeds the approved entry count"
+    );
+    let removed = journal.entries[..count].iter().fold(0u64, |sum, entry| {
+        sum.saturating_add(
+            entry
+                .staged_snapshot
+                .as_ref()
+                .and_then(|snapshot| snapshot.allocated_bytes)
+                .unwrap_or(0),
+        )
+    });
+    ensure!(
+        progress.removed_file_allocation_bytes == removed,
+        "deletion checkpoint allocation does not match its exact deleted prefix"
+    );
+    for entry in &mut journal.entries[..count] {
+        entry.state = "deleted".into();
+    }
+    journal.removed_file_allocation_bytes = removed;
+    journal.schema_version = SCHEMA_VERSION;
+    Ok(())
 }
 
 fn is_missing(error: &anyhow::Error) -> bool {
@@ -322,7 +485,9 @@ fn json_size(value: &impl Serialize) -> Result<u64> {
 fn receipt_capacity_required(journal: &Journal) -> Result<u64> {
     #[derive(Serialize)]
     struct CompletedEntry<'a> {
+        #[serde(serialize_with = "crate::native_path::serialize")]
         source: &'a Path,
+        #[serde(serialize_with = "crate::native_path::serialize")]
         staged: &'a Path,
         expected: &'a Snapshot,
         staged_snapshot: &'a Snapshot,
@@ -376,15 +541,20 @@ fn persist(root: &SafeRoot, path: &Path, value: &impl Serialize) -> Result<()> {
 // The initial receipt records every source, staging path and expected hash.
 // Recovery can reconstruct reversible moves after interruption even when their
 // last per-entry state was not checkpointed. Bound that reconstruction work;
-// phase transitions, errors, final results and irreversible deletions still
-// receive immediate complete durable checkpoints.
+// phase transitions, errors and final results still receive complete durable
+// checkpoints. Every irreversible deletion receives an immediate durable
+// checkpoint, using a bounded prefix record for batches larger than this size.
 const REVERSIBLE_CHECKPOINT_FILES: usize = 16;
 
 #[cfg(test)]
 thread_local! {
     static EXIT_AFTER_MOVES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     static EXIT_AFTER_UNLINKS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+    static EXIT_AFTER_DELETE_CHECKPOINTS: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     static EXIT_BEFORE_DELETION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXIT_BEFORE_PROGRESS_BASE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXIT_BEFORE_COMPACTION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXIT_AFTER_COMPACTION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]
@@ -402,6 +572,18 @@ fn after_reversible_move() {
 #[cfg(test)]
 fn after_irreversible_unlink() {
     EXIT_AFTER_UNLINKS.with(|remaining| {
+        if let Some(count) = remaining.get() {
+            if count == 1 {
+                std::process::exit(91);
+            }
+            remaining.set(Some(count - 1));
+        }
+    });
+}
+
+#[cfg(test)]
+fn after_delete_checkpoint() {
+    EXIT_AFTER_DELETE_CHECKPOINTS.with(|remaining| {
         if let Some(count) = remaining.get() {
             if count == 1 {
                 std::process::exit(91);
@@ -568,7 +750,7 @@ fn apply_with_receipt_limit(
         }
         journal.entries.push(JournalEntry {
             source: e.path.clone(),
-            staged: stage.join(hash_json(&e.path)?),
+            staged: stage.join(hash_json(&crate::native_path::PathRef(&e.path))?),
             expected: e.snapshot.clone(),
             staged_snapshot: None,
             state: "pending".into(),
@@ -616,6 +798,27 @@ fn apply_with_receipt_limit(
         }
         if plan.payload.action == Action::Delete {
             journal.status = "deleting".into();
+            let mut progress = if journal.entries.len() > REVERSIBLE_CHECKPOINT_FILES {
+                journal.schema_version = DELETE_PROGRESS_RECEIPT_SCHEMA;
+                let checkpoint = DeleteProgress {
+                    plan_sha256: plan_digest(&journal.plan_id)?,
+                    receipt_sha256: receipt_digest(&journal)?,
+                    deleted_entries: 0,
+                    removed_file_allocation_bytes: 0,
+                };
+                let checkpoint_path = deletion_progress_path(&journal.plan_id);
+                // Publish a durable zero-prefix checkpoint before the base
+                // receipt can require it. An interruption here leaves the old
+                // standalone receipt authoritative; the orphan is harmless.
+                write_new(&root, &checkpoint_path, &checkpoint.encode())?;
+                #[cfg(test)]
+                if EXIT_BEFORE_PROGRESS_BASE.get() {
+                    std::process::exit(91);
+                }
+                Some((checkpoint_path, checkpoint))
+            } else {
+                None
+            };
             persist(&root, &receipt_path, &journal)?;
             #[cfg(test)]
             if EXIT_BEFORE_DELETION.get() {
@@ -648,7 +851,17 @@ fn apply_with_receipt_limit(
                             .unwrap_or(0),
                     );
                 journal.entries[i].state = "deleted".into();
-                persist(&root, &receipt_path, &journal)?;
+                if let Some((checkpoint_path, checkpoint)) = &mut progress {
+                    checkpoint.deleted_entries = (i + 1) as u64;
+                    checkpoint.removed_file_allocation_bytes =
+                        journal.removed_file_allocation_bytes;
+                    root.persist_file(checkpoint_path, &checkpoint.encode())
+                        .context("deletion progress could not be checkpointed safely")?;
+                } else {
+                    persist(&root, &receipt_path, &journal)?;
+                }
+                #[cfg(test)]
+                after_delete_checkpoint();
             }
         }
         Ok(())
@@ -667,7 +880,19 @@ fn apply_with_receipt_limit(
             journal.error = Some(format!("{e:#}"));
         }
     }
+    // The complete result makes the old progress checkpoint irrelevant. Keep
+    // that small diagnostic record rather than adding a second deletion and
+    // failure surface to the successful operation. Schema-1 readers ignore it.
+    journal.schema_version = SCHEMA_VERSION;
+    #[cfg(test)]
+    if EXIT_BEFORE_COMPACTION.get() {
+        std::process::exit(91);
+    }
     persist(&root, &receipt_path, &journal)?;
+    #[cfg(test)]
+    if EXIT_AFTER_COMPACTION.get() {
+        std::process::exit(91);
+    }
     Ok(journal)
 }
 
@@ -682,9 +907,16 @@ pub fn restore_checked(c: &Config, policy_path: &Path, receipt: &Path) -> Result
     restore_inner(c, Some(policy_path), receipt)
 }
 
-fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Result<Journal> {
-    let _lock = c.lock()?;
+/// Read a complete logical receipt without creating state or moving files.
+/// Active schema-2 deletion progress is materialized into the same schema-1
+/// result as a completed receipt. This is recorded progress, not a fresh audit
+/// of every source or staged file; restoration performs those content checks.
+pub fn read_receipt(c: &Config, receipt: &Path) -> Result<Journal> {
     let root = SafeRoot::open(&c.dev_root)?;
+    read_receipt_inner(c, &root, receipt)
+}
+
+fn read_receipt_inner(c: &Config, root: &SafeRoot, receipt: &Path) -> Result<Journal> {
     let receipt = crate::config::normalize(receipt, &std::env::current_dir()?)?;
     let relative_receipt = receipt
         .strip_prefix(&c.dev_root)
@@ -700,7 +932,10 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
     );
     let mut journal: Journal = read_json_file(receipt_file)?;
     ensure!(
-        journal.schema_version == SCHEMA_VERSION && journal.dev_root == c.dev_root,
+        matches!(
+            journal.schema_version,
+            SCHEMA_VERSION | DELETE_PROGRESS_RECEIPT_SCHEMA
+        ) && journal.dev_root == c.dev_root,
         "receipt belongs to another project/schema"
     );
     ensure!(
@@ -716,6 +951,10 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
         "restore must use the original local execution receipt"
     );
     validate_journal(&journal)?;
+    if journal.schema_version == DELETE_PROGRESS_RECEIPT_SCHEMA {
+        materialize_delete_progress(root, &mut journal)?;
+        validate_journal(&journal)?;
+    }
     let stage = PathBuf::from(STATE_DIR)
         .join("quarantine")
         .join(&journal.plan_id);
@@ -723,9 +962,21 @@ fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Resu
         safe_relative(&entry.source)?;
         safe_relative(&entry.staged)?;
         ensure!(
-            entry.staged == stage.join(hash_json(&entry.source)?),
+            entry.staged == stage.join(hash_json(&crate::native_path::PathRef(&entry.source))?),
             "invalid staged path in receipt"
         );
+    }
+    Ok(journal)
+}
+
+fn restore_inner(c: &Config, policy_path: Option<&Path>, receipt: &Path) -> Result<Journal> {
+    let _lock = c.lock()?;
+    let root = SafeRoot::open(&c.dev_root)?;
+    let mut journal = read_receipt_inner(c, &root, receipt)?;
+    let expected_receipt = Path::new(STATE_DIR)
+        .join("receipts")
+        .join(format!("{}.json", journal.plan_id));
+    for entry in &journal.entries {
         ensure!(
             c.disposable(&entry.source),
             "restore destination is no longer approved; review policy first"
@@ -1101,7 +1352,25 @@ mod checkpoint_tests {
         }
 
         fn journal(&self) -> Journal {
+            read_receipt(&self.config, &self.receipt).unwrap()
+        }
+
+        fn raw_journal(&self) -> Journal {
             crate::read_json(&self.receipt).unwrap()
+        }
+
+        fn progress_path(&self) -> PathBuf {
+            self.config
+                .dev_root
+                .join(deletion_progress_path(&self.raw_journal().plan_id))
+        }
+
+        fn progress(&self) -> DeleteProgress {
+            read_delete_progress(
+                &SafeRoot::open(&self.config.dev_root).unwrap(),
+                &self.raw_journal().plan_id,
+            )
+            .unwrap()
         }
 
         fn sentinels_unchanged(&self) {
@@ -1180,6 +1449,8 @@ mod checkpoint_tests {
         if exit_after != 0 {
             if action == "delete-after-unlink" {
                 EXIT_AFTER_UNLINKS.set(Some(exit_after));
+            } else if action == "delete-after-checkpoint" {
+                EXIT_AFTER_DELETE_CHECKPOINTS.set(Some(exit_after));
             } else {
                 EXIT_AFTER_MOVES.set(Some(exit_after));
             }
@@ -1189,6 +1460,9 @@ mod checkpoint_tests {
             restore_checked(&config, Path::new(&policy), Path::new(&receipt))
         } else {
             EXIT_BEFORE_DELETION.set(action == "delete-barrier");
+            EXIT_BEFORE_PROGRESS_BASE.set(action == "delete-before-progress-base");
+            EXIT_BEFORE_COMPACTION.set(action == "delete-before-compaction");
+            EXIT_AFTER_COMPACTION.set(action == "delete-after-compaction");
             let path = std::env::var_os("STORAGEGUARD_CHECKPOINT_TEST_PLAN").unwrap();
             let plan: Plan = crate::read_json(Path::new(&path)).unwrap();
             apply(
@@ -1265,6 +1539,410 @@ mod checkpoint_tests {
                 .all(|entry| entry.state == "staged" && entry.staged_snapshot.is_some())
         );
         fixture.all_bytes_present(&journal);
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[test]
+    fn deletion_progress_layout_is_fixed_endian_and_checksums_every_byte() {
+        let progress = DeleteProgress {
+            plan_sha256: [0x11; 32],
+            receipt_sha256: [0x22; 32],
+            deleted_entries: 0x0807_0605_0403_0201,
+            removed_file_allocation_bytes: 0x100f_0e0d_0c0b_0a09,
+        };
+        let bytes = progress.encode();
+        assert_eq!(bytes.len(), 120);
+        assert_eq!(&bytes[..8], b"SGDEL\0\0\x01");
+        assert_eq!(&bytes[8..40], &[0x11; 32]);
+        assert_eq!(&bytes[40..72], &[0x22; 32]);
+        assert_eq!(&bytes[72..88], &(1..=16).collect::<Vec<_>>());
+        assert_eq!(DeleteProgress::decode(&bytes).unwrap(), progress);
+        for index in 0..bytes.len() {
+            let mut changed = bytes;
+            changed[index] ^= 1;
+            assert!(
+                DeleteProgress::decode(&changed).is_err(),
+                "corruption at offset {index} was accepted"
+            );
+        }
+    }
+
+    #[test]
+    fn streaming_receipt_digest_matches_canonical_complete_and_escaped_fields() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let mut journal = fixture.raw_journal();
+        assert_eq!(
+            hex::encode(receipt_digest(&journal).unwrap()),
+            hash_json(&journal).unwrap()
+        );
+        journal.dev_root = PathBuf::from("native-保留/quote\"/back\\slash/é");
+        journal.approval_reference = "literal \"quote\", \\ slash, tab\t, LF\n and NUL\0".into();
+        journal.note = "all bytes retained: \u{1f4be}\u{2003}".into();
+        journal.error = Some("escaped diagnostic\r\n\t\u{0001}".into());
+        journal.started_unix = u64::MAX;
+        journal.entries[0].source = PathBuf::from("output/escaped\"-é-保留\n");
+        journal.entries[0].expected.modified_ns = i128::MIN;
+        journal.entries[0].expected.changed_ns = Some(i128::MAX);
+        journal.entries[0].expected.allocated_bytes = None;
+        journal.entries[0].staged_snapshot = None;
+        assert_eq!(
+            hex::encode(receipt_digest(&journal).unwrap()),
+            hash_json(&journal).unwrap()
+        );
+    }
+
+    #[test]
+    fn streaming_receipt_digest_preserves_lossless_native_path_encoding() {
+        #[cfg(unix)]
+        let native = {
+            use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+            PathBuf::from(OsString::from_vec(b"output/native-\xff".to_vec()))
+        };
+        #[cfg(windows)]
+        let native = {
+            use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+            PathBuf::from(OsString::from_wide(&[b'n' as u16, 0xd800]))
+        };
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let mut journal = fixture.raw_journal();
+        journal.entries[0].source = native;
+        // Every current receipt path uses the lossless native serializer.
+        // Both canonical digest implementations must succeed on exact bytes.
+        assert_eq!(
+            hex::encode(receipt_digest(&journal).unwrap()),
+            hash_json(&journal).unwrap()
+        );
+    }
+
+    #[test]
+    fn delete_progress_is_bounded_and_read_only_inspection_materializes_every_record() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-after-checkpoint", Some(17)), 91);
+        let base = fixture.raw_journal();
+        assert_eq!(base.schema_version, DELETE_PROGRESS_RECEIPT_SCHEMA);
+        assert_eq!(base.status, "deleting");
+        assert_eq!(base.removed_file_allocation_bytes, 0);
+        assert!(base.entries.iter().all(|entry| entry.state == "staged"));
+        let receipt_bytes = fs::read(&fixture.receipt).unwrap();
+        let checkpoint_path = fixture.progress_path();
+        let checkpoint_bytes = fs::read(&checkpoint_path).unwrap();
+        assert_eq!(checkpoint_bytes.len(), DELETE_PROGRESS_BYTES);
+        let checkpoint = fixture.progress();
+        assert_eq!(checkpoint.deleted_entries, 17);
+        assert_eq!(
+            hex::encode(checkpoint.receipt_sha256),
+            hash_json(&base).unwrap()
+        );
+        assert_eq!(hex::encode(checkpoint.plan_sha256), base.plan_id);
+        let lock_path = fixture.config.state_dir().join("operation.lock");
+        fs::remove_file(&lock_path).unwrap();
+        let journal = fixture.journal();
+        assert_eq!(journal.schema_version, SCHEMA_VERSION);
+        assert_eq!(journal.entries.len(), fixture.expected.len());
+        for (index, entry) in journal.entries.iter().enumerate() {
+            assert_eq!(entry.state, if index < 17 { "deleted" } else { "staged" });
+        }
+        assert_eq!(
+            journal.removed_file_allocation_bytes,
+            checkpoint.removed_file_allocation_bytes
+        );
+        assert!(
+            !lock_path.exists(),
+            "read-only inspection must not create a lock"
+        );
+        assert_eq!(fs::read(&fixture.receipt).unwrap(), receipt_bytes);
+        assert_eq!(fs::read(&checkpoint_path).unwrap(), checkpoint_bytes);
+        {
+            let _writer_lock = fixture.config.lock().unwrap();
+            assert_eq!(fixture.journal().entries.len(), fixture.expected.len());
+        }
+        expect_code(fixture.child("restore", None), 0);
+        let recovered = fixture.journal();
+        assert_eq!(
+            recovered.status,
+            "partially_restored_deleted_files_unavailable"
+        );
+        for (index, entry) in recovered.entries.iter().enumerate() {
+            assert_eq!(entry.state, if index < 17 { "deleted" } else { "restored" });
+        }
+        fixture.sentinels_unchanged();
+    }
+
+    #[test]
+    fn deletion_checkpoint_publication_orders_preserve_complete_recovery() {
+        for action in ["delete-before-progress-base", "delete-barrier"] {
+            let fixture = Fixture::new(Action::Delete);
+            expect_code(fixture.child(action, None), 91);
+            let raw = fixture.raw_journal();
+            assert_eq!(
+                raw.schema_version,
+                if action == "delete-before-progress-base" {
+                    SCHEMA_VERSION
+                } else {
+                    DELETE_PROGRESS_RECEIPT_SCHEMA
+                }
+            );
+            let progress = fixture.progress();
+            assert_eq!(progress.deleted_entries, 0);
+            fixture.all_bytes_present(&fixture.journal());
+            expect_code(fixture.child("restore", None), 0);
+            fixture.restored();
+        }
+    }
+
+    #[test]
+    fn deletion_checkpoint_compaction_crashes_and_stale_sidecars_preserve_accounting() {
+        for action in ["delete-before-compaction", "delete-after-compaction"] {
+            let fixture = Fixture::new(Action::Delete);
+            expect_code(fixture.child(action, None), 91);
+            let raw = fixture.raw_journal();
+            assert_eq!(
+                raw.schema_version,
+                if action == "delete-before-compaction" {
+                    DELETE_PROGRESS_RECEIPT_SCHEMA
+                } else {
+                    SCHEMA_VERSION
+                }
+            );
+            let before = fixture.journal();
+            assert!(before.entries.iter().all(|entry| entry.state == "deleted"));
+            assert_eq!(before.actual_reclaimed_bytes, None);
+            if action == "delete-after-compaction" {
+                // Once the complete schema-1 receipt is durable, an orphaned
+                // progress file is never authoritative, even if damaged later.
+                fs::write(fixture.progress_path(), b"stale damaged progress").unwrap();
+            }
+            expect_code(fixture.child("restore", None), 0);
+            let recovered = fixture.journal();
+            assert_eq!(
+                recovered.status,
+                "partially_restored_deleted_files_unavailable"
+            );
+            assert_eq!(
+                recovered.removed_file_allocation_bytes,
+                before.removed_file_allocation_bytes
+            );
+            assert!(
+                recovered
+                    .entries
+                    .iter()
+                    .all(|entry| entry.state == "deleted")
+            );
+            for entry in &recovered.entries {
+                assert!(!fixture.config.dev_root.join(&entry.source).exists());
+                assert!(!fixture.config.dev_root.join(&entry.staged).exists());
+            }
+            fixture.sentinels_unchanged();
+        }
+    }
+
+    #[test]
+    fn invalid_deletion_checkpoints_refuse_without_changing_receipt_or_recoverable_files() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let receipt_bytes = fs::read(&fixture.receipt).unwrap();
+        let checkpoint_path = fixture.progress_path();
+        let original = fs::read(&checkpoint_path).unwrap();
+        let original_value = fixture.progress();
+        let mut cases = vec![
+            vec![],
+            b"{".to_vec(),
+            original[..original.len() / 2].to_vec(),
+            original[..original.len() - 1].to_vec(),
+            [original.as_slice(), b"\0"].concat(),
+        ];
+        for index in [0, 7] {
+            let mut changed = original_value.encode();
+            changed[index] ^= 1;
+            // A valid checksum cannot authorize an unknown format/version.
+            let checksum = Sha256::digest(&changed[..88]);
+            changed[88..].copy_from_slice(&checksum);
+            cases.push(changed.to_vec());
+        }
+        for field in [
+            "plan",
+            "receipt",
+            "count_max",
+            "count_exceeded",
+            "allocation",
+        ] {
+            let mut value_copy = original_value.clone();
+            match field {
+                "plan" => value_copy.plan_sha256[0] ^= 1,
+                "receipt" => value_copy.receipt_sha256[0] ^= 1,
+                "count_max" => value_copy.deleted_entries = u64::MAX,
+                "count_exceeded" => value_copy.deleted_entries = base.entries.len() as u64 + 1,
+                "allocation" => value_copy.removed_file_allocation_bytes = 1,
+                _ => unreachable!(),
+            }
+            cases.push(value_copy.encode().to_vec());
+        }
+        for index in [8, 40, 72, 80, 88] {
+            let mut changed = original.clone();
+            changed[index] ^= 1;
+            cases.push(changed);
+        }
+        for bytes in cases {
+            fs::write(&checkpoint_path, &bytes).unwrap();
+            assert!(read_receipt(&fixture.config, &fixture.receipt).is_err());
+            expect_code(fixture.child("restore", None), 92);
+            assert_eq!(fs::read(&checkpoint_path).unwrap(), bytes);
+            assert_eq!(fs::read(&fixture.receipt).unwrap(), receipt_bytes);
+            fixture.all_bytes_present(&base);
+        }
+        fs::remove_file(&checkpoint_path).unwrap();
+        assert!(read_receipt(&fixture.config, &fixture.receipt).is_err());
+        expect_code(fixture.child("restore", None), 92);
+        assert!(!checkpoint_path.exists());
+        assert_eq!(fs::read(&fixture.receipt).unwrap(), receipt_bytes);
+        fixture.all_bytes_present(&base);
+        fs::write(&checkpoint_path, original).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[test]
+    fn changed_or_unsupported_checkpoint_base_is_rejected_before_recovery() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let receipt_bytes = fs::read(&fixture.receipt).unwrap();
+        let original: serde_json::Value = serde_json::from_slice(&receipt_bytes).unwrap();
+        for (field, value) in [
+            ("approval_reference", serde_json::json!("changed reference")),
+            ("schema_version", serde_json::json!(3)),
+            ("status", serde_json::json!("partial_failure")),
+        ] {
+            let mut changed = original.clone();
+            changed[field] = value;
+            let changed_bytes = serde_json::to_vec(&changed).unwrap();
+            fs::write(&fixture.receipt, &changed_bytes).unwrap();
+            assert!(read_receipt(&fixture.config, &fixture.receipt).is_err());
+            expect_code(fixture.child("restore", None), 92);
+            assert_eq!(fs::read(&fixture.receipt).unwrap(), changed_bytes);
+            fixture.all_bytes_present(&base);
+        }
+        fs::write(&fixture.receipt, receipt_bytes).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[test]
+    #[ignore = "requires an independently preserved 0.2.0 CLI in STORAGEGUARD_LEGACY_BIN"]
+    fn previous_cli_rejects_active_progress_and_accepts_compacted_receipts() {
+        let executable = std::env::var_os("STORAGEGUARD_LEGACY_BIN")
+            .expect("set STORAGEGUARD_LEGACY_BIN to the verified 0.2.0 executable");
+        let version = Command::new(&executable).arg("--version").output().unwrap();
+        assert!(version.status.success());
+        assert_eq!(
+            String::from_utf8(version.stdout).unwrap().trim(),
+            "storageguard 0.2.0"
+        );
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let receipt_bytes = fs::read(&fixture.receipt).unwrap();
+        let progress_bytes = fs::read(fixture.progress_path()).unwrap();
+        let result = Command::new(&executable)
+            .arg("--config")
+            .arg(&fixture.policy)
+            .arg("restore")
+            .arg("--receipt")
+            .arg(&fixture.receipt)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&result.stderr).contains("schema"));
+        assert_eq!(fs::read(&fixture.receipt).unwrap(), receipt_bytes);
+        assert_eq!(fs::read(fixture.progress_path()).unwrap(), progress_bytes);
+        fixture.all_bytes_present(&base);
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-after-compaction", None), 91);
+        assert_eq!(fixture.raw_journal().schema_version, SCHEMA_VERSION);
+        let before = fixture.journal();
+        let result = Command::new(&executable)
+            .arg("--config")
+            .arg(&fixture.policy)
+            .arg("restore")
+            .arg("--receipt")
+            .arg(&fixture.receipt)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(5));
+        let after: Journal = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(after.status, "partially_restored_deleted_files_unavailable");
+        assert_eq!(
+            after.removed_file_allocation_bytes,
+            before.removed_file_allocation_bytes
+        );
+        assert!(after.entries.iter().all(|entry| entry.state == "deleted"));
+        fixture.sentinels_unchanged();
+    }
+
+    #[test]
+    fn forged_consistent_deletion_prefix_cannot_hide_still_present_staged_files() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let checkpoint_path = fixture.progress_path();
+        let mut progress = fixture.progress();
+        progress.deleted_entries = 1;
+        progress.removed_file_allocation_bytes = base.entries[0]
+            .staged_snapshot
+            .as_ref()
+            .unwrap()
+            .allocated_bytes
+            .unwrap_or(0);
+        fs::write(&checkpoint_path, progress.encode()).unwrap();
+        let before = fs::read(&fixture.receipt).unwrap();
+        expect_code(fixture.child("restore", None), 92);
+        assert_eq!(fs::read(&fixture.receipt).unwrap(), before);
+        fixture.all_bytes_present(&base);
+    }
+
+    #[test]
+    fn linked_deletion_checkpoint_is_rejected_without_touching_its_alias() {
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let path = fixture.progress_path();
+        let alias = fixture.config.dev_root.join("retained-checkpoint-alias");
+        fs::hard_link(&path, &alias).unwrap();
+        let original = fs::read(&alias).unwrap();
+        assert!(read_receipt(&fixture.config, &fixture.receipt).is_err());
+        expect_code(fixture.child("restore", None), 92);
+        assert_eq!(fs::read(&alias).unwrap(), original);
+        fixture.all_bytes_present(&base);
+        fs::remove_file(alias).unwrap();
+        expect_code(fixture.child("restore", None), 0);
+        fixture.restored();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_deletion_checkpoint_is_never_followed() {
+        use std::os::unix::fs::symlink;
+        let fixture = Fixture::new(Action::Delete);
+        expect_code(fixture.child("delete-barrier", None), 91);
+        let base = fixture.raw_journal();
+        let path = fixture.progress_path();
+        let held = fixture.config.dev_root.join("held-checkpoint");
+        fs::rename(&path, &held).unwrap();
+        let original = fs::read(&held).unwrap();
+        symlink(&held, &path).unwrap();
+        assert!(read_receipt(&fixture.config, &fixture.receipt).is_err());
+        expect_code(fixture.child("restore", None), 92);
+        assert_eq!(fs::read(&held).unwrap(), original);
+        fixture.all_bytes_present(&base);
+        fs::remove_file(&path).unwrap();
+        fs::rename(&held, &path).unwrap();
         expect_code(fixture.child("restore", None), 0);
         fixture.restored();
     }

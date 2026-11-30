@@ -101,7 +101,8 @@ class ExactInputProof(unittest.TestCase):
 
 
 class ArtifactProof(unittest.TestCase):
-    def make_candidate(self, root, bad_binary_proof=False, missing_sentinel=False, missing_custom_policy=False):
+    def make_candidate(self, root, bad_binary_proof=False, missing_sentinel=False, missing_custom_policy=False,
+                       native_edit=None):
         package = root / "package"
         artifacts = root / "artifacts"
         package.mkdir()
@@ -115,14 +116,20 @@ class ArtifactProof(unittest.TestCase):
             binary_digest = hashlib.sha256(body).hexdigest()
             native = {"platform": platform, "rustic_version": "rustic v0.12.0",
                       "storageguard_version": "storageguard 0.2.0", "storageguard_binary_sha256": binary_digest,
-                      "wrong_password_cli_exit_code": 6}
+                      "wrong_password_cli_exit_code": 6,
+                      "whitespace_suffixes_tested": 25 if platform == "linux" else 19,
+                      "corrupt_pack_check_child_exit_code": 1,
+                      "corrupt_pack_restore_child_exit_code": None if platform == "linux" else 1}
             for field in ("independent_sha256_round_trip", "empty_directory_restored", "cleanup_protected_file_backed_up",
                           "state_credentials_and_policy_excluded", "disposable_root_excluded", "retention_preview_preserved_snapshots",
                           "wrong_password_rejected", "full_repository_read_data_check", "explicit_compression_configuration",
                           "executed_via_cli", "doctor_verified", "nested_state_and_policy_names_preserved",
                           "literal_metacharacter_exclusions_verified", "custom_policy_excluded",
                           "literal_custom_policy_sibling_preserved", "relative_policy_resolved_from_caller_directory",
-                          "active_output_files_excluded", "restore_output_overlap_rejected_before_creation"):
+                          "active_output_files_excluded", "restore_output_overlap_rejected_before_creation",
+                          "literal_whitespace_exclusions_verified", "corrupt_pack_check_failure_reported",
+                          "corrupt_pack_restore_failure_reported", "corrupt_pack_source_and_prior_restore_preserved",
+                          "corrupt_pack_reverted_fixture_retry_verified"):
                 native[field] = True
             if bad_binary_proof:
                 native["storageguard_binary_sha256"] = "0" * 64
@@ -130,6 +137,8 @@ class ArtifactProof(unittest.TestCase):
                 native["nested_state_and_policy_names_preserved"] = False
             if missing_custom_policy:
                 del native["custom_policy_excluded"]
+            if native_edit is not None:
+                native_edit(native, platform)
             files = {f"StorageGuard/{filename}": (package / filename).read_bytes()
                      for filename in ("README.md", "LICENSE-MIT", "THIRD-PARTY-NOTICES.txt")}
             files[f"StorageGuard/{binary}"] = body
@@ -177,6 +186,92 @@ class ArtifactProof(unittest.TestCase):
             with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
                 with self.assertRaisesRegex(RuntimeError, "custom_policy_excluded"):
                     release.verify_artifacts()
+
+    def test_each_platform_requires_complete_whitespace_and_corruption_proof(self):
+        fields = ("literal_whitespace_exclusions_verified", "corrupt_pack_check_failure_reported",
+                  "corrupt_pack_restore_failure_reported", "corrupt_pack_source_and_prior_restore_preserved",
+                  "corrupt_pack_reverted_fixture_retry_verified")
+        for platform in ("linux", "windows"):
+            for field in fields:
+                for missing in (False, True):
+                    def edit(native, native_platform):
+                        if native_platform == platform:
+                            if missing:
+                                del native[field]
+                            else:
+                                native[field] = False
+
+                    with self.subTest(platform=platform, field=field, missing=missing), tempfile.TemporaryDirectory() as tmp:
+                        package, artifacts = self.make_candidate(Path(tmp), native_edit=edit)
+                        with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
+                            with self.assertRaisesRegex(RuntimeError, field):
+                                release.verify_artifacts()
+
+    def test_each_platform_requires_its_full_whitespace_suffix_set(self):
+        for platform in ("linux", "windows"):
+            expected = 25 if platform == "linux" else 19
+            for value in (None, 0, expected - 1, float(expected), str(expected), True):
+                def edit(native, native_platform):
+                    if native_platform == platform:
+                        if value is None:
+                            del native["whitespace_suffixes_tested"]
+                        else:
+                            native["whitespace_suffixes_tested"] = value
+
+                with self.subTest(platform=platform, value=value), tempfile.TemporaryDirectory() as tmp:
+                    package, artifacts = self.make_candidate(Path(tmp), native_edit=edit)
+                    with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
+                        with self.assertRaisesRegex(RuntimeError, "whitespace_suffixes_tested"):
+                            release.verify_artifacts()
+
+    def test_each_platform_rejects_missing_successful_or_invalid_corruption_exit_codes(self):
+        for platform in ("linux", "windows"):
+            for field in ("corrupt_pack_check_child_exit_code", "corrupt_pack_restore_child_exit_code"):
+                for value in (0, True, False, "1", 1.0, "missing"):
+                    def edit(native, native_platform):
+                        if native_platform == platform:
+                            if value == "missing":
+                                del native[field]
+                            else:
+                                native[field] = value
+
+                    with self.subTest(platform=platform, field=field, value=value), tempfile.TemporaryDirectory() as tmp:
+                        package, artifacts = self.make_candidate(Path(tmp), native_edit=edit)
+                        with patch.object(release, "PACKAGE", package), patch.object(release, "ARTIFACTS", artifacts):
+                            with self.assertRaisesRegex(RuntimeError, field):
+                                release.verify_artifacts()
+
+
+class NativeJobProof(unittest.TestCase):
+    def test_both_platforms_require_previous_published_cli_acceptance(self):
+        required = ["Formatting", "Release proof tests", "Functional and adversarial tests", "Strict compiler lint",
+                    "Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof",
+                    "Previous published CLI rejects active journals and reads compact receipts",
+                    "Native Rustic backup, full-data check, and independent restore comparison",
+                    "Build portable CLI", "Package a single portable folder", "Retain exact candidate binary and guide"]
+        candidate = {"repository": "owner/repository", "head": "a" * 40}
+
+        def jobs_without(platform=None, omitted=None):
+            return {"jobs": [
+                {"name": f"native ({runner})", "conclusion": "success", "id": index,
+                 "html_url": f"https://example.invalid/jobs/{index}",
+                 "steps": [{"name": name, "conclusion": "success"}
+                           for name in required + [f"CLI smoke ({native_platform})"]
+                           if not (native_platform == platform and name == omitted)]}
+                for index, (runner, native_platform) in enumerate(
+                    (("ubuntu-latest", "Linux"), ("windows-latest", "Windows")), start=1)
+            ]}
+
+        with patch.dict(os.environ, {"GITHUB_RUN_ID": "123"}):
+            with patch.object(release, "api", side_effect=[{"head_sha": candidate["head"]}, jobs_without()]):
+                self.assertEqual(len(release.verify_native_jobs(candidate)), 2)
+            for platform in ("Linux", "Windows"):
+                for step in required[4:6]:
+                    with self.subTest(platform=platform, step=step):
+                        with patch.object(release, "api", side_effect=[{"head_sha": candidate["head"]},
+                                                                     jobs_without(platform, step)]):
+                            with self.assertRaisesRegex(RuntimeError, "required native step not passed"):
+                                release.verify_native_jobs(candidate)
 
 
 if __name__ == "__main__":

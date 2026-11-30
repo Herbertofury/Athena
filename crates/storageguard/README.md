@@ -9,48 +9,41 @@ global installation step, assumed personal installation paths, or bundled cleanu
 engines. Project Constellation can invoke this CLI and consume JSON; a Constellation
 UI integration is not claimed by this package.
 
-## Version 0.2.0
+## Version 0.3.0
 
-This release improves the same engine's complete-workload performance and closes
-concrete storage and process-control defects. It retains the existing commands,
-policy schema, default Rustic backend, and readable 0.1 recovery receipts.
+This version keeps the existing storage policy, commands and default Rustic
+backend while improving deletion progress, command previews and exact native-path
+handling. It continues to read supported 0.1 and 0.2 recovery receipts.
 
-- The scanner reuses verified directory handles and streams complete JSON through
-  bounded buffers. It retains every entry and hash; a cache eviction reopens and
-  verifies the directory instead of dropping its contents. Directory changes are
-  reported as incomplete scans.
-- Policy edits reject stale versions instead of overwriting another agent's edit.
-  State reads, locks and writes use held directory capabilities; dangling links,
-  hardlinked lock files, malformed leases and inconsistent receipts fail closed.
-- Restore verifies recorded completed moves again and preserves interrupted 0.1
-  recovery compatibility. Private journal JSON is compact; the complete possible
-  receipt is checked against the reader's existing size bound before any move.
-  A complete initial receipt supports recovery between checkpoints; reversible
-  moves checkpoint in groups of at most 16, with phase, error and final flushes.
-  Irreversible deletion retains a checkpoint after every file.
-  A restore with permanently deleted or unavailable files reports their individual
-  states in JSON and exits with 5.
-- Recovery also handles interruption immediately after an irreversible unlink:
-  an entry with unknown whereabouts is reported as `unavailable`, and the other
-  verified files can still be restored. Missing files never invent reclaimed bytes.
-- Rustic excludes this project's controller state, default and selected policy
-  files, literal disposable paths, and the current operation's live raw captures.
-  Nested policy/state templates and names containing glob characters survive the
-  independent backup/restore test.
-- Native executable provenance remains pinned through launch. Unix Cargo/Rustup
-  aliases retain their invocation name, and configured tool failures give `doctor`
-  a nonzero exit code. Argument errors are JSON and a closed output pipe does not
-  cause a panic.
-- Read-only `audit --path .` selects the complete configured root. Backup help
-  lists supported actions, and incomplete restore arguments or invalid timeouts
-  fail before loading policy or launching a backend. Restore comparisons reuse
-  the already sorted inventories without allocating duplicate path indexes.
-  Command help explains each backup action, preview versus execution, destination
-  requirements, timeout consequences and budget behavior before activation.
+- `receipt <RECEIPT>` reads the complete recorded cleanup result, including active
+  deletion progress, without taking a project lock or changing files. Its output
+  is a recorded status, not a fresh content audit.
+- Large delete batches retain a complete schema-2 barrier receipt and update a
+  compact durable progress record after every unlink. Completed or handled-error
+  outcomes compact back to a complete schema-1 receipt. Recovery retains each
+  entry, original identity, hash, conflict check and per-file deletion barrier.
+- `backup` and `tools run` preview proposed raw stdout/stderr files. Preview
+  validates the destinations and shows them in JSON without creating files;
+  backup creation also shows the exclusions for those exact live captures.
+- Rustic exclusions preserve literal Unicode whitespace, so a policy or disposable
+  name ending in whitespace cannot leak into a snapshot or hide an ordinary
+  sibling. Selected policies cannot occupy controller-owned state, the recovery
+  repository or their own backup-password file.
+- Native Unix paths with non-UTF-8 bytes round-trip through the native engine's
+  JSON as tagged hexadecimal objects; ordinary UTF-8 paths remain strings.
+  Unsupported Windows unpaired-UTF-16 names are reported losslessly as incomplete
+  audit entries. Gate output also preserves timestamps outside signed 64-bit
+  nanoseconds instead of failing during serialization.
+- Public JSON and artifact-hash reads check cancellation and stop at the observed
+  file length plus one growth-detection byte. Growing or changed inputs fail
+  explicitly; JSON inputs retain their 64 MiB limit.
 
-See the [measured workloads and limitations](docs/PERFORMANCE.md),
-[validation record](docs/VALIDATION.md), and
-[versioned portable release](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.2.0).
+The [published 0.2.0 baseline](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.2.0)
+introduced complete-inventory improvements, stale-edit protection, confined state
+I/O, interrupted-deletion recovery and pinned subprocess execution. Those features,
+editable exclusions and the existing exact-batch approval model remain in place.
+See the [0.3.0 notes](docs/RELEASE.md), [measured workloads and limits](docs/PERFORMANCE.md)
+and [validation record](docs/VALIDATION.md) for evidence and publication status.
 
 ## Build and command discovery
 
@@ -62,6 +55,7 @@ cargo build --locked --release
 ./target/release/storageguard tools list
 ./target/release/storageguard backup --help
 ./target/release/storageguard tools run --help
+./target/release/storageguard receipt --help
 ./target/release/storageguard config budget --help
 ```
 
@@ -113,11 +107,15 @@ not another backup repository. No full source copies are created.
 
 Concurrent CLI edits compare the policy digest they read with the policy under
 the project lock. A stale edit fails with a reload/retry message. The policy file
-cannot be placed inside a disposable root, and an existing policy cannot silently
-switch its development root. Rebind an updated executable explicitly. Unix proxy
+cannot be placed inside a disposable root or recovery repository, cannot be its
+own configured backup-password file, and cannot occupy controller-owned locks,
+leases, receipts, quarantine, caches, logs or the reserved Rustic profile.
+A custom `.storageguard/project-policy.json` remains valid. An existing policy
+cannot silently switch its development root. Rebind an updated executable explicitly. Unix proxy
 bindings may include the optional `invoked_as` field; an older 0.1 executable does
 not understand that field, so preserve the previous policy if rolling back that
-new binding. Other policy fields and recovery receipts retain schema version 1.
+new binding. Policy schema remains version 1; encoded native paths and active
+schema-2 deletion receipts require a 0.3-aware reader, as described below.
 
 ## Native audit and task gates
 
@@ -162,6 +160,35 @@ writers must be quiescent for cleanup; a lease is not a universal process lock.
 `gate` performs inventory/budget checks suitable for existing start/closeout hooks.
 It does not install hooks or claim all repositories' CI is enforced automatically.
 
+### Native paths and numeric output
+
+Ordinary UTF-8 path fields keep their existing JSON strings. On Unix, an otherwise
+valid native path containing non-UTF-8 bytes is represented losslessly, for example:
+
+```json
+{"platform":"unix","bytes_hex":"66696c652dff"}
+```
+
+This represents the bytes of a path, not a display-name replacement. Native
+configuration, audit, hash, lease, plan, receipt and restore operations preserve
+that representation and still enforce the same traversal and protection rules.
+Tagged paths are platform-specific; malformed encodings, paths for another
+platform and unsafe decoded paths are rejected. Older clients expecting only
+strings cannot consume these objects. Keep a compatible policy and reader when
+reverting versions.
+
+Windows diagnostic objects use `platform: "windows"` and `utf16le_hex`. Names with
+unpaired UTF-16 units remain unsupported by the filesystem walker: `audit` exits 3
+and `gate` exits 4 with the exact name and incomplete status, preserving the file.
+This does not establish Rustic backup/restore fidelity for those names. External
+backend path arguments and exclusion patterns still require UTF-8, as do raw-capture
+components relative to the development root. Native tool probes can use a Unix
+development root whose bytes are not UTF-8.
+
+Timestamp fields are integer nanoseconds. Gate serialization preserves the full
+supported timestamp range; JSON consumers should retain integer precision when
+reading those fields.
+
 ## One reviewed cleanup batch
 
 Only explicit paths within configured disposable roots can enter a plan. Git
@@ -198,11 +225,21 @@ irreversible deletion. It never recursively deletes a directory and never delete
 newly discovered files. A changed item, locked file, failed move, changed policy,
 or backend failure is not permission to continue blindly. Partial progress and
 remaining recoverable files are recorded in a local journal. Existing files are
-never overwritten during restoration:
+never overwritten during restoration. Inspect the original local receipt, then
+restore recoverable entries as needed:
 
 ```text
+storageguard --config <POLICY.json> receipt <DEV_ROOT/.storageguard/receipts/PLAN_ID.json>
 storageguard --config <POLICY.json> restore --receipt <DEV_ROOT/.storageguard/receipts/PLAN_ID.json>
 ```
+
+`receipt` checks the original project's receipt, identity, schema and any required
+progress record, then emits every recorded entry. It does not move files, create
+state or take the operation lock. A valid receipt inspection exits 0 even when
+`status` is partial or in progress; inspect its status and entries. Restoration
+separately checks the current policy, actual file identities and contents.
+Active schema-2 progress is materialized into the usual schema-1 result for output
+without rewriting the on-disk records.
 
 Deleted bytes cannot be restored by the quarantine command; use a separately
 verified recovery snapshot. Empty source directories are intentionally retained.
@@ -220,10 +257,28 @@ recovery; it is not a filesystem snapshot or a power-loss transaction guarantee.
 JSON policy, plan and receipt inputs have a 64 MiB bound. Before applying a batch,
 StorageGuard checks the possible completed receipt, including staged snapshots
 and a diagnostic allowance, against that same bound. A batch that cannot retain
-readable recovery state is refused before any file moves. This release still
-rewrites the full journal at durable progress points; very large cleanup batches
-have quadratic journal work. It does not claim the scan speedup fixes that separate
-cost. No automatic splitting changes the approved batch.
+readable recovery state is refused before any file moves. JSON and public `hash`
+reads remain bound to the initially observed file size, detect growth or changes,
+and observe cancellation while streaming.
+
+For deletion batches larger than 16 files, the irreversible phase uses a complete
+immutable schema-2 barrier receipt plus a versioned, checksummed binary progress
+record named `PLAN_ID.delete-progress.bin` in the same receipts directory.
+Each unlink still has its own durable checkpoint; it no longer
+rewrites the complete JSON receipt after every deleted file. Complete manifests
+remain at phase barriers; handled errors and completion compact to a complete
+schema-1 receipt. Small deletion batches retain standalone receipts, and reversible
+moves retain their bounded checkpoint groups. Full validation still covers the
+entire approved manifest; no automatic splitting changes the approved batch.
+
+Keep the original receipt and its accompanying progress record together. Use
+`receipt` to read active progress rather than treating the barrier JSON alone as
+a final result. Recover an interrupted schema-2 operation with 0.3 or later;
+the public 0.2 CLI rejects that active format before changing files. Compacted
+schema-1 receipts with supported states and ordinary UTF-8 paths remain readable
+by compatible older restorers. A leftover progress record after compaction is
+small diagnostic state and no longer authoritative. See [performance](docs/PERFORMANCE.md)
+for measured scope; these records do not make filesystem operations transactional.
 
 ## Rustic recovery through the CLI
 
@@ -244,6 +299,13 @@ storageguard --config <POLICY.json> backup retention-preview --execute
 ```
 
 Backup commands preview their exact argument vector unless `--execute` is supplied.
+Include proposed raw-capture paths in the preview to review both output destinations
+and the backup exclusions before execution:
+
+```text
+storageguard --config <POLICY.json> backup create --stdout-file <NEW_STDOUT_FILE> --stderr-file <NEW_STDERR_FILE>
+```
+
 Passwords are read by the backend from a private file; their contents are never
 put on command lines. Repositories use one selected engine, with no silent migration
 or fallback. Keep the password outside the recovery repository and outside backed-up
@@ -261,6 +323,14 @@ check is different from independently comparing restored contents and required
 metadata. No backup result automatically authorizes cleanup. Nonzero or partial
 backend exits remain failures. See [backup research and exact backend limits](docs/BACKUP-RESEARCH.md)
 and the actual restore test evidence in [validation](docs/VALIDATION.md).
+
+The Linux damaged-pack fixture makes official Rustic 0.12.0 fail its full-data
+check and abort during restore. StorageGuard reports both failures with exit 6 and
+failed result flags, preserves source and prior restored data, and does not repair or
+switch backends automatically. The upstream core fix is documented in the research
+record and is not part of the pinned Rustic release. A failed restore can leave a
+partial destination; after diagnosing the repository, retry into another fresh
+directory.
 
 `verify-restore` compares independent, non-nested matching subtrees inside the
 configured development root, including nested policy/state template names. For a
@@ -293,7 +363,15 @@ authority. There is no generic shell/passthrough deletion route.
 For complete large reports, both `tools run` and `backup` accept optional
 `--stdout-file <NEW_FILE_UNDER_DEV_ROOT>` and `--stderr-file <NEW_FILE_UNDER_DEV_ROOT>`.
 Paths resolve inside the configured development root and require existing plain
-parent directories; existing files are never overwritten. With `--execute`, the
+parent directories; existing files are never overwritten. Without `--execute`,
+both `tools run` and `backup` validate and display the requested destinations but
+create no files. For example:
+
+```text
+storageguard --config <POLICY.json> tools run dust audit --stdout-file <NEW_REPORT_FILE>
+```
+
+With `--execute`, the
 runner writes every raw byte to the chosen files while retaining at most 256 KiB
 per stream in the JSON receipt. Check `stdout_file_complete` and
 `stderr_file_complete` before consuming those files. A truncated summary can still
@@ -325,7 +403,7 @@ does not claim every upstream operation has been implemented in this wrapper.
 
 | Code | Meaning |
 | --- | --- |
-| 0 | Requested operation completed; inspect the JSON for measured scope |
+| 0 | Requested operation completed; receipt inspection may report a valid partial or in-progress record |
 | 2 | Invalid configuration/arguments, failed precondition, or operation error |
 | 3 | Incomplete native audit |
 | 4 | Inventory/budget gate or restored-content comparison did not pass |

@@ -11,11 +11,16 @@ use std::{
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ToolBinding {
+    #[serde(with = "crate::native_path")]
     pub executable: PathBuf,
     pub sha256: String,
     /// Preserve the caller-selected native proxy name while pinning the real
     /// executable's bytes. For example, rustup dispatches by argv[0] == cargo.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        with = "crate::native_path::option",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub invoked_as: Option<PathBuf>,
 }
 
@@ -23,6 +28,7 @@ pub struct ToolBinding {
 #[serde(deny_unknown_fields)]
 pub struct BackupConfig {
     pub engine: String,
+    #[serde(with = "crate::native_path")]
     pub password_file: PathBuf,
     pub compression: String,
 }
@@ -32,13 +38,15 @@ pub struct BackupConfig {
 pub struct Config {
     pub schema_version: u32,
     pub project: String,
+    #[serde(with = "crate::native_path")]
     pub dev_root: PathBuf,
+    #[serde(default, with = "crate::native_path::option")]
     pub backup_root: Option<PathBuf>,
-    #[serde(default)]
+    #[serde(default, with = "crate::native_path::vec")]
     pub exclusions: Vec<PathBuf>,
-    #[serde(default)]
+    #[serde(default, with = "crate::native_path::vec")]
     pub deployment_targets: Vec<PathBuf>,
-    #[serde(default)]
+    #[serde(default, with = "crate::native_path::vec")]
     pub disposable_roots: Vec<PathBuf>,
     pub budget_bytes: Option<u64>,
     pub keep_last: u32,
@@ -86,10 +94,6 @@ pub fn overlaps(a: &Path, b: &Path) -> bool {
 pub fn safe_relative(path: &Path) -> Result<()> {
     ensure!(!path.as_os_str().is_empty(), "empty path");
     ensure!(
-        path.to_str().is_some(),
-        "non-UTF-8 paths are not supported in JSON plans"
-    );
-    ensure!(
         path.components().all(|c| matches!(c, Component::Normal(_))),
         "expected a relative path without '.', '..' or a root"
     );
@@ -99,10 +103,6 @@ pub fn safe_relative(path: &Path) -> Result<()> {
 /// Resolve existing ancestors without accepting links/reparse points. Missing
 /// final components remain literal so exclusions can protect future outputs.
 pub fn normalize(path: &Path, base: &Path) -> Result<PathBuf> {
-    ensure!(
-        path.to_str().is_some(),
-        "paths must be representable in UTF-8 JSON"
-    );
     ensure!(
         !path.components().any(|c| matches!(c, Component::ParentDir)),
         "parent traversal is not allowed"
@@ -232,6 +232,7 @@ impl Config {
             b.password_file = normalize(&b.password_file, &c.dev_root)?;
         }
         c.validate()?;
+        c.validate_policy_location(path)?;
         Ok(c)
     }
 
@@ -418,6 +419,38 @@ impl Config {
 
     fn validate_policy_location(&self, path: &Path) -> Result<()> {
         let policy = normalize(path, &std::env::current_dir()?)?;
+        // A custom policy may live beside controller state, but it must never
+        // occupy a file or subtree that another operation owns. In particular,
+        // atomically replacing a policy at operation.lock would replace the
+        // inode whose lock is supposed to serialize that replacement.
+        for name in [
+            "operation.lock",
+            "leases.json",
+            "receipts",
+            "quarantine",
+            "cache",
+            "logs",
+            "rustic-managed-profile.toml",
+        ] {
+            ensure!(
+                !overlaps(&policy, &self.state_dir().join(name)),
+                "policy file must not overlap controller-owned state: {name}"
+            );
+        }
+        ensure!(
+            !self
+                .backup_root
+                .as_ref()
+                .is_some_and(|root| within(&policy, root)),
+            "policy file must remain outside the recovery repository"
+        );
+        ensure!(
+            !self
+                .backup
+                .as_ref()
+                .is_some_and(|backup| overlaps(&policy, &backup.password_file)),
+            "policy file must not overlap the backup password file"
+        );
         ensure!(
             !self
                 .disposable_roots
