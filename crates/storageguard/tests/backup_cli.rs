@@ -751,10 +751,20 @@ fn verify_rustic_corrupt_pack_failure(
     assert_eq!(restore["ok"], false);
     assert_eq!(restore["integrity_check"]["command_succeeded"], false);
     assert_eq!(restore["integrity_check"]["success"], false);
-    assert!(!restore["integrity_check"]["timed_out"].as_bool().unwrap_or(false));
     assert!(
-        !restore["integrity_check"]["stderr"].as_str().unwrap_or_default().is_empty()
-            || !restore["integrity_check"]["stdout"].as_str().unwrap_or_default().is_empty()
+        !restore["integrity_check"]["timed_out"]
+            .as_bool()
+            .unwrap_or(false)
+    );
+    assert!(
+        !restore["integrity_check"]["stderr"]
+            .as_str()
+            .unwrap_or_default()
+            .is_empty()
+            || !restore["integrity_check"]["stdout"]
+                .as_str()
+                .unwrap_or_default()
+                .is_empty()
     );
     assert!(
         !failed_destination.exists(),
