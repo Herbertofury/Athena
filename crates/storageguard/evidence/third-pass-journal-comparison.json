@@ -1,0 +1,879 @@
+{
+  "schema_version": 1,
+  "scope": "Linux journal-only causal work, not final combined 0.3.0 release evidence",
+  "source_commits": [
+    "fc70886d8a8402f0d3190ae5cc63698ba802723d",
+    "c2a4ac9074aef9c5a2c40e2faed04d522ad55018",
+    "9e90b7c92613285942b800a42a4b30e39ebd14f5"
+  ],
+  "baseline_storageguard_inputs_equal_released_source": "64c44c7becd7472e5e82a4fec07c559b74fdb691",
+  "toolchain": "Rust 1.100.1",
+  "build": "cargo +1.100.1 build --locked --offline --release --bin storageguard",
+  "platform": {
+    "os": "Linux",
+    "architecture": "x86_64"
+  },
+  "variants": {
+    "source_equivalent_0_2": {
+      "bytes": 2234104,
+      "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+      "source_commit": "4b32db2cd6acb6158d553cc34be2d032e4a767dd",
+      "provenance_sha256": "47c85c6c22698c3c24c58dbc6f7114b1eb884f0d914960d030d71b638e1e9f0a",
+      "status": "accepted-source baseline, built before edits"
+    },
+    "json_checkpoint": {
+      "bytes": 2253288,
+      "sha256": "0291747d695b33bbb6c410cf076928193b53e6dbf1b73e927ba5226a0cba2d67",
+      "source_commit": "c2a4ac9074aef9c5a2c40e2faed04d522ad55018",
+      "provenance_sha256": "d72bd4c97189580b8ce469bcb8ed0bae66d79726d91241730b4022b030aee12a",
+      "status": "first measured implementation, preserved"
+    },
+    "binary_first_build": {
+      "bytes": 2259024,
+      "sha256": "cbb8567332a8fed1a0731a196235bbf76b0a20165960c610f0efc0770c0b9312",
+      "source_commit": "c2a4ac9074aef9c5a2c40e2faed04d522ad55018",
+      "provenance_sha256": "861a56db96a85947f95f18de25a7d8e0711b17d99e6ac77cb26f6ee9a1e2b85a",
+      "status": "negative executable-size result, preserved and not timed",
+      "source_patch_sha256": "0366e6942b1ef7b35c047009b66ba9be2903d186ab3754c68efee9d505fe61b6"
+    },
+    "binary_final": {
+      "bytes": 2259896,
+      "sha256": "32e2b0193a45713160d6e4cddf48069d08b0a4db716ab5740195e6a3811c3dce",
+      "source_commit": "9e90b7c92613285942b800a42a4b30e39ebd14f5",
+      "provenance_sha256": "31989cfbb9989ca8beb09d7ee278e8d0f2ee6eeee09a67f5983d0f03e8e9b7e5",
+      "status": "accepted focused follow-up with explicit tradeoffs"
+    }
+  },
+  "driver": {
+    "tracked_path": "crates/storageguard/ci/benchmark_cleanup.py",
+    "sha256": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+    "crossover_wrapper_sha256": "44b0ae4ed8dfd284a80c901a7923cd1f55a3d5e3873a2620bab5f32ba18c7264",
+    "native_measurement_helper_sha256": "f1a0b33aed9bea9fd3f5ebaabaa03cc19a5802fa0f0a494e1469b502fddf1085"
+  },
+  "method": [
+    "Fresh complete CLI processes, interleaved AB/BA matched rounds; no discarded warmups or selected fast samples.",
+    "Seven matched rounds each for complete plan-quarantine-restore and complete plan-delete at 50 and 200 deterministic files.",
+    "One predetermined crossover per campaign: three matched rounds of complete plan-delete at 1, 16, 17 and 1000 files.",
+    "All plan selections, complete CLI JSON and persisted receipts, staged/restored content hashes or exact deleted-file absence, retained directory membership, policy bytes and protected sentinels are checked.",
+    "Other task builds/tests/downloads paused during coordinated measurement windows. Host background activity and filesystem cache were not controlled.",
+    "Native wait4 wall time, user+system CPU, peak RSS and block counters retained for every command. Controller time includes complete verification.",
+    "Only known generated files are regenerated between deletion samples, after exact absence checks, outside measured command time."
+  ],
+  "campaigns": {
+    "initial": {
+      "baseline_variant": "source_equivalent_0_2",
+      "candidate_variant": "json_checkpoint",
+      "complete_workflows": {
+        "complete": true,
+        "completed_workflow_samples": 56,
+        "completed_process_samples": 140,
+        "rounds": 7,
+        "metric_order": [
+          "tool_wall_seconds_p50",
+          "tool_wall_seconds_p95",
+          "tool_wall_seconds_p99",
+          "controller_wall_seconds_p50",
+          "cpu_seconds_p50",
+          "peak_child_rss_bytes_p50",
+          "input_blocks_p50",
+          "output_blocks_p50"
+        ],
+        "workloads": [
+          {
+            "workload": "plan-quarantine-restore-50-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.064277019291621,
+            "paired_speedup_bootstrap_95_percent": [
+              0.866278111704692,
+              1.0709265950969495
+            ],
+            "baseline": [
+              0.078140001,
+              0.0842038448,
+              0.08447188016,
+              0.09010266399991451,
+              0.027698999999999998,
+              2813952,
+              0,
+              1104
+            ],
+            "candidate": [
+              0.077897099,
+              0.0904333915,
+              0.0919006975,
+              0.09015265700008968,
+              0.028658999999999997,
+              2805760,
+              0,
+              1104
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.003775845,
+                0.003764718
+              ],
+              "quarantine": [
+                0.037595049,
+                0.037440388
+              ],
+              "restore": [
+                0.036033152,
+                0.034888115
+              ]
+            }
+          },
+          {
+            "workload": "plan-quarantine-restore-200-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.9836563962894044,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9521211978906171,
+              1.0143877641521732
+            ],
+            "baseline": [
+              0.282376429,
+              0.2986785594,
+              0.30216644868,
+              0.31700201800003924,
+              0.099172,
+              3178496,
+              0,
+              9120
+            ],
+            "candidate": [
+              0.286792232,
+              0.3145885537,
+              0.32205086914000003,
+              0.32513977999997223,
+              0.102858,
+              3158016,
+              0,
+              9120
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.006676202,
+                0.007487234
+              ],
+              "quarantine": [
+                0.133237996,
+                0.138859936
+              ],
+              "restore": [
+                0.134832823,
+                0.13798849
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-50-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.1852101079643642,
+            "paired_speedup_bootstrap_95_percent": [
+              1.0246943175693957,
+              1.306231178297411
+            ],
+            "baseline": [
+              0.147712001,
+              0.17776632850000001,
+              0.1789758073,
+              0.1532949259999441,
+              0.039291,
+              2818048,
+              0,
+              4672
+            ],
+            "candidate": [
+              0.123398306,
+              0.1452043323,
+              0.15005109126,
+              0.12948739300009038,
+              0.034576,
+              2793472,
+              0,
+              1080
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.003851941,
+                0.00372426
+              ],
+              "delete": [
+                0.144188448,
+                0.118707851
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-200-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.1690619646161216,
+            "paired_speedup_bootstrap_95_percent": [
+              1.1151383151621719,
+              1.3891089001550527
+            ],
+            "baseline": [
+              0.526168899,
+              0.6090707958,
+              0.61772514396,
+              0.5389577380001356,
+              0.187887,
+              3158016,
+              0,
+              65552
+            ],
+            "candidate": [
+              0.44432370800000004,
+              0.47279921469999997,
+              0.47788456534,
+              0.4561393180001687,
+              0.119631,
+              3170304,
+              0,
+              6360
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.006091075,
+                0.006443774
+              ],
+              "delete": [
+                0.520077824,
+                0.437879934
+              ]
+            }
+          }
+        ],
+        "raw_result_sha256": "18838d78b1e75bf45c8b0ffc03de17a9be35429ae7cf3a03d23ee057b0326e36",
+        "raw_log_sha256": "a834fe7bfe2db1946f6ae1455b8ce43494f679c7051cf3d4b9bc203a8424c342"
+      },
+      "crossover": {
+        "complete": true,
+        "completed_workflow_samples": 24,
+        "completed_process_samples": 48,
+        "rounds": 3,
+        "metric_order": [
+          "tool_wall_seconds_p50",
+          "tool_wall_seconds_p95",
+          "tool_wall_seconds_p99",
+          "controller_wall_seconds_p50",
+          "cpu_seconds_p50",
+          "peak_child_rss_bytes_p50",
+          "input_blocks_p50",
+          "output_blocks_p50"
+        ],
+        "workloads": [
+          {
+            "workload": "plan-delete-1-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.8929888871280852,
+            "paired_tool_speedups": [
+              0.8161229917732015,
+              0.8929888871280852,
+              1.1326852508107559
+            ],
+            "baseline": [
+              0.009026579,
+              0.009362844200000001,
+              0.009392734440000002,
+              0.012346858000000793,
+              0.004079,
+              2686976,
+              0,
+              56
+            ],
+            "candidate": [
+              0.0100964,
+              0.0109639253,
+              0.01104103866,
+              0.013282327999604604,
+              0.004171,
+              2633728,
+              0,
+              56
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.002396366,
+                0.002404078
+              ],
+              "delete": [
+                0.006785445,
+                0.007739533
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-16-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.0725910942312207,
+            "paired_tool_speedups": [
+              1.0725910942312207,
+              1.1409408687569205,
+              0.9482675078407762
+            ],
+            "baseline": [
+              0.036972441,
+              0.039979017,
+              0.0402462682,
+              0.040955973000109225,
+              0.012518,
+              2686976,
+              0,
+              720
+            ],
+            "candidate": [
+              0.037584762,
+              0.037932994500000004,
+              0.037963948500000004,
+              0.04125238500000705,
+              0.011857,
+              2674688,
+              0,
+              720
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.002644272,
+                0.002655664
+              ],
+              "delete": [
+                0.034064379,
+                0.034929098
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-17-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.961317755252436,
+            "paired_tool_speedups": [
+              0.8853856543665161,
+              1.1012010769970977,
+              0.961317755252436
+            ],
+            "baseline": [
+              0.042239014,
+              0.0445213438,
+              0.04472421756,
+              0.04623810800012507,
+              0.01286,
+              2637824,
+              0,
+              752
+            ],
+            "candidate": [
+              0.04272229600000001,
+              0.0438170236,
+              0.04391433272,
+              0.04698285199992824,
+              0.012998,
+              2646016,
+              0,
+              352
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.00264634,
+                0.002617917
+              ],
+              "delete": [
+                0.039595607,
+                0.038252537
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-1000-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.8052465820653747,
+            "paired_tool_speedups": [
+              1.8052465820653747,
+              1.7424751517327401,
+              1.8207647156480562
+            ],
+            "baseline": [
+              3.959780743,
+              4.064543785899999,
+              4.0738560563799995,
+              3.9998914140001034,
+              2.090538,
+              5431296,
+              0,
+              1573704
+            ],
+            "candidate": [
+              2.201040295,
+              2.2522727914000003,
+              2.25682679108,
+              2.2375581989999773,
+              0.640043,
+              6369280,
+              0,
+              93712
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.020431507,
+                0.021119036
+              ],
+              "delete": [
+                3.936885565,
+                2.179921259
+              ]
+            }
+          }
+        ],
+        "raw_result_sha256": "58073bb6f81ee2317569014ceb07e788879ad1395ee9457911352aa252d1124f",
+        "raw_log_sha256": "42f0b59114c562b2e7ac56b5b41c573f77be60098ce10b8f391e1c7f25ed556f"
+      }
+    },
+    "focused_followup": {
+      "baseline_variant": "json_checkpoint",
+      "candidate_variant": "binary_final",
+      "complete_workflows": {
+        "complete": true,
+        "completed_workflow_samples": 56,
+        "completed_process_samples": 140,
+        "rounds": 7,
+        "metric_order": [
+          "tool_wall_seconds_p50",
+          "tool_wall_seconds_p95",
+          "tool_wall_seconds_p99",
+          "controller_wall_seconds_p50",
+          "cpu_seconds_p50",
+          "peak_child_rss_bytes_p50",
+          "input_blocks_p50",
+          "output_blocks_p50"
+        ],
+        "workloads": [
+          {
+            "workload": "plan-quarantine-restore-50-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.9911480804768339,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9241902967619262,
+              1.0593765513653732
+            ],
+            "baseline": [
+              0.065479631,
+              0.0697204639,
+              0.07012848238000001,
+              0.07689052200021251,
+              0.027954,
+              2793472,
+              0,
+              1104
+            ],
+            "candidate": [
+              0.066741882,
+              0.07156199690000001,
+              0.07252609298,
+              0.07943711699999767,
+              0.027430999999999997,
+              2846720,
+              0,
+              1104
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.003686852,
+                0.00395182
+              ],
+              "quarantine": [
+                0.030814852,
+                0.031371557
+              ],
+              "restore": [
+                0.030632039,
+                0.029833013
+              ]
+            }
+          },
+          {
+            "workload": "plan-quarantine-restore-200-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.0055707939675655,
+            "paired_speedup_bootstrap_95_percent": [
+              0.8658472245501262,
+              1.053108112412407
+            ],
+            "baseline": [
+              0.243671396,
+              0.27656767279999994,
+              0.28367089375999993,
+              0.2776411969998662,
+              0.100933,
+              3203072,
+              0,
+              9120
+            ],
+            "candidate": [
+              0.242321473,
+              0.2898669617,
+              0.29675990834,
+              0.2754825739998523,
+              0.101846,
+              3239936,
+              0,
+              9120
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.006650643,
+                0.006985304
+              ],
+              "quarantine": [
+                0.12247727,
+                0.122853555
+              ],
+              "restore": [
+                0.112824708,
+                0.11442833
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-50-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.9916430651425999,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9487985484416505,
+              1.0457765331697817
+            ],
+            "baseline": [
+              0.102620516,
+              0.1085058904,
+              0.10877519248,
+              0.10834120199979225,
+              0.030016,
+              2846720,
+              0,
+              1080
+            ],
+            "candidate": [
+              0.103947955,
+              0.1095170948,
+              0.10982185016,
+              0.11021545900030105,
+              0.02934,
+              2846720,
+              0,
+              1080
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.004372966,
+                0.003531069
+              ],
+              "delete": [
+                0.099188615,
+                0.099238019
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-200-files",
+            "matched_pairs": 7,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.0112319501835054,
+            "paired_speedup_bootstrap_95_percent": [
+              0.9577979982646607,
+              1.0859902626297595
+            ],
+            "baseline": [
+              0.410852498,
+              0.4390392226,
+              0.44234705331999996,
+              0.42357575100004397,
+              0.10991000000000001,
+              3145728,
+              0,
+              6360
+            ],
+            "candidate": [
+              0.400528009,
+              0.4540889161999999,
+              0.4690654504399999,
+              0.41222685399998227,
+              0.109115,
+              3198976,
+              0,
+              6360
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.006378055,
+                0.007192504
+              ],
+              "delete": [
+                0.40409753,
+                0.393352187
+              ]
+            }
+          }
+        ],
+        "raw_result_sha256": "6743a3de261625dcb664a8d0081374994f146426e33809c65d0bb1c1f355a5c5",
+        "raw_log_sha256": "fa71d3a5b0602972d55c828de48b9390cf7702261e72de4ded791f477c8d3094"
+      },
+      "crossover": {
+        "complete": true,
+        "completed_workflow_samples": 24,
+        "completed_process_samples": 48,
+        "rounds": 3,
+        "metric_order": [
+          "tool_wall_seconds_p50",
+          "tool_wall_seconds_p95",
+          "tool_wall_seconds_p99",
+          "controller_wall_seconds_p50",
+          "cpu_seconds_p50",
+          "peak_child_rss_bytes_p50",
+          "input_blocks_p50",
+          "output_blocks_p50"
+        ],
+        "workloads": [
+          {
+            "workload": "plan-delete-1-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.9601949584000028,
+            "paired_tool_speedups": [
+              1.1182504988683686,
+              0.8382330020586509,
+              0.9601949584000028
+            ],
+            "baseline": [
+              0.010842279,
+              0.0118103289,
+              0.01189637778,
+              0.014633967999998276,
+              0.004511,
+              2715648,
+              0,
+              56
+            ],
+            "candidate": [
+              0.010657620999999999,
+              0.0127069777,
+              0.01288914274,
+              0.013870103000044764,
+              0.004117,
+              2715648,
+              0,
+              56
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.0028108,
+                0.002564701
+              ],
+              "delete": [
+                0.008321083,
+                0.00809292
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-16-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.0444189049739596,
+            "paired_tool_speedups": [
+              1.0466910355985086,
+              1.0444189049739596,
+              0.9910053288471194
+            ],
+            "baseline": [
+              0.042191928000000004,
+              0.0429402978,
+              0.04300681956,
+              0.04685896299997694,
+              0.012903,
+              2715648,
+              0,
+              720
+            ],
+            "candidate": [
+              0.04110425,
+              0.042427812499999995,
+              0.0425454625,
+              0.04546353900013855,
+              0.012379000000000001,
+              2715648,
+              0,
+              720
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.003130799,
+                0.002915687
+              ],
+              "delete": [
+                0.039061129,
+                0.038435598
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-17-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 1.0848090735722098,
+            "paired_tool_speedups": [
+              1.0848090735722098,
+              1.15771689633717,
+              0.8834492306527763
+            ],
+            "baseline": [
+              0.046287636,
+              0.04653883500000001,
+              0.046561163800000006,
+              0.05156627299993488,
+              0.012914,
+              2629632,
+              0,
+              352
+            ],
+            "candidate": [
+              0.042539893999999995,
+              0.051408790100000004,
+              0.052197136420000005,
+              0.046964180000031774,
+              0.013539,
+              2715648,
+              0,
+              352
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.003219732,
+                0.002965252
+              ],
+              "delete": [
+                0.043067904,
+                0.038964068
+              ]
+            }
+          },
+          {
+            "workload": "plan-delete-1000-files",
+            "matched_pairs": 3,
+            "all_full_parity_checks_passed": true,
+            "paired_tool_speedup_median": 0.9851577396392446,
+            "paired_tool_speedups": [
+              0.954872495680819,
+              0.9915423582344149,
+              0.9851577396392446
+            ],
+            "baseline": [
+              2.066658566,
+              2.2352296325,
+              2.2502137273000002,
+              2.1170769049999763,
+              0.6610750000000001,
+              6471680,
+              0,
+              93712
+            ],
+            "candidate": [
+              2.1643293480000003,
+              2.2755587928,
+              2.28544585456,
+              2.240150167000138,
+              0.628851,
+              5246976,
+              0,
+              93712
+            ],
+            "phase_wall_seconds_p50": {
+              "plan": [
+                0.021924106,
+                0.021428723
+              ],
+              "delete": [
+                2.045767366,
+                2.140247329
+              ]
+            }
+          }
+        ],
+        "raw_result_sha256": "653b644d77badefc134604c5bf271c3f091360edc5b2ef2ead842edd5c03d8ce",
+        "raw_log_sha256": "3e709ae6af2489e6b124d6ced756d273272c728c847af4512bae9fce6f7be386"
+      }
+    }
+  },
+  "decision": {
+    "retained_variant": "binary_final",
+    "strict_dominance_or_executable_shrink_claim": false,
+    "initial_observation": "JSON checkpoints improved complete larger deletion workflows, including 1.805x median paired speedup at 1000 files, with lower CPU/output-block counters. They also increased 1000-file peak RSS by 17.27% and executable size by 19184 bytes.",
+    "focused_memory_observation": "At 1000 files final binary checkpoint reduced median peak RSS versus JSON from 6471680 to 5246976 bytes (-18.92%); all three pairs improved. Median CPU decreased from 0.661075 to 0.628851 seconds (-4.87%). Output-block counters were unchanged at 93712.",
+    "focused_timing_cost": "At 1000 files final binary versus JSON complete tool p50 increased from 2.066658566 to 2.164329348 seconds (+4.73%). Matched-pair median slowdown was +1.51%, with all three observed pairs slower. This is descriptive evidence from three pairs, not a population claim.",
+    "focused_small_workloads": "At 50 and 200 files all seven-pair timing intervals crossed parity. Median RSS changed by 0-1.9% across those workflows, and block counters did not change. Tiny crossover samples are noisy and do not establish a universal speed result.",
+    "executable_cost": "Final executable is 2259896 bytes: +6608 versus JSON and +25792 (+1.15%) versus source-equivalent 0.2. The attempted noninline hash-writer adjustment did not reduce executable size; both intermediate binaries are preserved.",
+    "rationale": "Retain fixed bounded checkpoint parsing, record-integrity checks and streaming canonical-base hashing because they remove the measured large-batch RSS increase while retaining the causal journal improvement, with the observed size and follow-up timing costs explicit.",
+    "combined_release_validation": "Final integrated comparison against accepted 0.2, native Windows execution and final release gates belong to the root integration pass. No cross-window multiplied speedup is claimed."
+  },
+  "correctness": {
+    "ordinary_checkpoint_tests_passed": 20,
+    "actual_previous_cli_compatibility_tests_passed": 1,
+    "existing_cleanup_cancellation_receipt_integrity_tests_passed": 34,
+    "all_requested_focused_gates_passed": true,
+    "preserved_behavior": [
+      "Every irreversible unlink retains an atomic durable checkpoint and existing per-file content/identity checks.",
+      "Active base receipt uses schema 2 so actual previous 0.2 CLI rejects before recovery mutations. Complete compaction retains schema 1 and actual previous CLI readability.",
+      "Checkpoint path derives only from validated local plan ID; no receipt-controlled external path is read.",
+      "Exactly 120 bytes with explicit endian/layout, format version, raw plan/base hashes, prefix/accounting and full-record SHA-256.",
+      "Held-file no-follow and single-link checks, exact-size read plus one growth probe, and before/after metadata/cancellation checks.",
+      "Canonical base hashing streams without a second full JSON buffer; complete and escaped fields match the previous canonical hash.",
+      "Publication-order, unlink-before-checkpoint, before/after-compaction crashes, missing/truncated/oversized/corrupt/forged/linked state, conflicts, retry and complete materialization tests remain."
+    ],
+    "native_path_scope": "The isolated old serializer preserves its explicit error for unsupported native paths; root tightened successful native-path digest parity after integrating native_path field serializers.",
+    "gate_logs": {
+      "binary-final-format.log": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "binary-final-checkpoint-tests.log": {
+        "exit_code": 0,
+        "sha256": "2246fa1eec55e6979db66272b2c0d00a4dc8ea147e39694636581372c5f9ed73"
+      },
+      "binary-final-legacy-cli.log": {
+        "exit_code": 0,
+        "sha256": "ff2a8164291c4ce05e52c3069694c128941d94c89ed86fbc4da79e2efe5818bd"
+      },
+      "binary-final-recovery-integration.log": {
+        "exit_code": 0,
+        "sha256": "c05ce3e635783920a94efd16a83f197652029fe033ac5fbb2c693f07f57f1e2b"
+      },
+      "binary-final-clippy.log": {
+        "exit_code": 0,
+        "sha256": "9845a10bb3419af4a0c66018bd95d5fdd3da01f7fc9b7206acb83b6efeea0e12"
+      },
+      "binary-final-diff-check.log": {
+        "exit_code": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "validation_manifest_sha256": "042d6bfba004c120987e0198571c7d51b0bcc375a4dceff73b55bd4801f421d5"
+  },
+  "limits": [
+    "Synthetic Linux small-file workflows, not Windows runtime performance or physical-disk-cold proof.",
+    "Finite-sample quantiles and bootstrap intervals describe retained samples, not universal tail-latency guarantees.",
+    "Block counters are kernel resource measurements, not a claimed number of physical device bytes or free space reclaimed.",
+    "Bounded per-unlink progress removes quadratic full-receipt writes from the irreversible phase. Batched reversible staging/restore still serialize full receipts; the complete pipeline is not claimed linear.",
+    "The unchanged main driver's raw complexity limit sentence needs the scoped interpretation above for these new candidates.",
+    "Completed full receipts remain complete; the small stale sidecar is retained as nonauthoritative diagnostic state after compaction.",
+    "All raw samples, negative size results, logs, source patches and intermediate binaries are preserved privately. This compact artifact contains no private paths or input data."
+  ]
+}

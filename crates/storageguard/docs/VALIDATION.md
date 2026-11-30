@@ -1,4 +1,165 @@
-# StorageGuard 0.2.0 validation record
+# StorageGuard 0.3.0 validation record
+
+Reviewed November 29, 2026 (some machine receipts use November 30 UTC).
+The current functional runtime is local checkpoint
+`9a5e5f41a4d3ebc099fab39afa6048a093c668ce`, whose complete tree was published as
+[`0372efe46b9a27ba94a65df78c09390a0dc5c85c`](https://github.com/Herbertofury/Athena/commit/0372efe46b9a27ba94a65df78c09390a0dc5c85c).
+The selected local acceptance below covers that checkpoint's 28
+build/runtime/test/helper inputs. The final publication refinement changes only
+the Python release-receipt generator and its tests; it preserves all Rust runtime,
+test and build inputs and the selected executable. Its refreshed helper evidence
+and complete current input inventory are recorded in the
+[canonical optimizer assessment](../evidence/optimization-assessment.json).
+This record distinguishes native execution, local acceptance, controlled Linux
+measurements and final publication gates. The immutable
+[0.2.0 record](https://github.com/Herbertofury/Athena/blob/storageguard-v0.2.0/crates/storageguard/docs/VALIDATION.md)
+and its evidence remain available; the previous text is also retained below.
+
+## Current acceptance and release status
+
+Native Linux and Windows correctness acceptance and Athena's application workflow
+have passed for the exact published runtime checkpoint. The bounded performance
+review is complete: retain the functional fixes and measured large-deletion gain,
+reject the unproved cold-helper experiment, and disclose unresolved cold-report
+wall/CPU costs and size/RSS costs. Functional acceptance and syscall-volume equality
+do not turn those observations into a universal performance pass. Final release
+publication still requires the exact-candidate gates below.
+See [the performance record](PERFORMANCE.md) and
+[current evidence index](../evidence/third-pass-performance.json) for the retained
+cohorts, independent review and limits.
+
+| Current source verification | Observed result |
+| --- | --- |
+| Linux native ordinary Rust tests | 161 passed |
+| Windows native ordinary Rust tests | 135 passed |
+| Actual public 0.2.0 reader compatibility | One explicitly selected test passed on each native platform |
+| Actual Rustic 0.12.0 backup/check/restore | One explicitly selected integration test passed on each native platform |
+| Python release-provenance tests | All 11 passed on each native platform |
+| Native formatting, strict lint, build, CLI smoke and packaging | Passed on Linux and Windows |
+| Exact-checkpoint Athena build, tests and mandatory Chromium workflows | Passed |
+| Refreshed local 28-input acceptance | Passed: 161 ordinary Rust + 3 explicit integration/compatibility + 11 Python executions |
+| Actual selected-artifact product walkthrough | Passed: 38 CLI commands, with the five-pillar structural check recorded separately |
+| Final documentation candidate, live Wiki and immutable release assets | Final publisher must verify actual outcomes |
+
+The [native CI receipt](../evidence/third-pass-native-ci.json) records decoded-log
+hashes, actual test inventories, platform binary identities and functional Rustic
+results. Its [native run](https://github.com/Herbertofury/Athena/actions/runs/46331881393)
+and [application run](https://github.com/Herbertofury/Athena/actions/runs/46331881386)
+both test `0372efe46b9a27ba94a65df78c09390a0dc5c85c`. Actions artifact digests,
+release-archive digests and executable digests identify different objects and are
+not substituted for one another. A feature-branch artifact is not a published
+versioned release.
+
+The [selected local validation](../evidence/third-pass-validation.json) binds the
+actual **2,311,440-byte** executable, SHA-256
+`107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46`,
+to all 28 unchanged input hashes and the ten successful acceptance commands.
+The complete 175-test run executed once through the reviewed Shrink `verify`
+command; its receipt and raw log hashes are retained. Windows-target lint is
+recorded separately from actual native Windows execution.
+
+Those 175 executions remain tied to their original helper snapshot. The narrow
+publication refinement reruns the changed Python proof suite through Shrink
+`verify` and reuses the 164 unchanged Rust executions only after checking their
+exact source, executable and log hashes. The final native jobs run the full
+current suites again. The publisher binds the canonical assessment's digest,
+adoption scope and performance qualification into the external release receipt
+and rechecks that binding before publication. The required optimization check
+describes complete-workload fidelity and the scoped deletion gain; it does not
+certify cold-performance equivalence, smaller size or all performance guards.
+
+The [product walkthrough](../evidence/product-experience-0.3.json) exercises first-use
+error recovery, contextual help before activation, persistent exclusion changes,
+actual quarantine/restore, locked read-only receipt inspection, output previews,
+explicit process execution, cancellation and persisted unbinding. All 38 commands
+passed on that same selected binary. The full two-file payload and both protected/
+unselected sentinels remained exact. Preview started no worker; SIGINT terminated
+the explicitly started worker and descendant. The earlier walkthrough remains
+historical and is not relabeled for this executable.
+
+The earlier integrated local checkpoint `ec97566e86b80bcfbd6833b429556e5e71b2cfcb`
+passed 161 ordinary Rust tests, three separately selected compatibility/Rustic/Restic
+tests and 11 Python tests: 175 top-level executions. Those results belong to its
+`e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa`
+Linux executable, not automatically to a later rebuild. The current runtime's
+additional Windows corrections are proven by the native run above.
+
+## New failure modes and usable workflows covered
+
+| Changed behavior | Actual proof and limits |
+| --- | --- |
+| Read-only `receipt` command | Complete recorded entries and durable progress remain readable while the project operation lock is held. Inspection does not move files, create state or rewrite the receipt. It is not a fresh content audit. |
+| Large deletion progress | Complete immutable barrier plus exact 120-byte checksummed progress record; interruption, missing/truncated/changed/foreign progress, forged prefix and still-present staged-file cases preserve the recovery checks. Every irreversible unlink keeps its durable checkpoint. |
+| Previous-reader behavior | Checksum-pinned public 0.2.0 executables actually reject active schema-2 receipts before mutation and read compatible compacted schema-1 receipts on Linux and Windows. Encoded native paths still require a 0.3-aware reader. |
+| Native Unix paths | Distinct non-UTF-8 names that have the same lossy display survive actual CLI config/audit/hash/gate/lease/plan/quarantine/receipt/restore and deletion workflows as distinct paths. Foreign encodings and decoded traversal fail before mutation. |
+| Windows names and timestamps | Two distinct unpaired-UTF-16 names are reported losslessly as individual audit errors with lossless paths while an ordinary sibling is still enumerated; file contents remain unchanged. A timestamp outside signed 64-bit nanoseconds survives gate JSON serialization. Unsupported names are not claimed recoverable through Rustic. |
+| Raw capture preview | `backup` and `tools run` validate and expose proposed stdout/stderr paths without creating them or starting a worker. Execution uses those normalized paths; backup preview includes the exact live-output exclusions. Collisions, protected paths and active leases fail before output creation. |
+| Public JSON and artifact hashing | Growing streams stop at the observed size plus one byte; short reads retain all bytes; cancellation and read errors are preserved. JSON still has its existing 64 MiB bound. Per-entry audit hashing already had an observed-size bound in 0.2. |
+| Policy placement | Selected policies cannot overlap controller-owned state, the recovery repository or their own password file. Legitimate custom policy locations and similarly named ordinary directories remain supported. |
+
+The first native Windows attempt correctly exposed three non-normalized preview
+fixtures, a non-normalized backup-root fixture and a directory enumerator that
+failed before unsupported names could be reported individually. The fixture paths
+now use the existing resolver. Enumeration accepts an exact single leaf name;
+opening/inspection still applies the original Windows name restrictions. The
+native rerun passed all of those cases. Cross-compilation alone did not establish
+this behavior.
+
+## Real backup and restore evidence
+
+Rustic remains the selected default; Restic is an explicit optional alternative.
+The native tests use the actual checksum-pinned Rustic 0.12.0 executable, fresh
+synthetic repositories, independent restored-file hashes and exact membership.
+They cover init, backup, full read-data check, listing, restore, retention preview,
+compression configuration, active capture exclusions and unchanged-backup
+incrementality. The unchanged snapshot adds zero new file bytes in these fixtures;
+that is not a promise about all workloads or a compression-product ranking.
+
+Literal exclusion tests cover all 25 Unix-supported Unicode White_Space suffixes
+and 19 non-ASCII suffixes supported by ordinary Windows filenames. A policy or
+disposable name ending in whitespace remains excluded while its ordinary sibling
+remains in the snapshot. A byte-oriented character-class attempt failed a
+multibyte suffix and was replaced by verified literal brace groups. The prior
+failed attempt and reproduction are retained.
+
+A deliberately damaged synthetic encrypted pack makes Rustic fail its full-data
+check and abort during restore. StorageGuard reports failure, retains source and
+prior successfully restored data, and does not switch backends. Linux's child
+exit is recorded as signal termination; Windows reports `-1073740791`. Reverting
+only the deliberately changed fixture byte permits a successful check and fresh
+restore. This proves truthful failure handling, not a repair of the pinned Rustic
+panic. The upstream status and current CLI/core boundary are documented in
+[BACKUP-RESEARCH.md](BACKUP-RESEARCH.md).
+
+## Tool assessment and publication boundaries
+
+The mandatory Shrink Anything, Fast Anything, Rust Anything and Google migration
+assessments remain individually recorded. Native Rust production does not create
+a foreign-runtime port opportunity. No required feature, file entry, test, hash,
+identity check, synchronization barrier or recovery state is removed to obtain a
+smaller or faster result. The current binary is larger than 0.2.0; it is not a
+shrink win. Dedicated security audits remain opt-in, with no new mandatory gate.
+
+Before release, the publisher must independently reconcile the exact 28-input
+optimization manifest, both final native jobs, Athena's exact-head application
+workflow, complete packaged membership and bytes, and the actual live Wiki page.
+The schema-6 release receipt is generated outside the candidate commit and records
+those outcomes when they occur. This document does not substitute a planned
+workflow or an earlier checkpoint for a completed release.
+
+The existing one-root policy, editable exclusions, leases and exact-batch approval
+model remain in place. No personal installation location is inferred. Exclusions
+protect cleanup and do not block separately authorized development or deployment.
+Constellation GUI integration, fleet hook installation and user-machine cleanup
+are not established by these synthetic tests. Cleanup still requires quiescent
+nonparticipating writers; a cooperative lock is not a hostile-writer sandbox.
+Full ACL/ADS/EFS/sparse-layout/system-image fidelity and Windows performance are
+outside the controlled Linux measurement scope.
+
+## Historical 0.2.0 validation record
+
+The following text describes the earlier version and its own artifacts. Its
+current/final wording belongs to that historical release, not to 0.3.0.
 
 Validation date: November 29, 2026. The current local runtime checkpoint is
 `93972cbd2bee3265cf6ad7ba074833552616f224`. Its 25 assessed runtime inputs correspond
@@ -15,7 +176,7 @@ Its external release receipt must identify that candidate, actual successful
 jobs and packaged binary hashes. Runtime-checkpoint receipts do not assert that
 later candidate gates have already run or that a 0.2.0 release already exists.
 
-## Local runtime acceptance
+### Local runtime acceptance
 
 The final local Linux run passed **127 ordinary release-profile Rust tests** plus
 the separately selected real Rustic and Restic tests: **129 top-level Rust test
@@ -63,7 +224,7 @@ preview, selection and concurrency behavior.
 | Final candidate: live Wiki, archives and release publication | Publisher must verify and record actual results at release |
 | Protected cold comparison tail | Empirical p99 remains about 4.96% higher; interpretation and repeatability limits are disclosed below |
 
-## Native CI for the published runtime checkpoint
+### Native CI for the published runtime checkpoint
 
 The [completed native runtime run](https://github.com/Herbertofury/Athena/actions/runs/46314651807)
 tested exactly **`78f56866af686df70d141912186f2cfe5ee9fda3`** and concluded
@@ -106,7 +267,7 @@ not establish a published release. These jobs accept the named help-runtime
 source. Exact final documentation/release-candidate jobs and live Wiki readback
 are separately verified by the publisher at release.
 
-## Historical native CI: prior source only
+### Historical native CI: prior source only
 
 The earlier second-pass local checkpoint
 `453ab750f5e8aacb7bd276e39251bec423eaeb9f` produced executable
@@ -135,7 +296,7 @@ provide evidence for that earlier implementation only. Current runtime Windows
 execution and the new five backend sentinels are established by the separate
 `78f56866...` run above. Neither set of earlier jobs accepts a later final candidate.
 
-## Concrete failure modes covered
+### Concrete failure modes covered
 
 - **Policy and protection:** stale concurrent edits, invalid compression before
   persistence, linked/special policy or state ancestors, private permission
@@ -186,7 +347,7 @@ a checkpoint, with recovery based on recorded identity, original hash and the
 exact derived staging path. These checks cover process interruption, without
 claiming a universal power-loss transaction.
 
-## Real backup and restore evidence
+### Real backup and restore evidence
 
 The [Rustic Linux receipt](../evidence/rustic-linux-roundtrip.json) records actual
 Rustic 0.12.0 operations through the tested release-profile StorageGuard CLI. Its
@@ -233,7 +394,7 @@ rank compression/backup products or represent the user's actual installation.
 Independent file-content comparison does not certify all ACLs, alternate streams,
 extended attributes, sparse layout, EFS or complete system-image metadata.
 
-## Causal second-pass repairs
+### Causal second-pass repairs
 
 **Bound file hashing by the observed file size.** Previously, an audit hash could
 continue reading a file that kept growing. Hashing now reads at most the observed
@@ -286,7 +447,7 @@ retaining complete ordered output and all hash/missing/extra-file checks. This
 implementation change does not establish the cause of the cold comparison result
 reported below.
 
-## Earlier repairs retained
+### Earlier repairs retained
 
 The historical native Windows run caught an atomic-replacement failure:
 destination inspection handles were still open when the target was replaced.
@@ -317,7 +478,7 @@ across multiple exclusions and cleanup synchronization remain in the current
 suite. No failure is hidden by deleting an accepted named test or reducing the
 required output.
 
-## Tool review and measured performance scope
+### Tool review and measured performance scope
 
 The [optimization assessment](../evidence/optimization-assessment.json) records
 pinned Shrink Anything, Fast Anything and Rust Anything invocations, Google's
@@ -370,7 +531,7 @@ new major dependency. See [backend research](BACKUP-RESEARCH.md) and the
 [CLI integration matrix](CLI-TOOLS.md) for official URLs and actual adapter
 coverage. Earlier optional-tool smokes remain explicitly historical evidence.
 
-## Publication and remaining integration scope
+### Publication and remaining integration scope
 
 **The help-runtime source has passed native and application acceptance.** A
 portable release is not established by a local binary, runtime-checkpoint CI,

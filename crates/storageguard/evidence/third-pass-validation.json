@@ -1,0 +1,387 @@
+{
+  "schemaVersion": 1,
+  "surface": "StorageGuard 0.3.0 selected Linux executable acceptance and real backend receipts",
+  "complete": true,
+  "acceptance": {
+    "complete": true,
+    "source_commit": "928ea4959581114f32a529b9010d23f259e410b5",
+    "source_inputs_sha256": {
+      "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+      "crates/storageguard/Cargo.lock": "9b9e44e4f68a7015842e6f449719a7eac687a7e97214707e37cfcc844c77a726",
+      "crates/storageguard/Cargo.toml": "20a3709cceb99ce0b41561839ba240ed2cadfe51edff4514c8d13ea9809e54ac",
+      "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+      "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+      "crates/storageguard/ci/release.py": "09ef1ec0daab12d396ddb5d297b8cc013e3ec7dd46526069959815dce5567629",
+      "crates/storageguard/ci/test_release.py": "6e8967045b2a69d36ee6c76c0de6b896979cef1188c0f34bda55f2ab8670ba0a",
+      "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+      "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+      "crates/storageguard/src/backup.rs": "5552f58a4cd347f214aeaadaf80a94605428d0cd6e1b494729cc2d858e63e7c4",
+      "crates/storageguard/src/config.rs": "350662eb85f227f22ca92010413f5cca505e6c867bf92c8fd20e92eff87484c4",
+      "crates/storageguard/src/fsutil.rs": "57d5fafe80a40f09f37d688e3f711d623d33ac5d0dd88c708e02913ebd8323e3",
+      "crates/storageguard/src/lib.rs": "627590c6f2281d39c3913e6f8fb962f48ab547d5e4dd6334ee8628fc5dcd389a",
+      "crates/storageguard/src/main.rs": "cee2a666480344328dd49a78bc58b4dcea5da80839c106d2e258510b7399be88",
+      "crates/storageguard/src/native_path.rs": "d2ba8552bb6a10ab04216d85586d2c630277913394616c097b108b77899ff603",
+      "crates/storageguard/src/plan.rs": "08aba0bb2ddd58f31630770f8b944862fdb2e2b050ab31029aaba0f5b4442a9b",
+      "crates/storageguard/src/scan.rs": "d7414e2456b851e9e272c98338206ce6bb87f7f12d94982d917faf45a970e095",
+      "crates/storageguard/src/tools.rs": "bcebb3e2789b591867bbb319bff1c6423a025cc2536c739a386ba6721eff757a",
+      "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+      "crates/storageguard/tests/backup_cli.rs": "d92d66c4af48162c1fe9388dde48f3752c1183d12cb98d825f616a6aaf3c8f70",
+      "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+      "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+      "crates/storageguard/tests/cli.rs": "34f7066c16d5b32e0041bf08b606935d38e173813f8eadb4a2e106a61a2589df",
+      "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+      "crates/storageguard/tests/json_io.rs": "e6f919e02e44b49bdb729d907ef6e21dfe20d406f72968ce748dc6ffbaf2d2f6",
+      "crates/storageguard/tests/native_paths.rs": "1872be547025d7af0ac1f1ae19e37ea2c7a408374892cf846eb4ad69fe720b2d",
+      "crates/storageguard/tests/policy_io.rs": "fe573457651fa1d233764b5b222dbb15ff1e333473ffaa588e3e550a2ad6aaea",
+      "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
+    },
+    "commands": [
+      {
+        "name": "format",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "fmt",
+          "--",
+          "--check"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 0.4040731449995292,
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "name": "release-proof",
+        "argv": [
+          "python3",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "ci",
+          "-p",
+          "test_release.py",
+          "-v"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 0.26759332999972685,
+        "log_sha256": "50bb015a2c05815f9d5e4ca5c471ddcffcbcd6590fd27793a423c08a63af9883"
+      },
+      {
+        "name": "full-rust",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--all-targets",
+          "--no-fail-fast"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 34.11102893499992,
+        "log_sha256": "bd4e1da538c36c88206a6efd2244a1b4cc0628f2cbce770f7ab985b0c37c4cc6"
+      },
+      {
+        "name": "linux-lint",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--release",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 2.1093165849997604,
+        "log_sha256": "c51f81035b66f8407fbc578b8d07afa25d4dd0b58c2378266ffe045496ed3417"
+      },
+      {
+        "name": "windows-lint",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--all-targets",
+          "--target",
+          "x86_64-pc-windows-gnu",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 1.8384186359999148,
+        "log_sha256": "d1af97df5505fff2aab5a926baa3a469e2e7c1dc592b0bbf4c712fcf6de10f39"
+      },
+      {
+        "name": "legacy-list",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--lib",
+          "plan::checkpoint_tests::previous_cli_rejects_active_progress_and_accepts_compacted_receipts",
+          "--",
+          "--ignored",
+          "--exact",
+          "--list"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 0.06296208099956857,
+        "log_sha256": "f13cb014a8f7b0b6db121d849f74d818ada5da43057ae6a354c22bfd0329c660"
+      },
+      {
+        "name": "legacy-native",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--lib",
+          "plan::checkpoint_tests::previous_cli_rejects_active_progress_and_accepts_compacted_receipts",
+          "--",
+          "--ignored",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 0.22356923000006645,
+        "log_sha256": "2c0d14aff7df99ad6d4452c118072046a6d41253ada2f3fcac558d5782991310"
+      },
+      {
+        "name": "rustic-native",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--test",
+          "backup_cli",
+          "rustic_round_trip",
+          "--",
+          "--ignored",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 8.726743365000402,
+        "log_sha256": "cff12b86421b66fcdad8af7e89b5e46cf349344939b0c5deaa27b169dd3fe20a"
+      },
+      {
+        "name": "restic-native",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "--release",
+          "--test",
+          "backup_cli",
+          "restic_literal_exclusions_round_trip",
+          "--",
+          "--ignored",
+          "--exact",
+          "--nocapture"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 8.856738738999411,
+        "log_sha256": "d3ca7ea84b9ccd80cd05b49d4be14768569908b073182e095198743da9854d0d"
+      },
+      {
+        "name": "build",
+        "argv": [
+          "<RUSTUP_BIN>",
+          "run",
+          "1.100.1",
+          "cargo",
+          "build",
+          "--locked",
+          "--offline",
+          "--release",
+          "--bin",
+          "storageguard",
+          "--example",
+          "measure_process"
+        ],
+        "exit_code": 0,
+        "elapsed_seconds": 3.586846921999495,
+        "log_sha256": "1ed70b2e52d4d40dc58536de31f38704fdbb91207b29fe998280694f3c46916d"
+      }
+    ],
+    "cross_compile_is_not_native_windows_execution": true,
+    "binary": {
+      "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+      "bytes": 2311440,
+      "version": "storageguard 0.3.0"
+    },
+    "completed_utc": "2026-11-30T01:20:00.287090+00:00"
+  },
+  "sourceEquivalentNativeCi": {
+    "publicCommit": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "evidence": "crates/storageguard/evidence/third-pass-native-ci.json",
+    "nativeRunUrl": "https://github.com/Herbertofury/Athena/actions/runs/46331881393",
+    "applicationRunUrl": "https://github.com/Herbertofury/Athena/actions/runs/46331881386",
+    "relationship": "The selected local source commit adds only the CI evidence file to the native-tested runtime source. Native CI executables have their own distinct platform/build hashes."
+  },
+  "testCounts": {
+    "ordinaryRustPassed": 161,
+    "ordinaryRustFailed": 0,
+    "ordinaryRustIgnoredForExplicitRuns": 3,
+    "explicitPreviousPublishedCliPassed": 1,
+    "explicitRealRusticPassed": 1,
+    "explicitRealResticPassed": 1,
+    "pythonReleaseVerifierPassed": 11,
+    "totalPassingTests": 175,
+    "acceptanceCommands": 10,
+    "sourceInputsCheckedUnchanged": 28
+  },
+  "artifactBinding": {
+    "selectedBinarySha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+    "selectedBinaryBytes": 2311440,
+    "selectedBinaryVersion": "storageguard 0.3.0",
+    "independentBinaryHashRechecked": true,
+    "rusticReceiptMatchesSelectedBinary": true,
+    "resticReceiptMatchesSelectedBinary": true,
+    "allSourceInputHashesRechecked": true,
+    "everyRawCommandLogHashRechecked": true
+  },
+  "backendReceipts": {
+    "rustic": {
+      "active_output_files_excluded": true,
+      "architecture": "x86_64",
+      "cleanup_protected_file_backed_up": true,
+      "corrupt_pack_check_child_exit_code": 1,
+      "corrupt_pack_check_failure_reported": true,
+      "corrupt_pack_restore_child_exit_code": null,
+      "corrupt_pack_restore_failure_reported": true,
+      "corrupt_pack_reverted_fixture_retry_verified": true,
+      "corrupt_pack_source_and_prior_restore_preserved": true,
+      "custom_policy_excluded": true,
+      "disposable_root_excluded": true,
+      "doctor_verified": true,
+      "elapsed_ms": {
+        "full_check": 328,
+        "init": 310,
+        "initial_backup": 342,
+        "restore": 332,
+        "total_fixture": 8635,
+        "unchanged_backup": 338
+      },
+      "empty_directory_restored": true,
+      "executed_via_cli": true,
+      "explicit_compression_configuration": true,
+      "full_repository_read_data_check": true,
+      "generated_fixture_bytes": 3277286,
+      "generated_fixture_files": 24,
+      "independent_sha256_round_trip": true,
+      "limits": "Synthetic small fixture; not a user-data benchmark, ACL/ADS/system-image proof, or Windows validation when platform is not windows.",
+      "literal_custom_policy_sibling_preserved": true,
+      "literal_metacharacter_exclusions_verified": true,
+      "literal_whitespace_exclusions_verified": true,
+      "metadata_fidelity_verified": false,
+      "nested_state_and_policy_names_preserved": true,
+      "platform": "linux",
+      "relative_policy_resolved_from_caller_directory": true,
+      "restore_output_overlap_rejected_before_creation": true,
+      "retention_preview_preserved_snapshots": true,
+      "rustic_executable_sha256": "ab2998f1b3ca85ce94a814ab353b8d084535f68485125fd0095433ecd039d5e5",
+      "rustic_version": "rustic v0.12.0",
+      "schema_version": 1,
+      "state_credentials_and_policy_excluded": true,
+      "storageguard_binary_sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+      "storageguard_version": "storageguard 0.3.0",
+      "test": "rustic_round_trip",
+      "unchanged_snapshot_new_file_bytes": 0,
+      "whitespace_suffixes_tested": 25,
+      "wrong_password_cli_exit_code": 6,
+      "wrong_password_rejected": true
+    },
+    "restic": {
+      "active_output_files_excluded": true,
+      "custom_policy_excluded": true,
+      "development_root_metacharacters_tested": true,
+      "engine": "restic",
+      "executed_via_cli": true,
+      "explicit_alternative": true,
+      "full_repository_read_data_check": true,
+      "independent_sha256_round_trip": true,
+      "literal_custom_policy_sibling_preserved": true,
+      "literal_disposable_exclusion_verified": true,
+      "metadata_fidelity_verified": false,
+      "nested_state_and_policy_names_preserved": true,
+      "platform": "linux",
+      "relative_policy_resolved_from_caller_directory": true,
+      "restic_executable_sha256": "c109579d3a1a4d26094bef5400ac5645fceb1043414c05f51b8fb48272001c72",
+      "restore_output_overlap_rejected_before_creation": true,
+      "retention_preview_preserved_snapshots": true,
+      "schema_version": 1,
+      "state_credentials_and_policy_excluded": true,
+      "storageguard_binary_sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+      "test": "restic_literal_exclusions_round_trip"
+    }
+  },
+  "rawEvidence": {
+    "receipt.json": {
+      "path": "<PRIVATE_ACCEPTANCE_PROOF>/receipt.json",
+      "sha256": "2e17e2ba387cf986941d579d18cdc7540621398184cfa86d55ecf96fdffcfe20",
+      "bytes": 8826
+    },
+    "rustic-roundtrip.json": {
+      "path": "<PRIVATE_ACCEPTANCE_PROOF>/rustic-roundtrip.json",
+      "sha256": "02649a3f20c833bc3ad21c26b2f7702289beac9a8ebc816e9192a815c96797cb",
+      "bytes": 2061
+    },
+    "restic-roundtrip.json": {
+      "path": "<PRIVATE_ACCEPTANCE_PROOF>/restic-roundtrip.json",
+      "sha256": "38f009c84590a2220288825f88d79baf1800fb7b87c9480ab916e2978729e304",
+      "bytes": 992
+    }
+  },
+  "sanitization": {
+    "argvPlaceholders": {
+      "<RUSTUP_BIN>": "The already configured local rustup executable used by the recorded commands."
+    },
+    "pathPlaceholders": {
+      "<PRIVATE_ACCEPTANCE_PROOF>": "Retained selected-validation task evidence directory."
+    },
+    "preserved": "All acceptance fields, exit codes, source digests, backend booleans, counts, metadata limits, existing duration observations and artifact hashes are retained; only the private absolute rustup path is replaced."
+  },
+  "limits": [
+    "This records completed functional acceptance, not release publication or an unconditional performance pass.",
+    "The cold-audit performance qualification remains separate in crates/storageguard/evidence/third-pass-performance.json; no new benchmark or timing experiment was performed here.",
+    "Durations copied from the existing acceptance and backend receipts describe those validation runs; they are not comparative performance evidence.",
+    "Windows cross-target lint is not native Windows execution. Source-equivalent native Windows evidence is separately linked.",
+    "Backend fixtures do not establish ACL/ADS or complete metadata fidelity, user-machine cleanup, Windows unpaired-UTF16 backup fidelity, or system-image recovery.",
+    "The shipped Rustic corrupted-pack restore still aborts; its failure, preservation checks and retry are recorded without claiming the upstream fix was adopted."
+  ]
+}

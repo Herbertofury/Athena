@@ -40,7 +40,7 @@ and actual native workflow run establish the tested scope and publication status
 - Preserve native Unix path bytes through configuration, audit, hash, gate, leases,
   plans and recovery. UTF-8 paths remain ordinary JSON strings; other native paths
   use strict platform-tagged hexadecimal objects. Windows unpaired-UTF-16 names
-  are reported losslessly as unsupported, incomplete audit entries. No replacement
+  are reported losslessly as unsupported audit errors. No replacement
   character is substituted for the filesystem identity.
 - Serialize gate results directly so supported timestamps outside signed 64-bit
   nanoseconds remain valid JSON. Consumers must preserve integer precision.
@@ -58,6 +58,10 @@ and actual native workflow run establish the tested scope and publication status
   schema-2 state before changes and acceptance of compacted schema-1 receipts.
   The release verifier also requires all new Rustic proof fields and retains the
   exact packaged-executable hash binding.
+- Bind the final optimizer assessment and its explicit performance qualifications
+  into the external release receipt. Publication rechecks that binding, so the
+  measured deletion benefit cannot silently replace unresolved cold wall/CPU
+  costs or the executable-size increase with a blanket performance pass.
 
 The existing 0.2.0 improvements remain: complete buffered inventory, verified
 directory-handle reuse, stale-edit rejection, confined state I/O, bounded subprocess

@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-11-29",
+  "scope": "StorageGuard0.3.0 complete synthetic Linux workload review; native Windows correctness and portable publication are separate proofs.",
+  "selected_source": {
+    "local_runtime_checkpoint": "9a5e5f41a4d3ebc099fab39afa6048a093c668ce",
+    "equivalent_public_runtime_checkpoint": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "local_acceptance_checkpoint": "928ea4959581114f32a529b9010d23f259e410b5",
+    "assessed_input_count": 28,
+    "source_manifest_sha256": "9a17665b93edca61bd02af0e570814db5bc7e7c983722f4dd58a775deec26a8f"
+  },
+  "artifacts": {
+    "same_host_0_2_baseline": {
+      "bytes": 2234104,
+      "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
+    },
+    "earlier_integrated_0_3": {
+      "bytes": 2311440,
+      "sha256": "e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa"
+    },
+    "selected_0_3": {
+      "bytes": 2311440,
+      "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46"
+    },
+    "rejected_cold_helper": {
+      "bytes": 2315320,
+      "sha256": "f1c0882edb3260dce6e8a25ab74262fc3f8535b45afd8b6008d8178f75fe4ef6"
+    }
+  },
+  "decision": {
+    "selected": "Retain the current functional hardening, complete native-path/reporting behavior and fixed durable deletion prefix. Reject the speculative cold-helper annotation. No further source variant or timing loop is retained.",
+    "optimization_claim": "Narrowly measured complete large-batch deletion benefit with every manifest entry, identity, hash and per-unlink durability barrier preserved. Earlier e208 measurement identity is retained; independent whole-ELF reconciliation proves the selected Linux successful-path instructions are unchanged.",
+    "cold_report_performance": "Unresolved: whole-round CPU/wall intervals include parity and material positive costs. The earlier adverse observations remain intact. Same-program controls and syscall-volume equality do not certify performance equivalence or identify host noise as the cause.",
+    "universal_performance_equivalence_established": false,
+    "executable_shrink": false,
+    "binary_growth_bytes": 77336,
+    "binary_growth_percent": 3.4616114558677635,
+    "rss_costs_disclosed": true,
+    "historical_failed_guard_flags_preserved": true,
+    "functional_preservation_verified": true,
+    "review_complete": true,
+    "publication_claim": "None: final exact-candidate native/application/Wiki/archive/release outcomes must be independently recorded by the publisher."
+  },
+  "measurement_campaigns": {
+    "journal_initial_successful_processes": 188,
+    "journal_fixed_record_followup_successful_processes": 188,
+    "integrated_e208_successful_processes": 316,
+    "matched_serializer_diagnostic_successful_processes": 162,
+    "matched_serializer_harness_failed_attempts": 1,
+    "fixed_aa_control_successful_processes": 48,
+    "total_successful_performance_processes": 902,
+    "cloud_instrumented_traces": 4,
+    "local_ptrace_attempt_target_executions": 0,
+    "cohorts_pooled": false,
+    "speed_ratios_multiplied_across_cohorts": false,
+    "discarded_successful_samples": 0
+  },
+  "selected_cold_followup": {
+    "rounds": 12,
+    "commands": 48,
+    "inference_unit": "whole balanced round",
+    "primary_cost_ratios": {
+      "wall": {
+        "point": 1.027645,
+        "interval": [
+          0.981895,
+          1.080626
+        ],
+        "median_round_average_delta_ms": 14.107
+      },
+      "total_cpu": {
+        "point": 1.080135,
+        "interval": [
+          0.94121,
+          1.218648
+        ],
+        "median_round_average_delta_ms": 12.995
+      },
+      "system_cpu": {
+        "point": 1.09488,
+        "interval": [
+          0.92754,
+          1.377059
+        ],
+        "median_round_average_delta_ms": 14.209
+      }
+    },
+    "full_stdout_and_report_bytes": 2048181,
+    "input_blocks_every_command": 131072,
+    "output_blocks_every_command": 8016
+  },
+  "cloud_profile_findings": {
+    "source_reads_each": 8963,
+    "source_returned_bytes_each": 50880512,
+    "source_request_and_return_histograms_equal": true,
+    "stdout_write_calls_each": 62,
+    "report_write_calls_each": 32,
+    "report_sync_calls_each": 2,
+    "extra_policy_syscalls_stdout": {
+      "getcwd": 1,
+      "readlink": 10,
+      "statx": 11
+    },
+    "extra_policy_syscalls_report": {
+      "getcwd": 2,
+      "readlink": 20,
+      "statx": 22
+    },
+    "scan_interval_statx_each": 21120,
+    "interpretation": "Only a fixed policy-path validation walk was added. Bulk scan/read/output/open/sync volume is unchanged; no equal kernel-cost or traced-speed claim."
+  },
+  "functional_acceptance": {
+    "ordinary_local_rust_tests": 161,
+    "explicit_legacy_rustic_restic_tests": 3,
+    "python_release_tests": 11,
+    "total_local_top_level_test_executions": 175,
+    "selected_product_cli_commands": 38,
+    "native_linux_ordinary_rust_tests": 161,
+    "native_windows_ordinary_rust_tests": 135,
+    "native_explicit_legacy_and_rustic_per_platform": 2,
+    "native_python_tests_per_platform": 11
+  },
+  "evidence": {
+    "third-pass-journal-comparison.json": {
+      "path": "third-pass-journal-comparison.json",
+      "sha256": "6a2cdc08721a47859fc70d40266b346a301672d8610beb92b38d2c0dfef751a9",
+      "bytes": 30584
+    },
+    "third-pass-integrated-performance.json": {
+      "path": "third-pass-integrated-performance.json",
+      "sha256": "78cb9180fcd6a49ec5b6376b871d92b40af9e0f4f6332495c0c5399a3be3e48b",
+      "bytes": 56139
+    },
+    "third-pass-serializer-diagnostic.json": {
+      "path": "third-pass-serializer-diagnostic.json",
+      "sha256": "6420945925ccc354e4a76309fa68959feca7871a164228c86515b19249215f35",
+      "bytes": 100935
+    },
+    "third-pass-cold-control.json": {
+      "path": "third-pass-cold-control.json",
+      "sha256": "0683cfd77a428be9befec0e0b939f96c3f0fe3e4f52ff64934d801b13687d9c6",
+      "bytes": 101351
+    },
+    "third-pass-syscall-profile.json": {
+      "path": "third-pass-syscall-profile.json",
+      "sha256": "28afd681974fe22c3ed3fd9ab0d59007feeaaf9bb87362077cd1aefd62e7ba70",
+      "bytes": 40850
+    },
+    "third-pass-artifact-reconciliation.json": {
+      "path": "third-pass-artifact-reconciliation.json",
+      "sha256": "846cec097d65bd6a8410a76eca9bb2b04180fa326107f79dfc448a5d3de0a4e0",
+      "bytes": 1504
+    },
+    "third-pass-artifact-independent-review.json": {
+      "path": "third-pass-artifact-independent-review.json",
+      "sha256": "0893fe37cdf1567b7673b22a4662b6ddb788dda288722fd97d1cffb0d03e6cec",
+      "bytes": 3269
+    },
+    "third-pass-validation.json": {
+      "path": "third-pass-validation.json",
+      "sha256": "10eac6753b1987f0f70e8d9316e702e4f76b5e8213e92afec250c8f03c33af27",
+      "bytes": 15758
+    },
+    "third-pass-native-ci.json": {
+      "path": "third-pass-native-ci.json",
+      "sha256": "836ddd9b80cb5a7589bb035ddf7a1afbeee701a6a41838ae7715430113b9b7a1",
+      "bytes": 19572
+    },
+    "product-experience-0.3.json": {
+      "path": "product-experience-0.3.json",
+      "sha256": "53b75b4e59ef0b6c03620e8fe0d15db77fa1ebf68ddabcd837c4d2746a022360",
+      "bytes": 28911
+    }
+  },
+  "limits": [
+    "Synthetic Linux process metrics are not native Windows speed evidence or a universal hardware/backup-product ranking.",
+    "Observed file allocation and kernel block counters are not physical free-space or device-byte measurements.",
+    "The complete staging/restore workflow is not claimed linear; only irreversible progress avoids per-file full-receipt rewrites.",
+    "Finite quantiles/conditional bootstrap intervals do not certify population tails or exact nonregression.",
+    "Native crash/recovery fixtures do not establish universal power-loss transactions or full ACL/ADS/EFS/system-image fidelity."
+  ],
+  "independent_review": "Separate journal, backend and tool reviewers verified complete outputs, adverse observations, the source/artifact mappings, native runtime and file/byte preservation. No named prior Rust test or CLI command was removed."
+}

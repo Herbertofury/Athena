@@ -55,7 +55,7 @@
       "version": "0.61.2"
     }
   ],
-  "resolution_note": "Actual cargo update --dry-run on 2026-11-29 reported 0 changes to the highest Rust 1.100-compatible registry resolutions satisfying the existing Cargo.toml version constraints. This is compatible-resolution evidence, not an unconstrained all-major latest-version proof. No production dependencies were added by this hardening/optimization pass. The lockfile pins transitive packages; final source hashes and native acceptance are separate evidence.",
+  "resolution_note": "The twelve direct stable resolutions were rechecked against official registry metadata during this pass and remain current/non-yanked at review. Rust1.100.1 and Rustup1.29.3 remain selected. No production dependency was added. The earlier cargo update dry-run is retained as compatible-resolution evidence; it is not the sole evidence for unconstrained upstream freshness. libc1alpha is a separate prerelease API major, not a demonstrated compatible improvement.",
   "github_actions": [
     {
       "repository": "actions/checkout",
@@ -83,7 +83,7 @@
     }
   ],
   "older_version_holds": [],
-  "review_scope": "StorageGuard 0.2.0 shipping native runtime, backup adapters, and pinned release actions; final native acceptance is recorded separately.",
+  "review_scope": "StorageGuard 0.3.0 native runtime, backup adapters, existing pinned release actions and reviewed native optimization alternatives; functional, performance and publication proof are separate.",
   "rustup": {
     "version": "1.29.3",
     "source": "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
@@ -94,15 +94,15 @@
     "registry": "guidance/registry/shared-capabilities.json",
     "coordination_standard": "docs/REUSABLE-PACKAGE-COORDINATION.md",
     "owning_repository": "https://github.com/Herbertofury/Athena",
-    "owning_source": "https://github.com/Herbertofury/Athena/tree/78f56866af686df70d141912186f2cfe5ee9fda3/crates/storageguard",
-    "runtime_commit": "78f56866af686df70d141912186f2cfe5ee9fda3",
+    "owning_source": "https://github.com/Herbertofury/Athena/tree/0372efe46b9a27ba94a65df78c09390a0dc5c85c/crates/storageguard",
+    "runtime_commit": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
     "consumer_candidate": "https://github.com/Herbertofury/Project-Constellation",
     "integration_contract": "Constellation should invoke the versioned JSON CLI; the shared Rust engine remains maintained in Athena rather than copied into a competing implementation.",
     "evidence_level": "native_fixture_verified",
     "canonical_shared_promotion": "pending two real consumer-host acceptances",
     "drift_boundary": "This release improves the existing owning engine and its tests in place, adds no production dependencies, and records exact source and binary hashes. Native CLI fixtures do not establish installed Constellation integration, a real host deployment, or fleet hook installation.",
-    "local_tested_runtime_commit": "93972cbd2bee3265cf6ad7ba074833552616f224",
-    "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454"
+    "local_tested_runtime_commit": "9a5e5f41a4d3ebc099fab39afa6048a093c668ce",
+    "source_manifest_sha256": "9a17665b93edca61bd02af0e570814db5bc7e7c983722f4dd58a775deec26a8f"
   },
   "backup_backends": [
     {
@@ -124,5 +124,83 @@
       "published_at": "2026-11-19T12:11:52Z",
       "local_version": "restic 0.20.0 compiled with go1.27.4 on linux/amd64"
     }
-  ]
+  ],
+  "reviewed_alternatives": [
+    {
+      "project": "redb",
+      "version": "5",
+      "source": "https://github.com/cberner/redb",
+      "decision": "Reviewed, not added: an embedded database is unnecessary for a single ordered deletion prefix and would add storage/lifecycle work."
+    },
+    {
+      "project": "fjall",
+      "version": "3",
+      "source": "https://github.com/fjall-rs/fjall",
+      "decision": "Reviewed, not added: the durability contract would require explicit SyncAll; no equivalent-work benefit was demonstrated over the fixed progress record."
+    },
+    {
+      "project": "jwalk / dua",
+      "source": "https://github.com/Byron/dua-cli",
+      "decision": "jwalk0.9 is archived; current dua-core/dua-cli were reviewed. A traversal swap must preserve capability-relative no-follow and identity checks. No unverified replacement was adopted."
+    }
+  ],
+  "rustic_failure_boundary": {
+    "source": "https://github.com/rustic-rs/rustic_core/pull/603",
+    "merged_commit": "fe80ab12f4dbb63e7b7c0db5358fbeace6526d58",
+    "selected_cli": "0.12.0",
+    "selected_core": "0.14",
+    "decision": "The merged upstream core repair is not part of the selected CLI release. Actual corrupted-pack tests retain explicit failure/signal reporting and successful restore after only the synthetic damage is reverted. No silent backend switch or claim of an adopted upstream fix."
+  },
+  "optimizer_upstream_review": {
+    "reviewed_utc": "2026-11-30",
+    "shrink": {
+      "sha": "ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "url": "https://github.com/EL4CTEO/shrink-anything/commit/ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "date": "2026-11-27T16:23:40Z"
+    },
+    "fast": {
+      "sha": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "url": "https://github.com/EL4CTEO/fast-anything/commit/c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "date": "2026-11-29T00:12:11Z"
+    },
+    "rust_anything": {
+      "sha": "2c836e850ff3645f2707013defbc602e2a7da5d5",
+      "url": "https://github.com/erkamyaman/rust-anything/commit/2c836e850ff3645f2707013defbc602e2a7da5d5",
+      "date": "2026-11-29T21:10:30Z"
+    },
+    "google": {
+      "sha": "99c3005993ae7ce4aef0e59d8f9222b9801f8ec9",
+      "url": "https://github.com/google/skills/commit/99c3005993ae7ce4aef0e59d8f9222b9801f8ec9",
+      "date": "2026-11-29T22:35:44Z"
+    },
+    "rust_anything_release": {
+      "tag": "v5.0.2",
+      "url": "https://github.com/erkamyaman/rust-anything/releases/tag/v5.0.2",
+      "published_at": "2026-11-28T07:03:58Z",
+      "target": "main"
+    },
+    "shrink_delta": {
+      "url": "https://github.com/EL4CTEO/shrink-anything/compare/6b00194eb09b696e7d863bda1cf00bbe5997a5f1...ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "files": [
+        {
+          "filename": "README.md",
+          "status": "modified"
+        }
+      ]
+    },
+    "reviewed_source_pins": {
+      "shrink": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "fast": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "rust_anything": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "google_migrate_to_rust": "43fe24191afdbf13871f27fdea7d532638766ceb"
+    },
+    "scope_notes": [
+      "Shrink latest main changes only README.md relative to the reviewed executable source.",
+      "Fast main remains identical to the reviewed pin.",
+      "Rust Anything latest published release remains v5.0.2; newer main is not the executable assessed. Its new TS/JS-only gate is not attributed to the cached v5.0.2 release.",
+      "Google migrate-to-rust 1.0.0 skill and script/reference trees remain unchanged from the reviewed pin."
+    ]
+  }
 }

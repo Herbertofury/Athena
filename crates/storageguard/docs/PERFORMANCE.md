@@ -1,10 +1,254 @@
-# StorageGuard 0.2.0 performance record
+# StorageGuard 0.3.0 performance record
+
+Reviewed November 29, 2026 (raw machine times are UTC). These are complete
+synthetic Linux workloads with preserved files, hashes, output fields and recovery
+barriers. Native Windows correctness acceptance is separate; no Windows speedup,
+universal hardware result or ranking of backup products is inferred here.
+The immutable [0.2.0 performance record](https://github.com/Herbertofury/Athena/blob/storageguard-v0.2.0/crates/storageguard/docs/PERFORMANCE.md)
+and original evidence remain available. Its text is retained below as history.
+
+## Decision and current verification boundary
+
+The fixed-size deletion progress implementation provides a measured large-batch
+benefit, and the new correctness/usability behavior passes native tests. The
+seven-line cold-helper serializer experiment is rejected: it adds 3,880 executable
+bytes without a resolved warm benefit and has an adverse observed cold comparison.
+The selected source remains local `9a5e5f41a4d3ebc099fab39afa6048a093c668ce`,
+public [`0372efe46b9a27ba94a65df78c09390a0dc5c85c`](https://github.com/Herbertofury/Athena/commit/0372efe46b9a27ba94a65df78c09390a0dc5c85c).
+
+The bounded review is complete, with a **qualified retention decision** in the
+[current evidence index](../evidence/third-pass-performance.json). Retain the
+functional fixes and narrowly measured large-deletion benefit; reject the unproved
+serializer hint. **Cold report-writing wall/CPU cost remains uncertain.** The
+same-program control includes both parity and material positive costs, and the
+cloud syscall profile does not certify equal kernel cost. Earlier adverse results
+are neither deleted nor pooled away, and no host-noise cause is asserted. This is
+not an all-performance-guards-pass or executable-shrink claim. Final publication
+still requires the existing exact-candidate native/application/Wiki/artifact gates.
+
+| Local artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Same-host accepted 0.2 source-equivalent baseline | 2,234,104 | `5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3` |
+| Earlier integrated 0.3 candidate, before native Windows fixes | 2,311,440 | `e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa` |
+| Selected current 0.3 control, including native Windows fixes | 2,311,440 | `107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46` |
+| Rejected matched serializer challenger | 2,315,320 | `f1c0882edb3260dce6e8a25ab74262fc3f8535b45afd8b6008d8178f75fe4ef6` |
+
+The selected current executable is **77,336 bytes (3.46%) larger** than the
+same-host 0.2 baseline. This release is not an executable-size reduction. Public
+Linux/Windows packages have their own compiler/platform hashes and are bound by
+the native release receipts. The actual published 0.2 executables are separately
+used for compatibility tests; their hashes are not substituted for this local
+same-host performance baseline.
+
+[ELF reconciliation](../evidence/third-pass-artifact-reconciliation.json) compares
+the two complete local 0.3 executables byte for byte. Their `.text`, `.rodata` and `.data` sections are identical. Only 21 bytes differ:
+the 20-byte GNU build ID and one byte changing an existing slice-bounds panic
+location from `src/fsutil.rs:667` to line 681. The relocation resolves to the same
+file and column. Thus the native Windows correction does not add successful-path
+Linux instructions; this supports reuse of the unchanged algorithm evidence
+without relabeling the distinct whole-file hashes or pooling measurement cohorts.
+
+## Causal deletion-progress improvement
+
+Previously every irreversible unlink rewrote the complete JSON journal. The new
+large-batch path retains a complete immutable barrier receipt and durably replaces
+a **120-byte** checksummed progress record after every unlink. Its fields identify
+the format, plan, exact barrier, completed prefix and allocation count. Full
+manifest, identity, hash, namespace and per-unlink durability checks remain.
+Handled failures and completion compact a complete schema-1 receipt.
+
+This removes repeated complete-receipt writes from the irreversible phase.
+Reversible staging and restore still use bounded groups with complete receipts;
+**the whole workflow is not claimed to be linear**. Batches of at most 16 files
+retain the standalone receipt path. Nothing truncates the approved manifest or
+silently splits an approved batch.
+
+The [journal-only causal comparison](../evidence/third-pass-journal-comparison.json)
+keeps both isolated campaigns. The initial JSON-prefix design improved 1,000-file
+complete plan/delete timing by a median paired 1.805× but increased peak RSS by
+17.27%. The fixed binary record and streaming barrier hash then reduced median
+RSS from 6,471,680 to 5,246,976 bytes (18.92%) relative to that JSON design.
+CPU fell 4.87%; output-block counts stayed equal. That follow-up also cost 6,608
+executable bytes and had a 1.51% median paired timing slowdown (all three observed
+pairs slower). These costs remain visible; there is no strict-dominance or shrink
+claim. These are different source artifacts and measurement windows, so their
+ratios are not multiplied to invent a final speedup.
+
+## Earlier integrated comparison: exact e208 artifact
+
+The [integrated comparison](../evidence/third-pass-integrated-performance.json)
+compares the earlier `e208` executable with the accepted same-host 0.2 baseline:
+128 single-command guards plus 80 complete multi-command cleanup workflows,
+**316 measured process invocations**. Complete outputs, all fixture membership,
+content hashes, binaries, drivers and all 28 assessed inputs were checked before
+and after. This artifact predates the current Windows-only walker correction and
+fixture fixes; its timings are retained for its exact bytes.
+
+| Complete plan/delete workload | 0.2 tool-time p50 | e208 tool-time p50 | Median paired speedup | Scope |
+| --- | ---: | ---: | ---: | --- |
+| 50 files | 120.96 ms | 118.26 ms | 1.052× | Seven pairs; interval includes parity |
+| 200 files | 478.92 ms | 456.04 ms | 1.072× | Seven pairs; interval 1.015–1.077× |
+| 1,000 files | 3.760 s | 2.173 s | 1.731× | Three descriptive pairs; all improved |
+
+At 1,000 files, median complete-workflow CPU changed **2.10213 → 0.65736 s**
+(68.73% less), and kernel output blocks changed **1,573,704 → 93,712**
+(94.05% less). Peak RSS increased from **5,156,864 to 5,308,416 bytes** (2.94%).
+The block counter is not physical device bytes or reclaimed disk space. At 50 and
+200 files, deletion RSS increased by 4.15% and 5.83%. Quarantine/restore CPU rose
+by 7.8% and 8.48%; their wall-time intervals included parity. These observations
+remain in the complete receipt.
+
+The original warm hashed-audit guard was adverse: 76.84 → 82.77 ms medians,
+paired speedup 0.9366× with descriptive interval 0.6888–0.9617×; paired CPU cost
+rose 5.41% (4.401 ms) and median RSS rose 110,592 bytes. The receipt explicitly
+retains `all_performance_guards_passed: false`. Warm report output and full restore
+comparison did not show that same resolved timing effect. Cold report-output CPU
+was also higher in that original small cold cohort.
+
+## Matched current-control / serializer diagnostic
+
+The [three-way diagnostic](../evidence/third-pass-serializer-diagnostic.json) uses the same existing **8,200-file** fixture and native
+measurement helper, the unchanged accepted baseline, and a matched control and
+challenger built from the current 28 inputs. Only `native_path.rs` differs between
+the latter two. The clean earlier control was also rebuilt byte-for-byte as e208;
+that reproduction is distinct from the refreshed Windows-fix control.
+
+Nine balanced rotating warm rounds cover configuration startup, flat metadata
+inventory, full hashed inventory, full hashed report output and full restore
+comparison. Three rotating cold rounds cover the three content workloads.
+Every planned **162 successful invocation** is retained. The harness initially
+put a report outside the configured development root, and the baseline correctly
+refused it. That failed attempt is retained separately. Only the output directory
+was corrected; the first 81 successful observations were kept, and only unstarted
+groups resumed. There was no rerun or removal of a successful sample.
+
+The current full hashed-audit medians are **74.623 → 74.296 ms** (baseline/control).
+Its paired speedup is **0.9995×**, interval **0.923–1.089×**. CPU medians are
+**74.363 → 74.091 ms**, and peak RSS **5,435,392 → 5,500,928 bytes**.
+The earlier warm timing observation does not repeat here; that does not prove
+exact equality or identify the earlier result's cause.
+
+Cold hashed report output is adverse in this three-round cohort: wall medians
+**526.905 → 672.988 ms**, CPU **160.889 → 281.395 ms**, paired speedup
+**0.783×** (0.744–0.896×), CPU speedup **0.585×** (0.534–0.625×).
+Input/output blocks are identical at **131,072 / 8,016**; report bytes are identical.
+The increase is predominantly system CPU. A three-sample descriptive bootstrap
+cannot certify a population 95% effect or its cause, but its adverse observations
+must be investigated rather than dismissed. All other baseline/control wall
+intervals in this diagnostic cross parity.
+
+The challenger does not repair this concern. Versus current control, its warm
+hashed-audit/report/restore speedups are **0.991× / 0.999× / 1.007×**, with all
+three intervals crossing parity. Its cold restore comparison is adverse at
+**0.963×** (0.830–0.996×). Its extra 3,880 executable bytes buy no verified
+cross-workload benefit, so the seven-line hint is removed from the development
+worktree and preserved only with rejected-experiment evidence.
+
+## Fixed same-program control: 48 commands, 12 whole rounds
+
+The [preregistered follow-up](../evidence/third-pass-cold-control.json) uses two
+labels for each exact executable and identical arguments, including the same
+create-new report pathname. Twelve Williams-design rounds balance all four labels
+across positions. The original per-file cold-content treatment is applied before
+every command. All 48 commands succeed with identical complete **2,048,181-byte**
+stdout and named reports; all 8,200 fixture files and membership remain unchanged.
+There are no retries, dropped observations, new source variants or changed bounds.
+
+The unit of inference is the **whole round**, preserving all four observations.
+Primary ratios compare each round's geometric mean control cost with baseline
+cost. Absolute differences use round-average costs. The predeclared 10,000-resample
+bootstrap resamples whole rounds. A second reviewer independently recomputed the
+saved ratios, deltas and intervals exactly.
+
+| Metric | Control/baseline cost ratio | Descriptive 95% interval | Median round-average absolute difference |
+| --- | ---: | ---: | ---: |
+| Wall time | 1.027645 | 0.981895–1.080626 | +14.107 ms |
+| Total CPU | 1.080135 | 0.941210–1.218648 | +12.995 ms |
+| System CPU | 1.094880 | 0.927540–1.377059 | +14.209 ms |
+| User CPU | 0.952521 | 0.817919–1.167272 | −3.238 ms |
+| Peak RSS | 1.011353 | 0.999152–1.017395 | +60,416 bytes |
+| Input/output blocks | 1.0 / 1.0 | 1.0 / 1.0 | 0 / 0 |
+
+Above 1 is greater cost. The wall, total CPU and system CPU point estimates remain
+positive. Their intervals include both parity and material positive costs, so this
+result **does not establish equivalence or a universal performance pass**.
+Same-executable total-CPU control intervals are 0.927433–1.156534 (baseline labels)
+and 0.836741–1.108791 (current labels). These describe uncertainty, not a regression
+allowance and not proof that the earlier differences were host noise. The original
+three-round adverse observation and e208 warm observation remain unpooled.
+
+The [independent ELF review](../evidence/third-pass-artifact-independent-review.json)
+confirms the unchanged successful Linux instruction paths and the single panic-line
+metadata change described above. This supports the narrowly measured cleanup gain;
+it does not settle the cold cost comparison against 0.2. No further timing loop is
+used to seek a favorable result.
+
+## Cloud syscall diagnosis
+
+The [isolated cloud profile](../evidence/third-pass-syscall-profile.json) rebuilt
+both pinned source versions with Rust 1.100.1 on one Ubuntu runner, then completed
+exactly four instrumented full audits: both executables to stdout and both to a
+named report. The local profiler had been refused by the runtime before any
+StorageGuard target ran; that failed attempt is retained, with no permissions
+workaround. The [cloud job](https://github.com/Herbertofury/Athena/actions/runs/46334350706)
+succeeded on the diagnostic-only branch. Its workflow is never part of release
+source. Artifact bytes and every referenced proof file were independently checked.
+
+Every trace reads source data with **8,963 calls / 50,880,512 returned bytes** and
+the same request/return-size histograms. Every stdout uses **62 writes**; a named
+report adds **32 writes**. Report bytes are identical to stdout, and both builds
+retain the same order: report write, file sync, parent-directory sync, stdout.
+There are two report-mode fsync calls in each build. Cloud output is 2,048,177
+bytes because its fixture root differs from the local one; equality is checked
+within that cloud fixture, not falsely asserted against local output hashes.
+
+The new policy-location validation adds fixed metadata work: stdout gains one
+`getcwd`, ten `readlink` and eleven `statx` calls; report mode gains twice those
+counts because the existing post-scan policy check loads it again. The scan
+interval itself has exactly **21,120 statx calls in every trace**. Stable policy
+reads return the same bytes while requesting less buffer capacity. No extra
+bulk scan, file-content read, output pass, report open or sync appears.
+
+This narrows the cause investigation: the large earlier CPU difference is not
+explained by additional bulk syscall/byte volume. It does not prove equal cost
+per syscall or a host/cache cause, and traced durations are never used as speed
+results. Together with the fixed 48-command control and source review, it supports
+retaining the verified functional changes and measured deletion gain with the
+cold-cost uncertainty explicit. No additional speculative change is adopted.
+
+## Measurement and claim limits
+
+Each timed invocation is a fresh process and completes its entire requested
+operation. The native Rust helper records child spawn-through-exit wall time and
+Linux wait4 CPU/RSS/block counters; controller time is separate. Complete JSON and
+written reports are checked, including errors and unselected sentinels where
+applicable. No sample is dropped as an outlier. No selected file, hashing work,
+required field or durability barrier is removed to improve numbers.
+
+Warm measurements follow ordinary complete fixture verification, with no discarded
+warmup. Cold-content measurements use per-file fsync and POSIX_FADV_DONTNEED on
+the original fixture; this is advisory content-cache treatment, not proof of a
+cold whole host, filesystem metadata, libraries or storage device. Bootstrap
+intervals and finite p95/p99 summarize the retained cohort, not a guarantee about
+population tails or every machine. A/A controls, where used, must be reported at
+their own sampling resolution and cannot erase an adverse B/A observation.
+
+The full validation, named-tool assessment, native runtime and final publication
+proof are separate records. Native Rust does not require a foreign-language bridge;
+read-only tool diagnostics are not mislabeled as an executed port. The original
+journal and integrated cohorts, failed harness attempt and rejected serializer
+candidate remain separately recoverable.
+
+## Historical 0.2.0 performance record
+
+The following text describes the earlier version and its own measured artifacts.
+Its current/final wording belongs to that historical release, not to 0.3.0.
 
 Measured on November 29, 2026. This record compares complete operations with the
 retained 0.1.0 executable and distinguishes measured Linux behavior from native
 Windows correctness acceptance. The runtime remains Rust, CLI-first and on demand.
 
-## Exact final candidate
+### Exact final candidate
 
 The final runtime is published at [78f56866](https://github.com/Herbertofury/Athena/commit/78f56866af686df70d141912186f2cfe5ee9fda3), with the same 25 assessed inputs as local
 checkpoint `93972cbd2bee3265cf6ad7ba074833552616f224`. Its source manifest is
@@ -23,7 +267,7 @@ times. Complete JSON/stdout equivalence, fixture integrity, source hashes and
 identical-label invocation checks all passed. No samples were trimmed or pooled
 with the earlier cohorts.
 
-### Verified warm benefit
+#### Verified warm benefit
 
 | Complete restored-tree comparison | First pass | Final |
 | --- | ---: | ---: |
@@ -38,7 +282,7 @@ Lower cost is better. No protected warm-resource interval is adverse in this
 cohort. The median time reduction and paired ratio are different statistics and
 are not substituted for one another.
 
-### Cold results and the retained tail observation
+#### Cold results and the retained tail observation
 
 Cold round-mean cost ratios were 0.9780 for wall time (interval 0.9220–1.0792),
 0.8917 for total CPU (0.8085–1.2175), and 0.8480 for system CPU
@@ -68,7 +312,7 @@ No host or cache cause is asserted. The accepted claims are the verified
 functional changes, smaller executable and measured warm benefit; a universal
 speedup or certified cold-tail equivalence is not claimed.
 
-### Rejected causal experiment
+#### Rejected causal experiment
 
 A [36-process read-sizing experiment](../evidence/read-sizing-diagnostic.json)
 tested whether small read requests caused the earlier cold system-CPU signal.
@@ -83,7 +327,7 @@ follow-up, 36-process rejected diagnostic and 110-process final controlled check
 remain separate: **428 complete processes** with their original observations.
 The prior first-pass campaign remains historical evidence for its own artifact.
 
-## Earlier second-pass measurements before the help refinement
+### Earlier second-pass measurements before the help refinement
 
 The earlier [public runtime checkpoint](https://github.com/Herbertofury/Athena/commit/37c23c04472e6359ffe2bbd35520349c3af181b9)
 contains the same 25 runtime, build, test and helper inputs as the locally tested
@@ -127,7 +371,7 @@ Every warm workload remains substantially faster than 0.1.0. Restore-comparison
 peak RSS is effectively unchanged; removing indexes is not evidence of a measured
 memory reduction. Aggregate p95/p99, CPU and RSS remain in the linked receipt.
 
-### Cold comparison follow-up
+#### Cold comparison follow-up
 
 The three-round cold comparison showed an adverse signal: first-pass p50 909.031 ms
 versus second-pass 1,036.395 ms. A separately retained, predeclared
@@ -150,7 +394,7 @@ preserved for their actual binary, not relabeled as measurements of this candida
 Public evidence contains aggregate distributions and source/artifact bindings;
 full raw logs and samples are retained privately with recorded SHA-256 identities.
 
-## First-pass improvements retained
+### First-pass improvements retained
 
 The original inventory repeatedly walked each entry's ancestors and reopened
 directories. Deep trees amplified that cost. The scanner now traverses through
@@ -190,7 +434,7 @@ debug-information stripping. Unwinding, symbols needed by the retained build
 configuration, functionality, tests and documentation were not removed to make
 the executable smaller. The development profile is unchanged.
 
-## Historical first-pass measurements
+### Historical first-pass measurements
 
 The [complete comparison receipt](../evidence/performance-comparison.json) records
 280 process samples, complete output equivalence and unchanged fixture/source
@@ -242,7 +486,7 @@ checks. The separate same-source thin-versus-fat LTO experiment records the
 profile-specific size improvement and release-build cost; that percentage must
 not be substituted for the 0.1.0-to-0.2.0 size change.
 
-### Complete cleanup and recovery
+#### Complete cleanup and recovery
 
 The [cleanup comparison](../evidence/cleanup-benchmark.json) covers 88 complete
 workflows and 220 fresh CLI processes: 11 interleaved pairs for each row below.
@@ -285,7 +529,7 @@ manifest plus bounded reversible checkpoints instead. Abrupt-process-exit and
 fresh-process recovery tests cover the gaps between those checkpoints; the slower
 intermediate is preserved as evidence, not promoted as a performance win.
 
-### Release profile size and build cost
+#### Release profile size and build cost
 
 The [profile experiment](../evidence/optimization-variants.json) compares identical
 production source with thin and fat LTO before the final recovery/diagnostic fixes:
@@ -300,7 +544,7 @@ it is a single observation per profile, not a cold-workspace build benchmark.
 CPU time and peak compiler RSS were lower in those samples, but faster compilation
 is not claimed. The everyday development profile remains unchanged.
 
-## Equivalent workload and measurement method
+### Equivalent workload and measurement method
 
 The reproducible harness is [ci/benchmark.py](https://github.com/Herbertofury/Athena/blob/78f56866af686df70d141912186f2cfe5ee9fda3/crates/storageguard/ci/benchmark.py), with the native
 Linux [measure_process helper](https://github.com/Herbertofury/Athena/blob/78f56866af686df70d141912186f2cfe5ee9fda3/crates/storageguard/examples/measure_process.rs). It compares the
@@ -335,7 +579,7 @@ checks staged and restored SHA-256 values, exact file/directory membership,
 protected/unselected sentinels, and the persisted receipt against the emitted
 JSON. Its results do not authorize cleanup of any real project.
 
-## Optimizer assessments
+### Optimizer assessments
 
 The [machine-readable assessment](../evidence/optimization-assessment.json)
 records exact upstream pins, commands, source digests, supported scopes and results.
@@ -353,7 +597,7 @@ needed, and no required assessment is represented as a successful migration.
 `strace` was attempted for native attribution, but this execution host denied
 `ptrace`. No syscall-count claim is based on that failed attempt.
 
-## Rejected approaches and remaining limits
+### Rejected approaches and remaining limits
 
 - A hash-based identity set increased restore-comparison peak memory; the ordered
   set was retained. The final measurements use that retained implementation.

@@ -274,5 +274,132 @@ class NativeJobProof(unittest.TestCase):
                                 release.verify_native_jobs(candidate)
 
 
+class OptimizationQualificationProof(unittest.TestCase):
+    @contextlib.contextmanager
+    def candidate(self):
+        with tempfile.TemporaryDirectory() as tmp, working_directory(tmp):
+            package = Path("package")
+            (package / "evidence").mkdir(parents=True)
+            artifacts = Path("artifacts")
+            artifacts.mkdir()
+            assessment_path = package / "evidence/optimization-assessment.json"
+            assessment = {
+                "retained_optimization": True,
+                "adoption_scope": {
+                    "complete_output_and_feature_fidelity": "verified_in_recorded_workloads",
+                    "measured_large_delete_gain": "verified",
+                    "cold_wall_cpu_cost": "uncertain",
+                    "all_performance_guards_passed": False,
+                    "universal_performance_claim": False,
+                    "smaller_executable": False,
+                    "binary_growth_bytes": 77336,
+                },
+                "performance_qualification": "Cold costs remain uncertain; prior adverse guards remain. The binary is larger.",
+                "limitations": ["Recorded cohorts and executable identities remain separate."],
+                "assessments": {
+                    name: {"status": "no_safe_win", "decision": "fixture assessment", "version": "fixture", "command": "fixture scan"}
+                    for name in ("shrink-anything", "fast-anything", "rust-anything", "google-migrate-to-rust")
+                },
+            }
+            assessment["assessments"]["shrink-anything"]["status"] = "adopted"
+            assessment["assessments"]["google-migrate-to-rust"] = {
+                "status": "not_applicable", "reason": "Fixture is already native Rust."}
+            assessment_path.write_text(json.dumps(assessment) + "\n", encoding="utf-8")
+            (package / "evidence/stack.json").write_text('{"older_version_holds": []}', encoding="utf-8")
+            candidate = {"repository": "owner/repository", "head": "a" * 40}
+            receipt_path = artifacts / "storageguard-release-receipt.json"
+            with patch.multiple(release, PACKAGE=package, ARTIFACTS=artifacts, RECEIPT=receipt_path), \
+                    patch.dict(os.environ, {"GITHUB_RUN_ID": "123"}), \
+                    patch.object(release, "git", side_effect=lambda *args: "b" * 40 if args == ("rev-parse", "HEAD^") else candidate["head"]), \
+                    patch.object(release, "verify_native_jobs", return_value=[]), \
+                    patch.object(release, "verify_project_workflow", return_value={"url": "https://example.invalid/app"}), \
+                    patch.object(release, "verify_artifacts", return_value=[]), \
+                    patch.object(release, "verify_wiki", return_value={"wiki_commit": "c" * 40}), \
+                    patch.object(release, "verify_optimization_inputs"), \
+                    patch.object(release.subprocess, "run"), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                yield candidate, assessment, assessment_path, receipt_path
+
+    def test_generated_external_receipt_keeps_exact_scope_costs_and_assessment_hash(self):
+        with self.candidate() as (candidate, assessment, path, receipt_path):
+            release.verify(candidate)
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            review = receipt["optimization_review"]
+            self.assertTrue(receipt["retained_optimization"])
+            self.assertEqual(review["assessment_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+            self.assertEqual(review["adoption_scope"], assessment["adoption_scope"])
+            self.assertEqual(review["performance_qualification"], assessment["performance_qualification"])
+            self.assertEqual(review["limitations"], assessment["limitations"])
+            self.assertIn(candidate["head"], review["assessment_url"])
+            self.assertFalse(review["adoption_scope"]["all_performance_guards_passed"])
+            self.assertEqual(review["adoption_scope"]["binary_growth_bytes"], 77336)
+            for limitation in [assessment["performance_qualification"], *assessment["limitations"]]:
+                self.assertIn(limitation, receipt["limitations"])
+            gate = receipt["checks"]["optimization_equivalence"]
+            self.assertEqual(gate["status"], "passed")
+            self.assertIn("does not assert that every performance guard passed", gate["evidence"])
+            self.assertIn(assessment["performance_qualification"], gate["evidence"])
+            self.assertNotIn("exact released baseline", gate["evidence"])
+
+    def test_missing_or_invalid_qualification_is_rejected(self):
+        for field, values in (
+            ("retained_optimization", (None, "true", 1)),
+            ("adoption_scope", (None, {}, [], "verified")),
+            ("performance_qualification", (None, "", "  ", False, [])),
+            ("limitations", (None, "none", [""], [False])),
+        ):
+            for value in values:
+                with self.subTest(field=field, value=value), self.candidate() as (candidate, assessment, path, _):
+                    assessment[field] = value
+                    path.write_text(json.dumps(assessment), encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "optimization"):
+                        release.read_optimization_review(candidate)
+        for field in ("adoption_scope", "performance_qualification"):
+            with self.subTest(missing=field), self.candidate() as (candidate, assessment, path, _):
+                del assessment[field]
+                path.write_text(json.dumps(assessment), encoding="utf-8")
+                with self.assertRaisesRegex(RuntimeError, "optimization"):
+                    release.read_optimization_review(candidate)
+
+    def test_publish_rejects_changed_assessment_or_lost_receipt_qualification_before_publication(self):
+        cases = ("assessment_bytes", "assessment_qualification", "missing_review", "scope",
+                 "qualification", "qualification_limit", "assessment_limit", "gate", "retention")
+        for case in cases:
+            with self.subTest(case=case), self.candidate() as (candidate, assessment, path, receipt_path):
+                release.verify(candidate)
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                if case == "assessment_bytes":
+                    path.write_bytes(path.read_bytes() + b"\n")
+                elif case == "assessment_qualification":
+                    assessment["performance_qualification"] = "A different qualification needs a new review."
+                    path.write_text(json.dumps(assessment), encoding="utf-8")
+                elif case == "missing_review":
+                    del receipt["optimization_review"]
+                elif case == "scope":
+                    receipt["optimization_review"]["adoption_scope"]["universal_performance_claim"] = True
+                elif case == "qualification":
+                    receipt["optimization_review"]["performance_qualification"] = "All workloads are faster."
+                elif case == "qualification_limit":
+                    receipt["limitations"].remove(assessment["performance_qualification"])
+                elif case == "assessment_limit":
+                    receipt["limitations"].remove(assessment["limitations"][0])
+                elif case == "gate":
+                    receipt["checks"]["optimization_equivalence"]["evidence"] = "Every performance guard passed."
+                elif case == "retention":
+                    receipt["retained_optimization"] = False
+                receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+                with patch.object(release, "eligible") as eligible:
+                    with self.assertRaisesRegex(RuntimeError, "optimization"):
+                        release.publish(candidate)
+                    eligible.assert_not_called()
+
+    def test_unchanged_qualified_receipt_reaches_immutable_version_check(self):
+        with self.candidate() as (candidate, _, _, _):
+            release.verify(candidate)
+            with patch.object(release, "eligible", return_value=False) as eligible:
+                release.publish(candidate)
+                eligible.assert_called_once_with(candidate)
+
+
 if __name__ == "__main__":
     unittest.main()

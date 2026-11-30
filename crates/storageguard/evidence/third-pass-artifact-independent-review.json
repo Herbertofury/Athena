@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "verification": "Independent Python struct ELF64 parsing and whole-file byte comparison; neither executable was run.",
+  "verifier_sha256": "64175951613e3670fb582ab467eee39ca6e16374dae0f0252b330a9c4132ef62",
+  "artifacts": {
+    "earlier_integrated": {
+      "sha256": "e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa",
+      "bytes": 2311440
+    },
+    "selected_control": {
+      "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+      "bytes": 2311440
+    }
+  },
+  "elf": "ELF64 little-endian x86-64",
+  "headers_and_section_layout_identical": true,
+  "whole_file_changed_bytes": 21,
+  "whole_file_changed_offsets": [
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    818,
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825,
+    826,
+    827,
+    828,
+    829,
+    830,
+    831,
+    1913776
+  ],
+  "changed_sections": {
+    ".note.gnu.build-id": {
+      "changed_bytes": 20,
+      "section_offsets": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ]
+    },
+    ".data.rel.ro": {
+      "changed_bytes": 1,
+      "section_offsets": [
+        22240
+      ]
+    }
+  },
+  "gnu_build_id": {
+    "note_type": 3,
+    "descriptor_bytes": 20,
+    "all_changes_in_descriptor": true
+  },
+  "identical_sections": {
+    ".text": {
+      "bytes": 1536065,
+      "sha256": "114b72543bce9ca68e2b08a0b17e39c3d06fd861197a781d80c55dfa7d6399b6"
+    },
+    ".rodata": {
+      "bytes": 112752,
+      "sha256": "1d099e60e6935be2f19c2b546ddfba51d31aac2084b8f81a31082ebcb98a3379"
+    },
+    ".data": {
+      "bytes": 2912,
+      "sha256": "ff0a19962660f358f56ba138b3e2da14d22383326f54253e42904296dbec8524"
+    },
+    ".rela.dyn": {
+      "bytes": 56592,
+      "sha256": "0f1261e66a480131db1a2c1fded05093034e0669a4bfc1da4d721c7ad7b14034"
+    }
+  },
+  "panic_location": {
+    "file": "src/fsutil.rs",
+    "file_length": 13,
+    "line_before": 667,
+    "line_after": 681,
+    "column": 30,
+    "relocation_type": 8,
+    "source_lines": [
+      {
+        "revision": "ca28d8d",
+        "line": 667,
+        "source": "        digest.update(&buffer[..read]);"
+      },
+      {
+        "revision": "9a5e5f4",
+        "line": 681,
+        "source": "        digest.update(&buffer[..read]);"
+      }
+    ]
+  },
+  "interpretation": [
+    "All machine instructions, read-only constants, mutable data, relocations, and remaining file bytes are identical except the 20-byte build-ID descriptor and one byte of an existing panic Location line number.",
+    "This supports source and successful Linux code-path continuity between the earlier integrated cleanup cohort and the selected control; it does not substitute one whole-binary identity for the other.",
+    "The diagnostic metadata difference can affect a bounds-panic message. This comparison does not claim universal behavior identity or performance equivalence to the 0.2 baseline.",
+    "Keep the earlier integrated and selected-control measurement cohorts separate. The preserved adverse observations and unresolved A/B intervals remain material."
+  ]
+}

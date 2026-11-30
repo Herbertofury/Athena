@@ -31,8 +31,8 @@ handling. It continues to read supported 0.1 and 0.2 recovery receipts.
   repository or their own backup-password file.
 - Native Unix paths with non-UTF-8 bytes round-trip through the native engine's
   JSON as tagged hexadecimal objects; ordinary UTF-8 paths remain strings.
-  Unsupported Windows unpaired-UTF-16 names are reported losslessly as incomplete
-  audit entries. Gate output also preserves timestamps outside signed 64-bit
+  Unsupported Windows unpaired-UTF-16 names are reported losslessly as issues in an incomplete
+  audit. Gate output also preserves timestamps outside signed 64-bit
   nanoseconds instead of failing during serialization.
 - Public JSON and artifact-hash reads check cancellation and stop at the observed
   file length plus one growth-detection byte. Growing or changed inputs fail

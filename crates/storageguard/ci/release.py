@@ -296,6 +296,59 @@ def verify_optimization_inputs(assessment):
         require(sha256(source.read_bytes()) == expected_digest, f"optimization evidence is stale for {source_path}")
 
 
+def read_optimization_review(c):
+    path = PACKAGE / "evidence/optimization-assessment.json"
+    raw = path.read_bytes()
+    assessment = json.loads(raw)
+    require(type(assessment.get("retained_optimization")) is bool,
+            "optimization assessment must declare retained_optimization")
+    scope = assessment.get("adoption_scope")
+    require(isinstance(scope, dict) and scope, "optimization adoption_scope must be a nonempty object")
+    qualification = assessment.get("performance_qualification")
+    require(isinstance(qualification, str) and qualification.strip(),
+            "optimization performance_qualification must be nonempty text")
+    limits = assessment.get("limitations", [])
+    require(isinstance(limits, list) and all(isinstance(item, str) and item.strip() for item in limits),
+            "optimization limitations must be a list of nonempty strings")
+    source_url = f"https://github.com/{c['repository']}/blob/{c['head']}"
+    return assessment, {
+        "assessment_url": f"{source_url}/{path.as_posix()}",
+        "assessment_sha256": sha256(raw),
+        "adoption_scope": scope,
+        "performance_qualification": qualification,
+        "limitations": limits,
+    }
+
+
+def optimization_gate(review):
+    return {
+        "status": "passed",
+        "evidence": (
+            f"{review['assessment_url']}: this scoped gate records complete output and feature fidelity "
+            "in the tested workloads plus the independently reviewed measured gain identified in "
+            "optimization_review.adoption_scope. Source/test/helper hashes and native functional "
+            "acceptance are independently verified. It does not assert that every performance guard "
+            "passed or establish universal performance equivalence. Recorded qualification: "
+            + review["performance_qualification"]
+        ),
+    }
+
+
+def verify_optimization_receipt(c, receipt):
+    assessment, review = read_optimization_review(c)
+    require(receipt.get("retained_optimization") is assessment["retained_optimization"],
+            "release optimization retention differs from the reviewed assessment")
+    require(receipt.get("optimization_review") == review,
+            "release optimization qualification or assessment changed after verification")
+    limits = receipt.get("limitations")
+    require(isinstance(limits, list)
+            and all(item in limits for item in [review["performance_qualification"], *review["limitations"]]),
+            "release limitations omit the reviewed optimization qualification")
+    if assessment["retained_optimization"]:
+        require(receipt.get("checks", {}).get("optimization_equivalence") == optimization_gate(review),
+                "release optimization gate lost its reviewed scope or qualification")
+
+
 def verify(c):
     native = verify_native_jobs(c)
     project_workflow = verify_project_workflow(c)
@@ -304,7 +357,7 @@ def verify(c):
     baseline = git("rev-parse", "HEAD^")
     source_url = f"https://github.com/{c['repository']}/blob/{c['head']}"
     run_url = f"https://github.com/{c['repository']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-    assessment = json.loads((PACKAGE / "evidence/optimization-assessment.json").read_text())
+    assessment, optimization = read_optimization_review(c)
     verify_optimization_inputs(assessment)
     core = {}
     for name in ("shrink-anything", "fast-anything", "rust-anything", "google-migrate-to-rust"):
@@ -333,18 +386,17 @@ def verify(c):
             "publication": wiki},
     }
     if assessment["retained_optimization"]:
-        checks["optimization_equivalence"] = {
-            "status": "passed",
-            "evidence": f"{source_url}/{PACKAGE}/evidence/optimization-assessment.json and docs/PERFORMANCE.md: exact released baseline versus candidate on repeated interleaved complete workloads, full result equivalence, distribution and resource measurements, rejected approaches and explicit cold-scope limitations. Input manifest independently matches all current source/test/helper files; both native platform suites test the optimized release profile."
-        }
+        checks["optimization_equivalence"] = optimization_gate(optimization)
     receipt = {"schemaVersion": 6, "head": c["head"], "baseline": baseline, "lane": "high-risk",
                "scope": "StorageGuard native Rust storage/recovery CLI hardening and measured complete-workload optimization; Linux and Windows portable artifacts; no user-machine cleanup, installed deployment or Constellation GUI integration.",
                "hard_blockers": [], "retained_optimization": assessment["retained_optimization"], "core_tools": core,
                "checks": checks, "ci_run": run_url, "native_jobs": native, "project_workflow": project_workflow, "artifacts": artifacts,
+               "optimization_review": optimization,
                "limitations": ["Controlled StorageGuard workload measurements do not establish a universal hardware or backup-product speed ranking.",
                    "No full ACL, ADS, EFS, sparse-layout or system-image restoration certification.",
                    "Uncooperative filesystem writers must be quiescent for cleanup; no universal power-loss transaction guarantee.",
-                   "No automatic backend pruning, external tool installation, or fleet hook deployment."]}
+                   "No automatic backend pruning, external tool installation, or fleet hook deployment.",
+                   optimization["performance_qualification"], *optimization["limitations"]]}
     with RECEIPT.open("x", encoding="utf-8") as output:
         json.dump(receipt, output, indent=2)
         output.write("\n")
@@ -357,6 +409,7 @@ def publish(c):
     receipt = json.loads(RECEIPT.read_text())
     require(receipt["head"] == c["head"], "receipt does not match candidate")
     subprocess.run(["python3", "guidance/tools/release_checkout.py", "--receipt", str(RECEIPT), "--head", git("rev-parse", "HEAD")], check=True)
+    verify_optimization_receipt(c, receipt)
     if not eligible(c):
         return
     _, existing_tag = remote_version(c)

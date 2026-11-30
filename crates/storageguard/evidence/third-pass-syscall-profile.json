@@ -1,0 +1,1059 @@
+{
+  "schema_version": 1,
+  "scope": "One isolated cloud causal diagnostic: baseline/control crossed with stdout/report output, exactly four traces, using the original complete fixture and original file-content cache advice. No additional timing experiment or source variant.",
+  "outcome": "Full outputs and file contents match. Fixed policy-path validation adds metadata calls; source reads, output writes, and sync operations do not grow. This does not establish equal kernel CPU cost or resolve the cold performance guard.",
+  "cloud_provenance": {
+    "run_id": 46334350706,
+    "run_url": "https://github.com/Herbertofury/Athena/actions/runs/46334350706",
+    "job_id": 141571119664,
+    "job_conclusion": "success",
+    "run_attempt": 1,
+    "diagnostic_branch": "feat/storageguard-syscall-diagnostic",
+    "diagnostic_commit": "488d83530667c6f254edaa1c246f0081bfe7705f",
+    "diagnostic_branch_is_not_release_source": true,
+    "only_branch_change": ".github/workflows/storageguard.yml",
+    "workflow_sha256": "278cce183a0f9a3ae265cee9e1f65190f8a46d8a1100ea06bd691afb0dc79a4c",
+    "embedded_runner_sha256": "12210fc78b8abe6d94285032e34679d1ca678631853d44ddb767d9bb95a0151c",
+    "runner": "ubuntu-24.04",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "permissions": {
+      "contents": "read"
+    },
+    "checkout_action_commit": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "upload_action_commit": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "artifact_id": 15339022967,
+    "artifact_url": "https://github.com/Herbertofury/Athena/actions/runs/46334350706/artifacts/15339022967",
+    "artifact_zip_sha256": "759718e8148581780ecd26364db67d3c91400f974d8dc3c9f36f040ba10ab485",
+    "artifact_zip_bytes": 5027703,
+    "artifact_retention_days": 7,
+    "downloaded_zip_digest_matches_github": true,
+    "downloaded_receipt_references_verified": 77
+  },
+  "sources": {
+    "baseline_commit": "64c44c7becd7472e5e82a4fec07c559b74fdb691",
+    "baseline_tree": "c237a1d566bf89bba3ff6cad72b9aeba1f4807b0",
+    "current_commit": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "current_tree": "27eaa68483f226936acedd6029c4f57721b2bdba",
+    "current_public_tree_equals_local_selected_tree_at": "9a5e5f41a4d3ebc099fab39afa6048a093c668ce",
+    "baseline_inputs": {
+      "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+      "crates/storageguard/Cargo.lock": "9e793e5d8580591915892f95450cf7017addf9bb09bf030c70448615cf338c51",
+      "crates/storageguard/Cargo.toml": "e794330cd2bfb92bddba296232eee62c05536c17a967ae0b5b5a6446c60c6e15",
+      "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+      "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+      "crates/storageguard/ci/release.py": "ce800ad238ad6fec2c40800950a980a08b060d01aebd4e4b37fdcd0ce62ff0c8",
+      "crates/storageguard/ci/test_release.py": "5c44e87e57ef72102f4f120a89bcd252bd03502ae6e9cb3bbe2c61714953d650",
+      "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+      "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+      "crates/storageguard/src/backup.rs": "bb0301d038b589f0d1f0ced308c02200c5b62235b650288cc9a777cb7b3bad8c",
+      "crates/storageguard/src/config.rs": "1a7dc6933611a9241a562febb1f3ca5c787915cb7f0932fcd49c77aa8c7271ed",
+      "crates/storageguard/src/fsutil.rs": "e41282f84a52f0fcfbbb22e454a695367183624df4a0318d52357fa4a278a1f0",
+      "crates/storageguard/src/lib.rs": "6d4008fd90235f43bf8522b391111991189262fb2e95574742a0d08ccff99c22",
+      "crates/storageguard/src/main.rs": "7e2cb4d60f922ef5b0c14a386a141d3fb64462243e87ad745cf3436f6f0ddb54",
+      "crates/storageguard/src/plan.rs": "4bf55e1a1a63b9379e4190e2e8a09b9647bca3d1420674f02cde7729088c7210",
+      "crates/storageguard/src/scan.rs": "12e2f0a3402fe16249cd5be286585b65c5a43ccf6edf64bf4f39b740a3c147fb",
+      "crates/storageguard/src/tools.rs": "4408242e377afb56ce155b87c650d6afb426d71f8e835e4067a217e77294df0a",
+      "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+      "crates/storageguard/tests/backup_cli.rs": "0e92e69dd61e61e4f7854c6e83497e1959fea6cd3b0edf444f6ab233a072e3a9",
+      "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+      "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+      "crates/storageguard/tests/cli.rs": "ad20b165e18b8eb1f1007f2c1cf0ea927fd4dcc8b8c0d72de194e3e029a3bb96",
+      "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+      "crates/storageguard/tests/policy_io.rs": "34717be6962d15f87c3eaa2a50f6307948cb29895d8ae7c6441b8d98ff982019",
+      "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
+    },
+    "current_inputs": {
+      "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
+      "crates/storageguard/Cargo.lock": "9b9e44e4f68a7015842e6f449719a7eac687a7e97214707e37cfcc844c77a726",
+      "crates/storageguard/Cargo.toml": "20a3709cceb99ce0b41561839ba240ed2cadfe51edff4514c8d13ea9809e54ac",
+      "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+      "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+      "crates/storageguard/ci/release.py": "09ef1ec0daab12d396ddb5d297b8cc013e3ec7dd46526069959815dce5567629",
+      "crates/storageguard/ci/test_release.py": "6e8967045b2a69d36ee6c76c0de6b896979cef1188c0f34bda55f2ab8670ba0a",
+      "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+      "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
+      "crates/storageguard/src/backup.rs": "5552f58a4cd347f214aeaadaf80a94605428d0cd6e1b494729cc2d858e63e7c4",
+      "crates/storageguard/src/config.rs": "350662eb85f227f22ca92010413f5cca505e6c867bf92c8fd20e92eff87484c4",
+      "crates/storageguard/src/fsutil.rs": "57d5fafe80a40f09f37d688e3f711d623d33ac5d0dd88c708e02913ebd8323e3",
+      "crates/storageguard/src/lib.rs": "627590c6f2281d39c3913e6f8fb962f48ab547d5e4dd6334ee8628fc5dcd389a",
+      "crates/storageguard/src/main.rs": "cee2a666480344328dd49a78bc58b4dcea5da80839c106d2e258510b7399be88",
+      "crates/storageguard/src/native_path.rs": "d2ba8552bb6a10ab04216d85586d2c630277913394616c097b108b77899ff603",
+      "crates/storageguard/src/plan.rs": "08aba0bb2ddd58f31630770f8b944862fdb2e2b050ab31029aaba0f5b4442a9b",
+      "crates/storageguard/src/scan.rs": "d7414e2456b851e9e272c98338206ce6bb87f7f12d94982d917faf45a970e095",
+      "crates/storageguard/src/tools.rs": "bcebb3e2789b591867bbb319bff1c6423a025cc2536c739a386ba6721eff757a",
+      "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
+      "crates/storageguard/tests/backup_cli.rs": "d92d66c4af48162c1fe9388dde48f3752c1183d12cb98d825f616a6aaf3c8f70",
+      "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
+      "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
+      "crates/storageguard/tests/cli.rs": "34f7066c16d5b32e0041bf08b606935d38e173813f8eadb4a2e106a61a2589df",
+      "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
+      "crates/storageguard/tests/json_io.rs": "e6f919e02e44b49bdb729d907ef6e21dfe20d406f72968ce748dc6ffbaf2d2f6",
+      "crates/storageguard/tests/native_paths.rs": "1872be547025d7af0ac1f1ae19e37ea2c7a408374892cf846eb4ad69fe720b2d",
+      "crates/storageguard/tests/policy_io.rs": "fe573457651fa1d233764b5b222dbb15ff1e333473ffaa588e3e550a2ad6aaea",
+      "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
+    },
+    "baseline_inputs_file_sha256": "77ff38a06d96f6a6af941345b7e012cb3629e0a790e4d34a40edfd144f242cf1",
+    "current_inputs_file_sha256": "9a17665b93edca61bd02af0e570814db5bc7e7c983722f4dd58a775deec26a8f",
+    "inputs_verified_before_and_after": true
+  },
+  "build": {
+    "rust_toolchain": "1.100.1",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)\n",
+    "rustc_sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+    "cargo_sha256": "f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f",
+    "rustup_sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+    "same_release_profile": {
+      "lto": "fat",
+      "codegen-units": 1,
+      "strip": "debuginfo"
+    },
+    "command": [
+      "rustup",
+      "run",
+      "1.100.1",
+      "cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--bin",
+      "storageguard",
+      "--example",
+      "measure_process"
+    ],
+    "one_registered_baseline_worktree": true,
+    "shared_cargo_and_toolchain_cache": true,
+    "separate_target_directories": true,
+    "unexpected_compiler_or_profile_overrides": false,
+    "cloud_artifacts": {
+      "baseline": {
+        "artifact_filename": "binaries/storageguard-baseline",
+        "sha256": "0c842c905873d1481bed6c57678a6a24d18340665c458867468eb747101a6f9d",
+        "bytes": 2234744,
+        "version": "storageguard 0.2.0"
+      },
+      "control": {
+        "artifact_filename": "binaries/storageguard-control",
+        "sha256": "dd3e7ce59150c4de4488b08e88d2c02eb68b5b0da6ec0b0d00d937007187a6a7",
+        "bytes": 2312080,
+        "version": "storageguard 0.3.0"
+      }
+    },
+    "native_helpers": {
+      "baseline": {
+        "artifact_filename": "binaries/measure_process-baseline",
+        "sha256": "be0d0a728b3d1fe36b19e032f99d58e4987b239fafd4aaf32b9a929d3a98dcb8",
+        "bytes": 512648
+      },
+      "control": {
+        "artifact_filename": "binaries/measure_process-control",
+        "sha256": "b77c1f8bc0e0b6368a230732608e19f99fb80023e9bb99a2483fb77fae7e254f",
+        "bytes": 512552
+      }
+    },
+    "helper_source_sha256": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
+    "helpers_used_to_make_trace_speed_claims": false,
+    "distinct_local_measured_artifacts": {
+      "baseline": {
+        "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3",
+        "bytes": 2234104
+      },
+      "selected_control": {
+        "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+        "bytes": 2311440
+      },
+      "relationship": "Cloud sources are pinned to the same selected inputs. Cloud host artifacts differ and are not substituted for local binary identities or measured timing cohorts."
+    }
+  },
+  "strace": {
+    "version": "6.8",
+    "sha256": "28f957c227012de0b18d1bd7fff2d396cb693ea60ed8013be68de071e84b5001",
+    "bytes": 2087432,
+    "package": "strace\t6.8-0ubuntu2\tamd64",
+    "installed_binary_only": true,
+    "copyright_notice": {
+      "artifact_filename": "strace-copyright.txt",
+      "sha256": "40e4ca01654c733c06fabee65168da4c177117b1bd084f3a752bc8a989736e04",
+      "bytes": 1425
+    },
+    "license_notice_summary": "Installed Debian copyright notice states LGPL-2.1-or-later for strace and GPL-2.0-or-later for its test suite; full notice retained in artifact.",
+    "command_template": [
+      "strace",
+      "-f",
+      "-C",
+      "-yy",
+      "-ttt",
+      "-T",
+      "-s",
+      "512",
+      "-e",
+      "trace=%file,%desc,%memory,%process,fsync,fdatasync,getcwd,futex",
+      "-e",
+      "raw=read,write,pread64,pwrite64,readv,writev",
+      "-o",
+      "<TRACE>",
+      "--",
+      "<BASELINE_OR_CONTROL>",
+      "--config",
+      "<FIXTURE>/.storageguard.json",
+      "audit",
+      "--path",
+      "source",
+      "--hash",
+      "[--output <FRESH_REPORT_INSIDE_DEV_ROOT>]"
+    ]
+  },
+  "fixture": {
+    "driver_path": "crates/storageguard/ci/benchmark.py",
+    "driver_sha256": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+    "functions_reused_unchanged": [
+      "prepare",
+      "file_content_cold"
+    ],
+    "regular_files": 8200,
+    "manifest": {
+      "artifact_filename": "fixture-manifest.json",
+      "sha256": "2b85999ae63f153aff554b3b8b7ececa36992cde832f673282a1bb15a28fb466",
+      "bytes": 1447327
+    },
+    "files_membership_contents_policy_verified_before_and_after": true,
+    "cold_prep_before_each_trace": {
+      "method": "fsync+POSIX_FADV_DONTNEED",
+      "files_advised": 8200,
+      "whole_host_cache_cold": false
+    },
+    "trace_order": [
+      [
+        "baseline",
+        "stdout"
+      ],
+      [
+        "control",
+        "stdout"
+      ],
+      [
+        "control",
+        "report"
+      ],
+      [
+        "baseline",
+        "report"
+      ]
+    ],
+    "setup_scope": "Original baseline CLI fixture preparation and version queries were untraced setup; exactly four audits were traced.",
+    "output_lifecycle": "Fresh report paths inside the configured development root, outside the audited source selection; reports were compared byte-for-byte with stdout and unlinked after successful verification.",
+    "complete_stdout_and_each_report_bytes": 2048177,
+    "complete_output_sha256": "a3d5268100a3a68ff55f79daa7f18abe1aab273a52142bcec95be8bf460a0299",
+    "all_four_stdout_and_both_report_byte_sequences_equal": true,
+    "cross_environment_output_identity_claimed": false
+  },
+  "runs": [
+    {
+      "name": "baseline-stdout",
+      "exit_code": 0,
+      "complete_output_bytes_equal": true,
+      "aggregate_syscall_counts": {
+        "statx": 21258,
+        "read": 8970,
+        "openat2": 4192,
+        "close": 4277,
+        "getdents64": 144,
+        "openat": 80,
+        "readlink": 50,
+        "brk": 26,
+        "fcntl": 42,
+        "write": 62,
+        "mremap": 3,
+        "mmap": 18,
+        "mprotect": 8,
+        "munmap": 5,
+        "getcwd": 1,
+        "fstat": 4,
+        "poll": 1,
+        "pread64": 2,
+        "access": 1,
+        "execve": 1,
+        "clone3": 1
+      },
+      "aggregate_error_counts": {
+        "readlink": 50,
+        "access": 1
+      },
+      "aggregate_total_calls": 39146,
+      "io_by_role": {
+        "other:read": {
+          "calls": 7,
+          "requested_known_bytes": 6304,
+          "returned_bytes": 6304,
+          "errors": 0,
+          "request_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1",
+          "return_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1"
+        },
+        "policy:read": {
+          "calls": 2,
+          "requested_known_bytes": 131072,
+          "returned_bytes": 614,
+          "errors": 0,
+          "request_histogram_sha256": "1b7363fd1c11acbf42cd551aff3b0c7630ad55115256c1ef2b5ccdb91bb08c25",
+          "return_histogram_sha256": "0d9b9f7c8e3d4d4968043a92110478fc14648ae035e32931bd8312a57044bdef"
+        },
+        "source:read": {
+          "calls": 8963,
+          "requested_known_bytes": 50884611,
+          "returned_bytes": 50880512,
+          "errors": 0,
+          "request_histogram_sha256": "853345fe1630996bb58c9d8296762549b807cab95ecf997050a5e7a078829496",
+          "return_histogram_sha256": "27282f5e4f86c129a8bae2fc20756cfea47191d6091d057c6733cdd432bb4ee5"
+        },
+        "stdout:write": {
+          "calls": 62,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19",
+          "return_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19"
+        }
+      },
+      "trace": {
+        "artifact_filename": "baseline-stdout.strace.log",
+        "sha256": "82063a0432981d70918723a80e9e23323c6f8790607fa8fe33e8568843edb0fb",
+        "bytes": 11043533
+      },
+      "counts": {
+        "artifact_filename": "baseline-stdout.counts.json",
+        "sha256": "4aefbdc0a5a3f588b2d65dc5a47046ea5bf1191aac322da092842b4e02488a64",
+        "bytes": 8188
+      },
+      "stdout": {
+        "artifact_filename": "baseline-stdout.stdout.json",
+        "sha256": "a3d5268100a3a68ff55f79daa7f18abe1aab273a52142bcec95be8bf460a0299",
+        "bytes": 2048177
+      },
+      "stderr": {
+        "artifact_filename": "baseline-stdout.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "name": "control-stdout",
+      "exit_code": 0,
+      "complete_output_bytes_equal": true,
+      "aggregate_syscall_counts": {
+        "statx": 21269,
+        "read": 8970,
+        "openat2": 4192,
+        "close": 4277,
+        "getdents64": 144,
+        "openat": 80,
+        "readlink": 60,
+        "brk": 23,
+        "fcntl": 42,
+        "mmap": 18,
+        "execve": 1,
+        "mprotect": 8,
+        "mremap": 3,
+        "clone3": 1,
+        "munmap": 5,
+        "fstat": 4,
+        "pread64": 2,
+        "getcwd": 2,
+        "poll": 1,
+        "access": 1,
+        "write": 62
+      },
+      "aggregate_error_counts": {
+        "readlink": 60,
+        "access": 1
+      },
+      "aggregate_total_calls": 39165,
+      "io_by_role": {
+        "other:read": {
+          "calls": 7,
+          "requested_known_bytes": 6304,
+          "returned_bytes": 6304,
+          "errors": 0,
+          "request_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1",
+          "return_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1"
+        },
+        "policy:read": {
+          "calls": 2,
+          "requested_known_bytes": 616,
+          "returned_bytes": 614,
+          "errors": 0,
+          "request_histogram_sha256": "841ada0dea2053f727473034b2e70a5f71b4e6a6132db538804b3d94139aeaf7",
+          "return_histogram_sha256": "0d9b9f7c8e3d4d4968043a92110478fc14648ae035e32931bd8312a57044bdef"
+        },
+        "source:read": {
+          "calls": 8963,
+          "requested_known_bytes": 50884611,
+          "returned_bytes": 50880512,
+          "errors": 0,
+          "request_histogram_sha256": "853345fe1630996bb58c9d8296762549b807cab95ecf997050a5e7a078829496",
+          "return_histogram_sha256": "27282f5e4f86c129a8bae2fc20756cfea47191d6091d057c6733cdd432bb4ee5"
+        },
+        "stdout:write": {
+          "calls": 62,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19",
+          "return_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19"
+        }
+      },
+      "trace": {
+        "artifact_filename": "control-stdout.strace.log",
+        "sha256": "bc26d4bf52b70dbf717cbc04171a5179a247b4790bd6624769fb98da762e37e8",
+        "bytes": 11048821
+      },
+      "counts": {
+        "artifact_filename": "control-stdout.counts.json",
+        "sha256": "5782760f4e4a82c1f40490f6fe09ba51bb39d2da7fe9b6969258573201a1ffb1",
+        "bytes": 8191
+      },
+      "stdout": {
+        "artifact_filename": "control-stdout.stdout.json",
+        "sha256": "a3d5268100a3a68ff55f79daa7f18abe1aab273a52142bcec95be8bf460a0299",
+        "bytes": 2048177
+      },
+      "stderr": {
+        "artifact_filename": "control-stdout.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    },
+    {
+      "name": "control-report",
+      "exit_code": 0,
+      "complete_output_bytes_equal": true,
+      "aggregate_syscall_counts": {
+        "statx": 21499,
+        "read": 8972,
+        "openat2": 4247,
+        "close": 4346,
+        "getdents64": 144,
+        "write": 94,
+        "openat": 85,
+        "readlink": 132,
+        "fcntl": 51,
+        "brk": 25,
+        "mmap": 18,
+        "munmap": 5,
+        "mprotect": 8,
+        "mremap": 3,
+        "getcwd": 4,
+        "fstat": 4,
+        "poll": 1,
+        "pread64": 2,
+        "access": 1,
+        "execve": 1,
+        "flock": 1,
+        "fsync": 2,
+        "mkdirat": 1,
+        "clone3": 1
+      },
+      "aggregate_error_counts": {
+        "statx": 6,
+        "readlink": 132,
+        "access": 1,
+        "mkdirat": 1
+      },
+      "aggregate_total_calls": 39647,
+      "io_by_role": {
+        "other:read": {
+          "calls": 7,
+          "requested_known_bytes": 6304,
+          "returned_bytes": 6304,
+          "errors": 0,
+          "request_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1",
+          "return_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1"
+        },
+        "policy:read": {
+          "calls": 4,
+          "requested_known_bytes": 1232,
+          "returned_bytes": 1228,
+          "errors": 0,
+          "request_histogram_sha256": "4f1c2997bc751d554c49589a7f1d688cf473764d18c343ac7d6d67e861920ecd",
+          "return_histogram_sha256": "b1206ff4c9375513ad735e6a77181f8db4eefb71168e81032853cb1ed7833d2e"
+        },
+        "source:read": {
+          "calls": 8963,
+          "requested_known_bytes": 50884611,
+          "returned_bytes": 50880512,
+          "errors": 0,
+          "request_histogram_sha256": "853345fe1630996bb58c9d8296762549b807cab95ecf997050a5e7a078829496",
+          "return_histogram_sha256": "27282f5e4f86c129a8bae2fc20756cfea47191d6091d057c6733cdd432bb4ee5"
+        },
+        "report:write": {
+          "calls": 32,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "39493ea9b5f7ace309b455c5f953f38cd54ddfa445bfc7c6f06e5877ad4bf951",
+          "return_histogram_sha256": "39493ea9b5f7ace309b455c5f953f38cd54ddfa445bfc7c6f06e5877ad4bf951"
+        },
+        "stdout:write": {
+          "calls": 62,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19",
+          "return_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19"
+        }
+      },
+      "trace": {
+        "artifact_filename": "control-report.strace.log",
+        "sha256": "e267206e1dc079d07622ce1b7c37877c15c33185a02d7055bf9052951ef59130",
+        "bytes": 11161693
+      },
+      "counts": {
+        "artifact_filename": "control-report.counts.json",
+        "sha256": "2c69b788d2969be90dccc18ecca7870d2bacc0ad3ae315ea9d6c8d7ce2f37acf",
+        "bytes": 11963
+      },
+      "stdout": {
+        "artifact_filename": "control-report.stdout.json",
+        "sha256": "a3d5268100a3a68ff55f79daa7f18abe1aab273a52142bcec95be8bf460a0299",
+        "bytes": 2048177
+      },
+      "stderr": {
+        "artifact_filename": "control-report.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "output_order": [
+        {
+          "event": "source_read_last",
+          "parsed_sequence": 39167,
+          "raw_trace_line": 39181
+        },
+        {
+          "event": "policy_read_last",
+          "parsed_sequence": 39298,
+          "raw_trace_line": 39312
+        },
+        {
+          "event": "report_open_first",
+          "parsed_sequence": 39538,
+          "raw_trace_line": 39552
+        },
+        {
+          "event": "report_write_first",
+          "parsed_sequence": 39542,
+          "raw_trace_line": 39556
+        },
+        {
+          "event": "report_write_last",
+          "parsed_sequence": 39573,
+          "raw_trace_line": 39587
+        },
+        {
+          "event": "report_fsync_first",
+          "parsed_sequence": 39574,
+          "raw_trace_line": 39588
+        },
+        {
+          "event": "parent_directory_fsync",
+          "parsed_sequence": 39579,
+          "raw_trace_line": 39593
+        },
+        {
+          "event": "stdout_write_first",
+          "parsed_sequence": 39584,
+          "raw_trace_line": 39598
+        },
+        {
+          "event": "stdout_write_last",
+          "parsed_sequence": 39645,
+          "raw_trace_line": 39659
+        }
+      ]
+    },
+    {
+      "name": "baseline-report",
+      "exit_code": 0,
+      "complete_output_bytes_equal": true,
+      "aggregate_syscall_counts": {
+        "statx": 21477,
+        "read": 8972,
+        "openat2": 4247,
+        "close": 4346,
+        "getdents64": 144,
+        "write": 94,
+        "readlink": 112,
+        "openat": 85,
+        "fcntl": 51,
+        "brk": 27,
+        "fsync": 2,
+        "mremap": 3,
+        "mmap": 18,
+        "mprotect": 8,
+        "munmap": 5,
+        "clone3": 1,
+        "getcwd": 2,
+        "fstat": 4,
+        "poll": 1,
+        "pread64": 2,
+        "access": 1,
+        "execve": 1,
+        "flock": 1,
+        "mkdirat": 1
+      },
+      "aggregate_error_counts": {
+        "statx": 6,
+        "readlink": 112,
+        "access": 1,
+        "mkdirat": 1
+      },
+      "aggregate_total_calls": 39605,
+      "io_by_role": {
+        "other:read": {
+          "calls": 7,
+          "requested_known_bytes": 6304,
+          "returned_bytes": 6304,
+          "errors": 0,
+          "request_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1",
+          "return_histogram_sha256": "a0ba74bdaff0b61a1e315d3dbc4f3a619ce23b737122a559f5109553f641edb1"
+        },
+        "policy:read": {
+          "calls": 4,
+          "requested_known_bytes": 262144,
+          "returned_bytes": 1228,
+          "errors": 0,
+          "request_histogram_sha256": "f3463bca5a41c3e9436dc151ecd79c86624f1edc58b352ab11301be461997cc2",
+          "return_histogram_sha256": "b1206ff4c9375513ad735e6a77181f8db4eefb71168e81032853cb1ed7833d2e"
+        },
+        "source:read": {
+          "calls": 8963,
+          "requested_known_bytes": 50884611,
+          "returned_bytes": 50880512,
+          "errors": 0,
+          "request_histogram_sha256": "853345fe1630996bb58c9d8296762549b807cab95ecf997050a5e7a078829496",
+          "return_histogram_sha256": "27282f5e4f86c129a8bae2fc20756cfea47191d6091d057c6733cdd432bb4ee5"
+        },
+        "report:write": {
+          "calls": 32,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "39493ea9b5f7ace309b455c5f953f38cd54ddfa445bfc7c6f06e5877ad4bf951",
+          "return_histogram_sha256": "39493ea9b5f7ace309b455c5f953f38cd54ddfa445bfc7c6f06e5877ad4bf951"
+        },
+        "stdout:write": {
+          "calls": 62,
+          "requested_known_bytes": 2048177,
+          "returned_bytes": 2048177,
+          "errors": 0,
+          "request_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19",
+          "return_histogram_sha256": "7807c1c6a9f5102e9551b49cc1eefc7f2d8fabe31d478d9ddd48fad1f6042d19"
+        }
+      },
+      "trace": {
+        "artifact_filename": "baseline-report.strace.log",
+        "sha256": "d79a545c5315b7df23d4ea6cb028f811051e5678e279c32bd2ffeeed37689e0e",
+        "bytes": 11150774
+      },
+      "counts": {
+        "artifact_filename": "baseline-report.counts.json",
+        "sha256": "1f0dddfbdd7eab25a9a85a2fb5923d8fd76526f9ebbb44252f389cfe19822e5f",
+        "bytes": 11966
+      },
+      "stdout": {
+        "artifact_filename": "baseline-report.stdout.json",
+        "sha256": "a3d5268100a3a68ff55f79daa7f18abe1aab273a52142bcec95be8bf460a0299",
+        "bytes": 2048177
+      },
+      "stderr": {
+        "artifact_filename": "baseline-report.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "output_order": [
+        {
+          "event": "source_read_last",
+          "parsed_sequence": 39147,
+          "raw_trace_line": 39160
+        },
+        {
+          "event": "policy_read_last",
+          "parsed_sequence": 39278,
+          "raw_trace_line": 39291
+        },
+        {
+          "event": "report_open_first",
+          "parsed_sequence": 39496,
+          "raw_trace_line": 39509
+        },
+        {
+          "event": "report_write_first",
+          "parsed_sequence": 39500,
+          "raw_trace_line": 39513
+        },
+        {
+          "event": "report_write_last",
+          "parsed_sequence": 39531,
+          "raw_trace_line": 39544
+        },
+        {
+          "event": "report_fsync_first",
+          "parsed_sequence": 39532,
+          "raw_trace_line": 39545
+        },
+        {
+          "event": "parent_directory_fsync",
+          "parsed_sequence": 39537,
+          "raw_trace_line": 39550
+        },
+        {
+          "event": "stdout_write_first",
+          "parsed_sequence": 39542,
+          "raw_trace_line": 39555
+        },
+        {
+          "event": "stdout_write_last",
+          "parsed_sequence": 39603,
+          "raw_trace_line": 39616
+        }
+      ]
+    }
+  ],
+  "comparisons": {
+    "stdout:control-minus-baseline": {
+      "aggregate_syscall_count_delta": {
+        "brk": -3,
+        "getcwd": 1,
+        "readlink": 10,
+        "statx": 11
+      },
+      "io_delta": {
+        "other:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "policy:read": {
+          "calls": 0,
+          "requested_known_bytes": -130456,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "source:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "stdout:write": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        }
+      }
+    },
+    "report:control-minus-baseline": {
+      "aggregate_syscall_count_delta": {
+        "brk": -2,
+        "getcwd": 2,
+        "readlink": 20,
+        "statx": 22
+      },
+      "io_delta": {
+        "other:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "policy:read": {
+          "calls": 0,
+          "requested_known_bytes": -260912,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "report:write": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "source:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "stdout:write": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        }
+      }
+    },
+    "baseline:report-minus-stdout": {
+      "aggregate_syscall_count_delta": {
+        "brk": 1,
+        "close": 69,
+        "fcntl": 9,
+        "flock": 1,
+        "fsync": 2,
+        "getcwd": 1,
+        "mkdirat": 1,
+        "openat": 5,
+        "openat2": 55,
+        "read": 2,
+        "readlink": 62,
+        "statx": 219,
+        "write": 32
+      },
+      "io_delta": {
+        "other:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "policy:read": {
+          "calls": 2,
+          "requested_known_bytes": 131072,
+          "unknown_request_calls": 0,
+          "returned_bytes": 614,
+          "errors": 0
+        },
+        "report:write": {
+          "calls": 32,
+          "requested_known_bytes": 2048177,
+          "unknown_request_calls": 0,
+          "returned_bytes": 2048177,
+          "errors": 0
+        },
+        "source:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "stdout:write": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        }
+      }
+    },
+    "control:report-minus-stdout": {
+      "aggregate_syscall_count_delta": {
+        "brk": 2,
+        "close": 69,
+        "fcntl": 9,
+        "flock": 1,
+        "fsync": 2,
+        "getcwd": 2,
+        "mkdirat": 1,
+        "openat": 5,
+        "openat2": 55,
+        "read": 2,
+        "readlink": 72,
+        "statx": 230,
+        "write": 32
+      },
+      "io_delta": {
+        "other:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "policy:read": {
+          "calls": 2,
+          "requested_known_bytes": 616,
+          "unknown_request_calls": 0,
+          "returned_bytes": 614,
+          "errors": 0
+        },
+        "report:write": {
+          "calls": 32,
+          "requested_known_bytes": 2048177,
+          "unknown_request_calls": 0,
+          "returned_bytes": 2048177,
+          "errors": 0
+        },
+        "source:read": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        },
+        "stdout:write": {
+          "calls": 0,
+          "requested_known_bytes": 0,
+          "unknown_request_calls": 0,
+          "returned_bytes": 0,
+          "errors": 0
+        }
+      }
+    }
+  },
+  "findings": {
+    "source_read_calls_and_full_request_return_histograms_equal": true,
+    "stdout_write_calls_and_full_request_return_histograms_equal": true,
+    "report_write_calls_and_full_request_return_histograms_equal": true,
+    "added_metadata_calls": {
+      "stdout": {
+        "getcwd": 1,
+        "readlink": 10,
+        "statx": 11
+      },
+      "report": {
+        "getcwd": 2,
+        "readlink": 20,
+        "statx": 22
+      }
+    },
+    "causal_scope": "Trace paths and source inspection identify a policy-path normalization/canonicalization walk at Config::load: one additional walk before the audit and another for the existing policy recheck before report creation. This is fixed per policy load and path depth, not an added per-inventory-entry pass.",
+    "metadata_stage_counts": {
+      "baseline-stdout": {
+        "before_first_source_read": {
+          "statx": 131,
+          "getcwd": 1,
+          "readlink": 50
+        },
+        "first_through_last_source_read": {
+          "statx": 21120
+        },
+        "after_last_source_read": {
+          "statx": 7
+        }
+      },
+      "control-stdout": {
+        "before_first_source_read": {
+          "statx": 142,
+          "getcwd": 2,
+          "readlink": 60
+        },
+        "first_through_last_source_read": {
+          "statx": 21120
+        },
+        "after_last_source_read": {
+          "statx": 7
+        }
+      },
+      "control-report": {
+        "before_first_source_read": {
+          "statx": 183,
+          "getcwd": 2,
+          "readlink": 71
+        },
+        "first_through_last_source_read": {
+          "statx": 21120
+        },
+        "after_last_source_read": {
+          "statx": 196,
+          "getcwd": 2,
+          "readlink": 61
+        }
+      },
+      "baseline-report": {
+        "before_first_source_read": {
+          "statx": 172,
+          "getcwd": 1,
+          "readlink": 61
+        },
+        "first_through_last_source_read": {
+          "statx": 21120
+        },
+        "after_last_source_read": {
+          "statx": 185,
+          "getcwd": 1,
+          "readlink": 51
+        }
+      }
+    },
+    "allocator_calls": "Control uses three fewer brk calls in stdout mode and two fewer in report mode in these traces; mmap, mremap, mprotect and munmap counts match. This is descriptive only, not an allocation-cost or memory-footprint claim.",
+    "policy_reader": "Each load still returns all 614 policy bytes in two reads. Total requested capacities decrease from 131072 to 616 bytes per load; returned bytes and call counts do not change. Requested capacity is not bytes consumed.",
+    "synchronization": "Both report cases write the report, fsync that file, fsync its parent directory, then write stdout. Each has exactly two fsync calls and no fdatasync calls.",
+    "explanation_limit": "These traces show no added scan, read, write, open, or sync volume that explains the earlier large cold CPU increase. They do not measure the untraced CPU cost of the fixed metadata work or prove that the prior cost was noise."
+  },
+  "parser_quality": {
+    "unparsed_calls": 0,
+    "unfinished_calls_remaining": 0,
+    "unattributed_io_calls": 0,
+    "unknown_requested_byte_calls": 0,
+    "only_aggregate_vs_parsed_differences": {
+      "exit_group": {
+        "aggregate": 0,
+        "parsed_complete": 1
+      },
+      "futex": {
+        "aggregate": 0,
+        "parsed_complete": 1
+      }
+    },
+    "difference_reason": "Each raw stream contains one nonreturning exit_group and one waiting signal-handler futex resumed with an unknown termination result. strace excludes these from its aggregate completion counts; the parser records their raw terminal records. All four traces have the same discrepancy.",
+    "only_one_target_exec_per_trace": true,
+    "io_histogram_digest_encoding": "SHA256 of UTF-8 JSON with keys sorted, separators comma/colon, ensure_ascii false, and no trailing newline; each histogram maps decimal byte-size strings to exact call counts."
+  },
+  "original_local_attempt": {
+    "receipt_sha256": "0e3038cea3da6379044b48481f477d830cf5889e820f9e4da7ac818f89d9a102",
+    "planned_traces": 4,
+    "instrumentation_attempts": 1,
+    "successful_target_executions_observed": 0,
+    "trace_bytes": 0,
+    "stdout_bytes": 0,
+    "failure": "Runtime prohibited PTRACE_TRACEME/PTRACE_SETOPTIONS with Operation not permitted before a target trace or audit output was produced.",
+    "remaining_local_cases_not_attempted": 3,
+    "permission_workaround_attempted": false
+  },
+  "raw_evidence": {
+    "receipt.json": {
+      "sha256": "f1aecbbe2110d98bfbd43036678bb5839af00227f08d3581c237cd5cff40637d",
+      "bytes": 36413
+    },
+    "comparison.json": {
+      "sha256": "cd32b6beb5735a1ae769cc720490fd2df921e003411ea14c9bd28066e35688aa",
+      "bytes": 5029
+    },
+    "cloud_syscall_runner.py": {
+      "sha256": "12210fc78b8abe6d94285032e34679d1ca678631853d44ddb767d9bb95a0151c",
+      "bytes": 32003
+    },
+    "workflow.yml": {
+      "sha256": "278cce183a0f9a3ae265cee9e1f65190f8a46d8a1100ea06bd691afb0dc79a4c",
+      "bytes": 38453
+    },
+    "source-inputs-control.json": {
+      "sha256": "9a17665b93edca61bd02af0e570814db5bc7e7c983722f4dd58a775deec26a8f",
+      "bytes": 3095
+    },
+    "source-inputs-baseline.json": {
+      "sha256": "77ff38a06d96f6a6af941345b7e012cb3629e0a790e4d34a40edfd144f242cf1",
+      "bytes": 2758
+    }
+  },
+  "interpretation_limits": [
+    "Raw strace timestamps, syscall durations, and summary time columns are instrumentation artifacts, not benchmark results or speed claims.",
+    "One trace per version/output combination is a causal diagnostic, not a statistical performance-equivalence test.",
+    "Equal syscall counts, histograms and file output do not prove equal kernel CPU cost, cache state, scheduling, allocation cost or population latency.",
+    "The earlier adverse warm/cold observations remain retained. The separate same-binary control leaves material positive CPU costs within its interval; cold wall/CPU relative cost remains uncertain.",
+    "This evidence does not certify all performance guards, universal no-regression, faster-everywhere behavior, or zero artifact cost.",
+    "No performance repair was adopted on the basis of these traced times. No further local timing or source variant was introduced."
+  ],
+  "receipt_generator_sha256": "774b67801ec13a56810e606088a1e391f77ac0eaa2d204e84ab36df12b837b3b"
+}

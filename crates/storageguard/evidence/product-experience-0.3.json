@@ -1,0 +1,793 @@
+{
+  "schemaVersion": 1,
+  "surface": "StorageGuard 0.3.0 native Linux CLI: first use, editable settings, read-only receipt inspection, capture previews and explicit worker lifecycle",
+  "entryPoints": [
+    "storageguard --help",
+    "storageguard tools list",
+    "storageguard --config POLICY receipt RECEIPT",
+    "crates/storageguard/README.md"
+  ],
+  "journeys": [
+    "Follow a missing-policy error through discoverable help, explicit initialization and complete native audit",
+    "Add and remove a cleanup exclusion across separate processes, observe its actual effect, and restore the setting",
+    "Quarantine an authorized synthetic batch, inspect its receipt while the cooperative lock is held, and restore its exact bytes",
+    "Preview raw tool/backup capture paths without activation, explicitly execute a worker, cancel it and persist its off state"
+  ],
+  "artifact": {
+    "version": "0.3.0",
+    "binarySha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46",
+    "binaryBytes": 2311440,
+    "testedRuntimeCommit": "928ea4959581114f32a529b9010d23f259e410b5",
+    "sourceEquivalentPublicCheckpoint": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "sourceInputHashesReference": "crates/storageguard/evidence/third-pass-validation.json#/acceptance/source_inputs_sha256"
+  },
+  "acceptanceScope": {
+    "host": "Linux native final release executable",
+    "input": "Direct subprocess argument vectors; no shell interpolation or interactive account requirement",
+    "localAcceptance": "passed",
+    "nativeWindowsRuntime": "not established by this walkthrough",
+    "cloudPublication": "not established by this walkthrough",
+    "startupMeasurements": "Independent selected startup-catalog evidence is linked; no timing experiment was performed by this walkthrough.",
+    "performanceAcceptance": "Qualified separately: these functional passes do not establish that every protected performance guard passed."
+  },
+  "checks": {
+    "firstUseInvalidHelpInitAudit": true,
+    "changedControlHelpCheckedBeforeActivation": true,
+    "policyFreeCatalogEntries": 18,
+    "exclusionAddRemovePersistAcrossProcesses": true,
+    "exclusionChangesActualInventory": true,
+    "settingRestoredWithoutUnrelatedChanges": true,
+    "quarantineRestoreExactBytes": true,
+    "protectedAndUnselectedSentinelsUnchanged": true,
+    "receiptInspectionAndHelpWorkWhileLockHeld": true,
+    "receiptInspectionLeavesAllFixtureBytesUnchanged": true,
+    "toolAndBackupRawPreviewsCreateNoFilesOrWorker": true,
+    "backupPreviewShowsExactLiveCaptureExclusions": true,
+    "explicitWorkerExecutesAndCompleteRawCaptureMatches": true,
+    "sigintCancelsOwnedWorkerAndDescendant": true,
+    "workerUnbindPersistsAndPreventsFurtherInvocation": true,
+    "nativeCatalogAndGateRemainUsableAfterCancellation": true,
+    "optionalWorkerPreviewInvocations": 0,
+    "optionalWorkerExplicitInvocations": 2,
+    "workerAndDescendantFinalStates": {
+      "worker": "absent",
+      "descendant": "absent"
+    },
+    "successfulWalkthroughCommandExecutions": 38,
+    "walkthroughAttemptsForSelectedArtifact": 1,
+    "completedPayloadFiles": 2,
+    "independentProtectedAndUnselectedSentinels": 2,
+    "priorWalkthroughPreserved": true
+  },
+  "directAccess": {
+    "policyFreeHelpCommands": 1,
+    "policyFreeCatalogCommands": 1,
+    "configuredReceiptInspectionCommands": 1,
+    "configuredCapturePreviewCommands": 1,
+    "firstUseRecoveryCoreCommands": [
+      "audit (missing-policy error)",
+      "init --help",
+      "init --project NAME --dev-root PATH --backup-root PATH",
+      "audit --path . --hash"
+    ],
+    "firstUseRecoveryCoreCommandCount": 4,
+    "coreCommandSequencesInCompleteLog": [
+      2,
+      4,
+      9,
+      10
+    ],
+    "additionalHelpChecks": "Independent control-help and catalog probes are retained in the full execution log; they are not mandatory setup steps",
+    "startupComparisonReference": "crates/storageguard/evidence/third-pass-performance.json"
+  },
+  "configurationCoverage": {
+    "addRemovePersistsAcrossNewProcesses": true,
+    "changedScopeVisibleInAudit": true,
+    "restoredSettingEqualsOriginalPolicy": true,
+    "optionalBindingCanBeRemoved": true,
+    "offStateStartsNoWorker": true,
+    "exceptions": "Essential recovery, exact-batch authorization and failure feedback are retained; optional workers are controlled by binding/unbinding and explicit execution"
+  },
+  "proof": {
+    "privateCompleteExecutionLogSha256": "fe4fdae1c19e96be9e687616cb9ad5238876158c0ef345a286009ff109009d0c",
+    "privateWalkthroughProofSha256": "1910eccb7d442169c55b568b94eb85b16d646e77de4f6423702f28daad15abdf",
+    "privateWalkthroughScriptSha256": "df94133f5c22685e7e1c31cc6705e9a745c99b3c12883d17ea1927acb9bb8a5b",
+    "selectedAcceptanceCompleteBeforeFixtureCreation": true,
+    "selectedBinaryAndBackendHashesCheckedBeforeAndAfterWalkthrough": true,
+    "reusedFullAcceptance": {
+      "manifestSha256": "2e17e2ba387cf986941d579d18cdc7540621398184cfa86d55ecf96fdffcfe20",
+      "allCommandsReturnedZero": true,
+      "commandCount": 10,
+      "publicEvidence": "crates/storageguard/evidence/third-pass-validation.json"
+    },
+    "reusedRealRusticReceiptSha256": "02649a3f20c833bc3ad21c26b2f7702289beac9a8ebc816e9192a815c96797cb",
+    "reusedRealResticReceiptSha256": "38f009c84590a2220288825f88d79baf1800fb7b87c9480ab916e2978729e304",
+    "bothReusedBackendReceiptsMatchFinalBinary": true,
+    "fixturePayloadSha256": {
+      "output/payload.bin": "10fc3c51a152e90e5b90319b601d92ccf37290ef53c35ff92507687d8a911a08",
+      "output/nested/text.txt": "5fd51a275833125c418bc2aa6624c3877d12f58aff2d89abc2fc2623ab427c19"
+    },
+    "sentinelSha256": {
+      "output/protected/keep.bin": "fb23abef99b28d640b8b06d8636609ba23744194dac476ea6efb82df5434f37a",
+      "source/keep.txt": "f4e89cc32e3bff91695ddba18e5054d948062a69a5282a2f51d8cb933f08cbf4"
+    },
+    "priorWalkthroughPreservedFileSha256": {
+      "walkthrough.py": "a8560056a0d6007799dada7a9d1f01378db25ba2815d2a9b0cac3461f2aca589",
+      "commands.json": "e4ba19ddcf1ba7f58c6fa9e6a2353dc508c7545f396c571700149a9514caba04",
+      "walkthrough-proof.json": "5b2f75020b81dba63efa0d4bb31c1f5a161527e01a699137bb62b6597b8b6f6b",
+      "product-experience-0.3.json": "266f8dacb9f7b4bd5b3cf2542d8de7fad8f60b99c271872a1fa841924ab89c61"
+    },
+    "guideSha256": {
+      "crates/storageguard/README.md": "4def422f3e841c919753bb1d35a2811e2492239b410f3812345f63ce226278fa",
+      "crates/storageguard/docs/RELEASE.md": "b9cd71e5e8357a928a6cc98130838aea5801e961a112db393afa6181c9fd4fa6",
+      "crates/storageguard/docs/BACKUP-RESEARCH.md": "9d213543b5328677f36df93b77e27446b16dbb2e869ff5e501bd7707800b3276",
+      "wiki/StorageGuard.md": "e46ac377558e72804a9942e8ae6a7c0ba694a63208943a0f110a59f1de3fbd86"
+    }
+  },
+  "pillars": {
+    "usability": {
+      "status": "passed",
+      "check": "Recover from the actual first-use error using the indicated help and initialization, finish a complete audit and restore an exact synthetic quarantine batch without changing protected or unselected sentinels",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience-0.3.json#/checks",
+        "crates/storageguard/evidence/product-experience-0.3.json#/directAccess",
+        "crates/storageguard/README.md"
+      ]
+    },
+    "usefulness": {
+      "status": "passed",
+      "check": "Deliver actionable exclusion scope, a complete recorded cleanup result available during a held operation lock, and exact restored payload bytes; reuse independently completed real backend proofs bound to this same final binary",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience-0.3.json#/checks",
+        "crates/storageguard/evidence/product-experience-0.3.json#/proof",
+        "crates/storageguard/evidence/third-pass-validation.json"
+      ]
+    },
+    "interactability": {
+      "status": "passed",
+      "check": "Exercise settings add/remove across separate invocations, actual inventory effects, settings restoration, receipt inspection, quarantine/restore, raw-output preview, explicit execution, cancellation and persisted unbinding",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience-0.3.json#/checks",
+        "crates/storageguard/evidence/product-experience-0.3.json#/configurationCoverage"
+      ]
+    },
+    "helpfulness": {
+      "status": "passed",
+      "check": "Read the new receipt and raw-capture help before activation, follow the missing-policy recovery action, prove preview creates no output or worker, and separately prove SIGINT stops the owned worker and descendant while native discovery remains usable",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience-0.3.json#/checks",
+        "crates/storageguard/README.md",
+        "crates/storageguard/docs/BACKUP-RESEARCH.md"
+      ]
+    },
+    "instantAccess": {
+      "status": "passed",
+      "check": "Reach native help, the complete policy-free catalog and a configured receipt directly, with no account, backend activation or extra status-building step",
+      "firstAction": "Run native help or tools list directly",
+      "steps": 1,
+      "comparison": "Help, catalog and configured receipt inspection each take one direct invocation. The policy-free catalog remains usable after worker cancellation. Selected startup-catalog measurements are linked to separate performance evidence; this walkthrough makes no latency or speed claim and does not resolve the separately qualified cold-audit performance comparison.",
+      "evidence": [
+        "crates/storageguard/evidence/product-experience-0.3.json#/directAccess",
+        "crates/storageguard/evidence/third-pass-performance.json"
+      ]
+    }
+  },
+  "limits": [
+    "Synthetic Linux CLI proof; no human-user study, user-machine cleanup, GUI integration or native Windows runtime claim.",
+    "The optional process-control worker is a clearly identified synthetic fixture; actual Rustic and Restic behavior reuses matching final-binary receipts.",
+    "The host network was not disabled. Native help, catalog and recovery inspection ran without optional worker activation or an account.",
+    "No benchmark, startup latency sample or universal responsiveness claim was added. Final startup measurements are independently recorded.",
+    "This local product-experience result does not claim cloud CI, live Wiki synchronization or release publication has succeeded.",
+    "The selected performance evidence retains a cold-audit qualification; functional acceptance does not assert that every performance guard passed."
+  ],
+  "executedCommands": [
+    {
+      "sequence": 1,
+      "label": "version",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--version"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a7f4924afb2df355c0c9e84bb0612ef4da61c92aab3b2607886c82903c71d3ba",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 2,
+      "label": "first-use-missing-policy",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "audit"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "44dad29fc2c3618652ec52ac120cd8b27df4546160888c40b6f2884a9ebc88c6"
+    },
+    {
+      "sequence": 3,
+      "label": "global-help",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "c8244fe86b2aba0869033fe7368a698d54628d8c21336a27ddc3d916854257e2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 4,
+      "label": "init-help",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "init",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "f7e4a238fbe5ebec268b6f7af821a8938ad3fe8c31f951cb82491a7a29c636ff",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 5,
+      "label": "receipt-help-before-activation",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "receipt",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6126c17c2c5419f7199b3f713e45ffd1f46b4e9877cdf0f07fbf4f8e938cc3b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 6,
+      "label": "tool-help-before-activation",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "run",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "8ee11532e2ae9543b88e3722bc2fb6a9421fe97aebbf489b9796cc173532fe92",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 7,
+      "label": "backup-help-before-activation",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "backup",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "91973f7c2a87739d95cacd870abc3ea6359c5cacbe3fabbdb73cb486c162798e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 8,
+      "label": "policy-free-catalog",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "tools",
+        "list"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "ce5a9485b507f6a27cee39883c7ff8481c46b3a44806e82660370d631ef1685f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 9,
+      "label": "follow-suggested-initialization",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "init",
+        "--project",
+        "product-experience-fixture",
+        "--dev-root",
+        "<DEV_ROOT>",
+        "--backup-root",
+        "<BACKUP_ROOT>"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "82ec953bbc91f511b17b0180a18556fa9309c3c6cb8224e5b44aebe6cd8f3785",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 10,
+      "label": "first-use-audit",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "audit",
+        "--path",
+        ".",
+        "--hash"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "02b58de3d74fdd7d1462237738c4b757368a0ad59fac365175407f6338dc39b7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 11,
+      "label": "configure-disposable",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "path",
+        "disposable",
+        "add",
+        "output"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2209e61bc2fe9d57c38967fe2a27c20cbe3a249da6cf5e95a17c5dfa5412270a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 12,
+      "label": "add-exclusion",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "path",
+        "exclusion",
+        "add",
+        "output/protected"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2f60514e4e511a80e61576bf65ad41fd61761483fc0f2f2cfbe16bc21cd86b82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 13,
+      "label": "separate-process-settings-after-add",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "show"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2f60514e4e511a80e61576bf65ad41fd61761483fc0f2f2cfbe16bc21cd86b82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 14,
+      "label": "audit-added-exclusion",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "audit",
+        "--path",
+        "output",
+        "--hash"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "13a75de5d3b1cd6403ab734fe31ca6fe77716beb6250d85726978100e63b591e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 15,
+      "label": "remove-exclusion",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "path",
+        "exclusion",
+        "remove",
+        "output/protected"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2209e61bc2fe9d57c38967fe2a27c20cbe3a249da6cf5e95a17c5dfa5412270a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 16,
+      "label": "separate-process-settings-after-remove",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "show"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2209e61bc2fe9d57c38967fe2a27c20cbe3a249da6cf5e95a17c5dfa5412270a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 17,
+      "label": "audit-removed-exclusion",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "audit",
+        "--path",
+        "output",
+        "--hash"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "3d2a5d801a07c2ae465fc97eb2a7eeaef5b221e017a6c4310899f29ab5986670",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 18,
+      "label": "restore-protection-setting",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "path",
+        "exclusion",
+        "add",
+        "output/protected"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2f60514e4e511a80e61576bf65ad41fd61761483fc0f2f2cfbe16bc21cd86b82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 19,
+      "label": "separate-process-restored-setting",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "show"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "2f60514e4e511a80e61576bf65ad41fd61761483fc0f2f2cfbe16bc21cd86b82",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 20,
+      "label": "review-quarantine-plan",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "plan",
+        "--path",
+        "output",
+        "--action",
+        "quarantine",
+        "--owner",
+        "fixture-agent",
+        "--reason",
+        "Authorized synthetic product walkthrough",
+        "--output",
+        "<DEV_ROOT>/review-quarantine.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "5e97571666837857a86bb53c2431b71a3a903a36c2811c5ba91df255a33cbc90",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 21,
+      "label": "apply-authorized-fixture-quarantine",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "apply",
+        "--plan",
+        "<DEV_ROOT>/review-quarantine.json",
+        "--approve",
+        "b268cc98b8185e35319a3ba418448598690c73847827d53e1beb95f699c12512",
+        "--approval-reference",
+        "Authorized synthetic product walkthrough"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "62d2a39dea85243d39c340850b0184045d811cae351bec6d275d9ccda94e57b6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 22,
+      "label": "receipt-inspection-while-operation-lock-held",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "receipt",
+        "<DEV_ROOT>/.storageguard/receipts/b268cc98b8185e35319a3ba418448598690c73847827d53e1beb95f699c12512.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "62d2a39dea85243d39c340850b0184045d811cae351bec6d275d9ccda94e57b6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 23,
+      "label": "receipt-help-while-operation-lock-held",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "receipt",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6126c17c2c5419f7199b3f713e45ffd1f46b4e9877cdf0f07fbf4f8e938cc3b0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 24,
+      "label": "prove-fixture-lock-excludes-writer",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "budget",
+        "--bytes",
+        "1"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "38b691a41b6bf21d065c8ab95d5169eba6becff57624962cca222d744603fe7b"
+    },
+    {
+      "sequence": 25,
+      "label": "restore-quarantined-bytes",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "restore",
+        "--receipt",
+        "<DEV_ROOT>/.storageguard/receipts/b268cc98b8185e35319a3ba418448598690c73847827d53e1beb95f699c12512.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "704e8760a341ea38ec3fe519b36733a8ca04d993bdd4bc491c8b3ffcd4f1043e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 26,
+      "label": "inspect-restored-receipt",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "receipt",
+        "<DEV_ROOT>/.storageguard/receipts/b268cc98b8185e35319a3ba418448598690c73847827d53e1beb95f699c12512.json"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "704e8760a341ea38ec3fe519b36733a8ca04d993bdd4bc491c8b3ffcd4f1043e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 27,
+      "label": "bind-optional-fixture-worker",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "bind",
+        "git",
+        "<FIXTURE_WORKER>"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "172e83b51a5848eb7416aa54c8e9af9e7da9dd48f3559c0df11a3ebb70b37591",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 28,
+      "label": "preview-raw-tool-captures",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "run",
+        "git",
+        "probe",
+        "--stdout-file",
+        "tool-stdout.raw",
+        "--stderr-file",
+        "tool-stderr.raw"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "e822be2a3f3a30a2892b813d6075d616c5b11923a27a709c4f299008060835e7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 29,
+      "label": "bind-fixture-for-backup-preview-only",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "bind",
+        "rustic",
+        "<FIXTURE_WORKER>"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "a8f354c48a0fb37f2c2a55300de232b9b8a5377c545d100ffbabf3eb36b38590",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 30,
+      "label": "configure-backup-preview",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "backup",
+        "--engine",
+        "rustic",
+        "--password-file",
+        "<SYNTHETIC_PASSWORD>"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "51116c197efbc95adeea0537a568ae28526b368adb58feec48fdd7a96aa35da0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 31,
+      "label": "preview-raw-backup-captures",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "backup",
+        "create",
+        "--stdout-file",
+        "backup-stdout.raw",
+        "--stderr-file",
+        "backup-stderr.raw"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "efba7ee83d68be3d66a8caca1692c39ee40f0fff1a6d80e87694a83c78b19a0e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 32,
+      "label": "explicit-optional-worker-execution",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "run",
+        "git",
+        "probe",
+        "--execute",
+        "--stdout-file",
+        "tool-stdout.raw",
+        "--stderr-file",
+        "tool-stderr.raw"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "695ebaf9dfbf0e95ebb90f85c1d27f4b53ee0b4a8a684d717d64fc309248a21a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 33,
+      "label": "cancel-explicit-worker-with-SIGINT",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "run",
+        "git",
+        "probe",
+        "--execute",
+        "--timeout-secs",
+        "10",
+        "--stdout-file",
+        "cancelled-stdout.raw",
+        "--stderr-file",
+        "cancelled-stderr.raw"
+      ],
+      "exit_code": 6,
+      "stdout_sha256": "d9c216f08f85b193c5985ce08aeb6505b5763e7348c40054d59f3b62ba2a0ed7",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 34,
+      "label": "unbind-optional-worker",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "unbind",
+        "git"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "6820c2772280aaa37dd2c8b6427b4c8e7cff1d139f511bcaf544c52027314c73",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 35,
+      "label": "separate-process-worker-off-settings",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "config",
+        "show"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "d1cf67ff9367cdfee507b8cfc7bea71c430d8349eb53db8a7046c74ff07094b6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 36,
+      "label": "unbound-worker-remains-off",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "tools",
+        "run",
+        "git",
+        "probe",
+        "--execute"
+      ],
+      "exit_code": 2,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "3b6d0d8a3fd5f7e6995ca10e55b4a9300f4403b7d0fc37dd710541c15f53e218"
+    },
+    {
+      "sequence": 37,
+      "label": "catalog-still-available-after-cancellation",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "tools",
+        "list"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "ce5a9485b507f6a27cee39883c7ff8481c46b3a44806e82660370d631ef1685f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "sequence": 38,
+      "label": "native-gate-after-cancellation",
+      "argv": [
+        "<STORAGEGUARD_BIN>",
+        "--config",
+        "<POLICY>",
+        "gate"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "059fd676dda23736788898ecbd8889032c66b21ea956e9e79697390a2c04d099",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "commandPlaceholders": {
+    "<STORAGEGUARD_BIN>": "Selected executable with the artifact hash recorded above.",
+    "<POLICY>": "Fresh fixture policy inside the one synthetic development root.",
+    "<DEV_ROOT>": "Fresh synthetic development root whose name includes spaces.",
+    "<BACKUP_ROOT>": "Single configured synthetic recovery root; previews did not create it.",
+    "<FIXTURE_WORKER>": "Explicit synthetic subprocess/descendant lifecycle worker, not a backend substitute.",
+    "<SYNTHETIC_PASSWORD>": "Fixture-only credential used for backup argument preview, not a real secret.",
+    "<PRIVATE_WALKTHROUGH_PROOF>": "Retained task proof directory."
+  }
+}

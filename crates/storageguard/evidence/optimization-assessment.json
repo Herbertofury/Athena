@@ -1,10 +1,134 @@
 {
   "schema_version": 2,
-  "reviewed_on": "2026-11-29",
+  "reviewed_on": "2026-11-30",
   "retained_optimization": true,
-  "scope": "Native StorageGuard CLI; equivalent complete synthetic workloads, no content or feature cuts.",
-  "assessed_source_checkpoint": "93972cbd2bee3265cf6ad7ba074833552616f224",
-  "source_manifest_sha256": "f21e9278dd490db68bb87ee2a00b5b252ea56f1aed60d0d1c7ce1e0bc07b6454",
+  "scope": "Native StorageGuard 0.3.0 functional hardening and narrowly measured manual deletion-progress optimization, with no content/feature cuts and explicit cold-cost uncertainty. Final publisher helper changes are validated separately from unchanged native runtime tests.",
+  "assessed_source_checkpoint": "47719e7bc7c18510c04a19a0e826c57fc4253ec0",
+  "source_manifest_sha256": "0132883e08e962e80371d49c6afb6c2b5c9439da606b04bb38554738b0c083d7",
+  "provenance": {
+    "current_local_source_and_docs_checkpoint": "47719e7bc7c18510c04a19a0e826c57fc4253ec0",
+    "current_checkpoint_is_a_local_assessment_checkpoint_not_a_published_release_head": true,
+    "selected_runtime_local_checkpoint": "9a5e5f41a4d3ebc099fab39afa6048a093c668ce",
+    "equivalent_public_runtime_checkpoint": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "public_main_advance_preserved_by_merge": "a6f03b7b5e9b55764fb210b06ebab11142a419bb",
+    "historical_selected_acceptance_checkpoint": "928ea4959581114f32a529b9010d23f259e410b5",
+    "previous_readonly_scan_checkpoint": "b4427eff6dae3a0566b74be6d91ae519f2454ba1",
+    "cloud_diagnostic_only_checkpoint": "488d83530667c6f254edaa1c246f0081bfe7705f",
+    "cloud_diagnostic_branch_is_never_release_source": true,
+    "current_28_inputs_differ_from_selected_acceptance_only_in_the_two_publisher_Python_files": true,
+    "full_tracked_crate_text_snapshot": {
+      "files": 70,
+      "before_sha256": "7b3b6c8f57c29672f48e4244783f5580dea4220256c2122fd3f4592509f16c29",
+      "after_sha256": "7b3b6c8f57c29672f48e4244783f5580dea4220256c2122fd3f4592509f16c29",
+      "all_files_utf8_text_and_unchanged_during_checks": true,
+      "final_canonical_self_write_included": false,
+      "boundary": "This 70-file snapshot records the exact source tree scanned before final canonical generation. Its optimization-assessment.json entry is the prior committed report. The generated canonical self-write is the output of this assessment, not recursively claimed as a scanned input. The 28 runtime, test, helper and build inputs are separately bound above.",
+      "full_inventory_retained_as_private_evidence": {
+        "identifier": "release-final/tracked-inputs-before.json",
+        "sha256": "7b3b6c8f57c29672f48e4244783f5580dea4220256c2122fd3f4592509f16c29",
+        "scope": "Complete 70-file repository-relative path/hash map; full file preserved before and after all diagnostics."
+      }
+    },
+    "final_published_head_binding": "The external schema 6 release receipt is generated at the actual final candidate head, checks all 28 inputs again, and binds the exact canonical document bytes and native packages. No local checkpoint or diagnostic head is relabeled as that final head."
+  },
+  "adoption_scope": {
+    "decision": "qualified_retention",
+    "retained_manual_change": "Fixed 120-byte durable deletion-progress record and streaming barrier validation for large irreversible batches; complete immutable manifest, identity/hash checks and per-unlink durability remain.",
+    "functional_changes_retained": [
+      "Lossless native-path reporting and JSON round trips",
+      "Observed-length bounded I/O with mutation and cancellation checks",
+      "Literal recovery exclusions and explicit policy/output boundaries",
+      "Recoverable complete deletion progress and legacy-CLI compatibility"
+    ],
+    "manual_optimization_is_not_an_automatic_Shrink_cut": true,
+    "measured_gain": {
+      "evidence": {
+        "repository_path": "crates/storageguard/evidence/third-pass-integrated-performance.json",
+        "sha256": "78cb9180fcd6a49ec5b6376b871d92b40af9e0f4f6332495c0c5399a3be3e48b",
+        "bytes": 56139
+      },
+      "measured_baseline": {
+        "bytes": 2234104,
+        "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
+      },
+      "measured_candidate": {
+        "bytes": 2311440,
+        "sha256": "e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa"
+      },
+      "selected_runtime_artifact": {
+        "bytes": 2311440,
+        "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46"
+      },
+      "continuity_evidence": [
+        {
+          "repository_path": "crates/storageguard/evidence/third-pass-artifact-reconciliation.json",
+          "sha256": "846cec097d65bd6a8410a76eca9bb2b04180fa326107f79dfc448a5d3de0a4e0",
+          "bytes": 1504
+        },
+        {
+          "repository_path": "crates/storageguard/evidence/third-pass-artifact-independent-review.json",
+          "sha256": "0893fe37cdf1567b7673b22a4662b6ddb788dda288722fd97d1cffb0d03e6cec",
+          "bytes": 3269
+        }
+      ],
+      "continuity_limit": "Independent whole-file comparison proves unchanged successful Linux instructions between the measured e208 artifact and selected 107996, with distinct build IDs and one panic-location byte. Whole-binary identities and measurement cohorts remain separate.",
+      "sample_limit": "Three complete 1000-file workflow pairs, all improved; descriptive synthetic Linux evidence, not a population or universal speed guarantee.",
+      "workload": {
+        "name": "plan-delete-1000-files",
+        "matched_pairs": 3,
+        "all_full_parity_checks_passed": true,
+        "paired_wall_speedup_median": 1.7307055624533425,
+        "paired_speedups": [
+          1.7347883506689128,
+          1.7297105889238176,
+          1.7307055624533425
+        ],
+        "resource_medians": {
+          "wall_seconds": {
+            "baseline_p50": 3.7601284369999997,
+            "candidate_p50": 2.172598574
+          },
+          "cpu_seconds": {
+            "baseline_p50": 2.102129,
+            "candidate_p50": 0.6573559999999999
+          },
+          "peak_rss_bytes": {
+            "baseline_p50": 5156864,
+            "candidate_p50": 5308416
+          },
+          "output_blocks": {
+            "baseline_p50": 1573704,
+            "candidate_p50": 93712
+          }
+        },
+        "full_record": "third-pass-integrated-performance.json: crossover.workloads entry plan-delete-1000-files"
+      }
+    },
+    "cold_report_wall_and_CPU_cost": "uncertain",
+    "all_performance_guards_passed": false,
+    "universal_performance_claim": false,
+    "universal_no_regression": false,
+    "universal_speedup": false,
+    "executable_shrink": false,
+    "automatic_Shrink_cut_benefit": false,
+    "automatic_cut_count": 0,
+    "binary_growth_bytes": 77336,
+    "binary_growth_percent": 3.4616114558677635,
+    "RSS_and_other_workload_costs_disclosed": true,
+    "earlier_adverse_observations_retained": true,
+    "serializer_challenger": "Rejected: +3880 bytes without a verified cross-workload benefit; patch and negative evidence retained."
+  },
+  "performance_qualification": "Retain verified functional hardening and the narrowly measured complete large-batch deletion gain. Cold hashed-report wall/CPU relative cost remains uncertain: the 48-command whole-round control includes parity and material positive costs, and earlier adverse warm/cold observations remain unpooled. Equal syscall counts and byte histograms do not establish equal kernel cost or a host-noise cause. The selected local binary is 77336 bytes (3.46%) larger than the same-host 0.2 baseline. This is not an all-performance-guards pass, universal no-regression/speedup, executable-shrink, or automatic Shrink-cut claim.",
+  "limitations": [
+    "Complete output and feature fidelity passed in the tested workflows; that does not certify equal performance on every workload, host or platform.",
+    "The retained large-delete timings belong to the exact e208 artifact. Independent ELF continuity supports the same successful Linux paths in selected 107996 without substituting whole-file hashes or pooling cohorts.",
+    "RSS increases, quarantine/restore CPU costs, the initial journal tradeoffs, failed harness attempt and rejected larger serializer challenger remain in their original evidence.",
+    "File-content cold treatment is advisory fsync plus POSIX_FADV_DONTNEED, not a cold whole host. Finite bootstrap intervals and empirical tails do not certify population equivalence.",
+    "Cloud syscall traces are causal count/byte diagnostics; their instrumented durations are not speed results and their distinct compiler/host binaries are not local timing artifacts.",
+    "Current local validation composes 164 unchanged Rust test results with 15 freshly executed publisher Python tests; it is not a newly run 179-test full suite. The historical 175-test receipt is retained unchanged.",
+    "Final exact published-head Linux/Windows CI, application checks, Wiki readback, packaged binary/recovery identities and immutable-version publication remain the publisher requirements; this source assessment alone does not claim their completion.",
+    "No migration bridge, forced Rust rewrite, source/content cut, user-machine cleanup, backend migration, automatic retention pruning or external tool installation was performed by this assessment."
+  ],
   "assessments": {
     "shrink-anything": {
       "version": "0.1.1",
@@ -13,39 +137,231 @@
       "license": "MIT",
       "archive_sha256": "84776e1814bc9be80964b47869232fd70fe4230adfbc3d05a9e94279048bc358",
       "executable_sha256": "a9f4607fc8c3f001e6877bc13b71ebc3ef07a557e1bafc7c63a5d7a48f4e3a55",
-      "status": "adopted",
-      "command": "shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard scan --lib --json; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard weigh <FINAL_RELEASE_BINARY>; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard verify -- python3 <FULL_ACCEPTANCE_DRIVER>",
+      "status": "no_safe_win",
+      "command": "shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard doctor; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard scan --lib --json; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard weigh <SELECTED_LOCAL_BINARY>; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard report --lib; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard status; shrink-anything -C <REGISTERED_WORKTREE>/crates/storageguard verify -- python3 <PUBLISHER_VALIDATION_DRIVER>",
       "source_inputs_sha256": {
         "crates/storageguard/.cargo/config.toml": "53329a3ce3b81a3bcb1c083a46a8d47a09a459b457c8f2f5441fd13d9445d8b3",
-        "crates/storageguard/Cargo.lock": "9e793e5d8580591915892f95450cf7017addf9bb09bf030c70448615cf338c51",
-        "crates/storageguard/Cargo.toml": "e794330cd2bfb92bddba296232eee62c05536c17a967ae0b5b5a6446c60c6e15",
+        "crates/storageguard/Cargo.lock": "9b9e44e4f68a7015842e6f449719a7eac687a7e97214707e37cfcc844c77a726",
+        "crates/storageguard/Cargo.toml": "20a3709cceb99ce0b41561839ba240ed2cadfe51edff4514c8d13ea9809e54ac",
         "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
         "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
-        "crates/storageguard/ci/release.py": "ce800ad238ad6fec2c40800950a980a08b060d01aebd4e4b37fdcd0ce62ff0c8",
-        "crates/storageguard/ci/test_release.py": "5c44e87e57ef72102f4f120a89bcd252bd03502ae6e9cb3bbe2c61714953d650",
+        "crates/storageguard/ci/release.py": "5ded629983b56b907f552a72dfcf16fee799fa47d7866d06db4592e107349df0",
+        "crates/storageguard/ci/test_release.py": "8ee94c61d60829f64e32193a5a01b87e38bdc0f2039499e83e694b3f32504ad7",
         "crates/storageguard/examples/measure_process.rs": "64bf19df7b7a467333e6256b8f171f7027a749042e487a24d6e3f224fa5f5f53",
         "crates/storageguard/rust-toolchain.toml": "4afe0329fda8fa0c40964f02e2eeec694aec93031ce76b67af82cfa8dc3ebe4f",
-        "crates/storageguard/src/backup.rs": "bb0301d038b589f0d1f0ced308c02200c5b62235b650288cc9a777cb7b3bad8c",
-        "crates/storageguard/src/config.rs": "1a7dc6933611a9241a562febb1f3ca5c787915cb7f0932fcd49c77aa8c7271ed",
-        "crates/storageguard/src/fsutil.rs": "e41282f84a52f0fcfbbb22e454a695367183624df4a0318d52357fa4a278a1f0",
-        "crates/storageguard/src/lib.rs": "6d4008fd90235f43bf8522b391111991189262fb2e95574742a0d08ccff99c22",
-        "crates/storageguard/src/main.rs": "7e2cb4d60f922ef5b0c14a386a141d3fb64462243e87ad745cf3436f6f0ddb54",
-        "crates/storageguard/src/plan.rs": "4bf55e1a1a63b9379e4190e2e8a09b9647bca3d1420674f02cde7729088c7210",
-        "crates/storageguard/src/scan.rs": "12e2f0a3402fe16249cd5be286585b65c5a43ccf6edf64bf4f39b740a3c147fb",
-        "crates/storageguard/src/tools.rs": "4408242e377afb56ce155b87c650d6afb426d71f8e835e4067a217e77294df0a",
+        "crates/storageguard/src/backup.rs": "5552f58a4cd347f214aeaadaf80a94605428d0cd6e1b494729cc2d858e63e7c4",
+        "crates/storageguard/src/config.rs": "350662eb85f227f22ca92010413f5cca505e6c867bf92c8fd20e92eff87484c4",
+        "crates/storageguard/src/fsutil.rs": "57d5fafe80a40f09f37d688e3f711d623d33ac5d0dd88c708e02913ebd8323e3",
+        "crates/storageguard/src/lib.rs": "627590c6f2281d39c3913e6f8fb962f48ab547d5e4dd6334ee8628fc5dcd389a",
+        "crates/storageguard/src/main.rs": "cee2a666480344328dd49a78bc58b4dcea5da80839c106d2e258510b7399be88",
+        "crates/storageguard/src/native_path.rs": "d2ba8552bb6a10ab04216d85586d2c630277913394616c097b108b77899ff603",
+        "crates/storageguard/src/plan.rs": "08aba0bb2ddd58f31630770f8b944862fdb2e2b050ab31029aaba0f5b4442a9b",
+        "crates/storageguard/src/scan.rs": "d7414e2456b851e9e272c98338206ce6bb87f7f12d94982d917faf45a970e095",
+        "crates/storageguard/src/tools.rs": "bcebb3e2789b591867bbb319bff1c6423a025cc2536c739a386ba6721eff757a",
         "crates/storageguard/tests/audit_traversal.rs": "7fbf50bd8880bc77de46c76a1ddb276a7cd5d2891c859e2cea5f05bf83bac03e",
-        "crates/storageguard/tests/backup_cli.rs": "0e92e69dd61e61e4f7854c6e83497e1959fea6cd3b0edf444f6ab233a072e3a9",
+        "crates/storageguard/tests/backup_cli.rs": "d92d66c4af48162c1fe9388dde48f3752c1183d12cb98d825f616a6aaf3c8f70",
         "crates/storageguard/tests/cancellation.rs": "e21c881157a1f737f0eea0de6230df91cd828367ea489f276dff1f316fec6327",
         "crates/storageguard/tests/cleanup.rs": "d297d4a9ee5877ea7fe10991410d9d13582cda6dd90634369b170a9145885508",
-        "crates/storageguard/tests/cli.rs": "ad20b165e18b8eb1f1007f2c1cf0ea927fd4dcc8b8c0d72de194e3e029a3bb96",
+        "crates/storageguard/tests/cli.rs": "34f7066c16d5b32e0041bf08b606935d38e173813f8eadb4a2e106a61a2589df",
         "crates/storageguard/tests/fs_primitives.rs": "d4382d1a0fef5dadb7a48ff130b5118db5cad417438467ae22f56d4b18c25cb4",
-        "crates/storageguard/tests/policy_io.rs": "34717be6962d15f87c3eaa2a50f6307948cb29895d8ae7c6441b8d98ff982019",
+        "crates/storageguard/tests/json_io.rs": "e6f919e02e44b49bdb729d907ef6e21dfe20d406f72968ce748dc6ffbaf2d2f6",
+        "crates/storageguard/tests/native_paths.rs": "1872be547025d7af0ac1f1ae19e37ea2c7a408374892cf846eb4ad69fe720b2d",
+        "crates/storageguard/tests/policy_io.rs": "fe573457651fa1d233764b5b222dbb15ff1e333473ffaa588e3e550a2ad6aaea",
         "crates/storageguard/tests/receipt_integrity.rs": "ca2a325bf13d8d9f2f3e92a1d7e6bacacd6dab1029a3612fbd4a8a8cb57d2f9b"
       },
-      "decision": "Actual pinned scan, executable weight and full acceptance completed on the final 25 inputs; zero cut candidates and no feature, source or test removal. Retain the verified safety/usability changes, measured warm complete-restore-comparison improvement and smaller executable. The observed cold empirical p99 increase and its conditional interval are retained; this finite cohort establishes neither population-tail regression nor population-tail nonregression. No cold speedup, universal zero-loss, automatic-cut benefit, or host-noise explanation is claimed.",
-      "current_scan_candidate_count": 0,
+      "decision": "Fresh pinned library scan finds one risky exported API, zero safe cuts and zero duplicates. Retain tools::verify_binding because absence of internal callers does not establish absence of external users. No automatic cut or executable-size benefit is claimed. Fresh publisher-only verify passes 15 tests; exact 164 unchanged Rust executions are reused separately. The retained manual deletion-progress gain belongs to adoption_scope, not to an automatic Shrink operation.",
+      "current_scan_candidate_count": 1,
+      "safe_cut_count": 0,
       "current_scan_duplicate_count": 0,
-      "source_unchanged_by_assessment": true
+      "scan": {
+        "metrics": {
+          "files": 24,
+          "lines": 14135,
+          "code_lines": 12768,
+          "bytes": 559942,
+          "deps": 10,
+          "assets": 0,
+          "asset_bytes": 0
+        },
+        "languages": [
+          [
+            "Rust",
+            20
+          ],
+          [
+            "Python",
+            4
+          ]
+        ],
+        "library": [
+          "everything"
+        ],
+        "candidates": [
+          {
+            "id": "code:src/tools.rs:verify_binding",
+            "kind": "code",
+            "tier": "risky",
+            "name": "verify_binding",
+            "path": "src/tools.rs",
+            "line": 407,
+            "lines": 5,
+            "bytes": 0,
+            "why": "its only mention is its own definition, but it is exported from a library: its users aren't in this repo"
+          }
+        ],
+        "duplicates": []
+      },
+      "source_unchanged_by_tool_diagnostics": true,
+      "weighed_selected_binary_bytes": 2311440,
+      "report": {
+        "exit_code": 1,
+        "reason": "nothing has been cut yet",
+        "baseline_fabricated": false,
+        "history_reset": false
+      },
+      "verification_scope": "15 fresh publisher tests via Shrink verify plus 164 reused unchanged Rust executions, not a fresh 179-test full-suite run.",
+      "commands": [
+        {
+          "name": "shrink-doctor",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "doctor"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.223384+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/shrink-doctor.stdout.log",
+            "sha256": "f4100abaa9cbb4aca4f8a5c21a6223e5df370af3cfd7481f9d376daaa477b984",
+            "bytes": 1041
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/shrink-doctor.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "shrink-scan",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "scan",
+            "--lib",
+            "--json"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.226249+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/shrink-scan.stdout.log",
+            "sha256": "0cdbe07b41444fe45c13e9c9a8dc3ae66eb00dc6a7cc29f5952c1670279e13c9",
+            "bytes": 676
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/shrink-scan.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "shrink-weigh",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "weigh",
+            "<SELECTED_LOCAL_BINARY>"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.320427+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/shrink-weigh.stdout.log",
+            "sha256": "a21e7ee94b5295a2a839f7c5e525c3545a189f19022377c8f6a75d431c12e2ac",
+            "bytes": 595
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/shrink-weigh.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "shrink-report",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "report",
+            "--lib"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.322557+00:00",
+          "exit_code": 1,
+          "stdout": {
+            "retained_private_evidence": "release-final/shrink-report.stdout.log",
+            "sha256": "d8bac74bb00a2c3f72fe193520fa1e94ff1408e164693de3489955cdd55cd55c",
+            "bytes": 30
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/shrink-report.stderr.log",
+            "sha256": "0d71ba2d25a15bba0d93392b1049a31aad062fadc2799ad0aa25292072fe6b9d",
+            "bytes": 83
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "shrink-status",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "status"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.325704+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/shrink-status.stdout.log",
+            "sha256": "9fe0a64ba0876803ebcd8496d0efd6665b2523938f6479e364e41147aedc9389",
+            "bytes": 227
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/shrink-status.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "shrink-verify-publisher-only",
+          "argv": [
+            "shrink-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "verify",
+            "--",
+            "python3",
+            "<PUBLISHER_VALIDATION_DRIVER>"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:39:44.875721+00:00",
+          "exit_code": 0,
+          "log": {
+            "retained_private_evidence": "release-final/shrink-verify.log",
+            "sha256": "5b283ba71ffd6b36ecf569868cea45283d9cf15d618efb6641ce61ea96c3ae25",
+            "bytes": 71
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        }
+      ]
     },
     "fast-anything": {
       "version": "0.9.1",
@@ -56,9 +372,73 @@
       "executable_sha256": "2a33ff6946abbff0ca1c54acff77e8fbe35130758c40baf76bd5c3fc158449b2",
       "artifact_url": "https://github.com/EL4CTEO/fast-anything/releases/download/v0.9.1/fast-anything-x86_64-unknown-linux-gnu.tar.gz",
       "status": "not_applicable",
-      "command": "fast-anything --json doctor; fast-anything --json scan --explain -- <FINAL_RELEASE_BINARY> --config <SYNTHETIC_POLICY> audit --path source --hash",
-      "reason": "Actual pinned doctor and scan diagnostics ran on the native audit command. The reviewed tool reports lang:null/runtime:null and does not support profiling this native Rust executable. Native complete-workload timing and resource measurements supply the applicable engineering evidence; no unsupported bridge or fake migration was attempted.",
-      "profile_executed": false
+      "command": "fast-anything -C <REGISTERED_WORKTREE>/crates/storageguard --json doctor; fast-anything -C <REGISTERED_WORKTREE>/crates/storageguard --json scan --explain -- <SELECTED_LOCAL_BINARY> --config <SYNTHETIC_POLICY> audit --path source --hash",
+      "reason": "Fresh pinned doctor and explain diagnostics ran against the selected native command. The CLI reports lang:null/runtime:null and cannot profile this native Rust executable. Doctor readiness for supported runtimes is not StorageGuard workload support. No Python wrapper timing, port or bridge is presented as native profiling.",
+      "diagnostic": {
+        "lang": null,
+        "runtime": null,
+        "problem": "fast-anything speaks Python, Node.js (JavaScript/TypeScript), Ruby, Java, Go, PHP, C, C++, C# and R. Start the command with one of them:\n    fast-anything scan -- python app.py\n    fast-anything scan -- node app.js  (or bun app.ts, deno run -A app.ts)\n    fast-anything scan -- ruby app.rb\n    fast-anything scan -- java App.java\n    fast-anything scan -- go run .\n    fast-anything scan -- php app.php\n    fast-anything scan -- clang -O2 main.c  (or gcc, g++, clang++, icpx)\n    fast-anything scan -- dotnet run -c Release\n    fast-anything scan -- Rscript app.R"
+      },
+      "profile_executed": false,
+      "commands": [
+        {
+          "name": "fast-doctor",
+          "argv": [
+            "fast-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "--json",
+            "doctor"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.223381+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/fast-doctor.stdout.log",
+            "sha256": "852589a23fe65099eee837ce17a6947cd4e9734f0c057586da48d0f66da5aeed",
+            "bytes": 2456
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/fast-doctor.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        },
+        {
+          "name": "fast-explain",
+          "argv": [
+            "fast-anything",
+            "-C",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "--json",
+            "scan",
+            "--explain",
+            "--",
+            "<SELECTED_LOCAL_BINARY>",
+            "--config",
+            "<SYNTHETIC_POLICY>",
+            "audit",
+            "--path",
+            "source",
+            "--hash"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.380357+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/fast-explain.stdout.log",
+            "sha256": "e4436abf46470c2117106496255e9a8b70cc593527580356733b627200501f20",
+            "bytes": 961
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/fast-explain.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        }
+      ]
     },
     "rust-anything": {
       "version": "5.0.2",
@@ -69,82 +449,561 @@
       "executable_sha256": "479032a6c0c9a2a4962a73ee1726f72ad4dd82e4b4bd6ca6dbc22c7b71716b0a",
       "artifact_url": "https://github.com/erkamyaman/rust-anything/releases/download/v5.0.2/rust-anything-v5.0.2-x86_64-unknown-linux-gnu.tar.gz",
       "status": "not_applicable",
-      "command": "rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard/src --json; rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard --json",
-      "reason": "Actual native-source analysis finds no supported non-Rust production source. Package analysis finds three Python orchestration source files and one test, with one caution unit and zero ready units. These coordinate measurement and release evidence, not a measured hot foreign production boundary. The benchmark import is an adjacent local helper. No forced rewrite or PyO3 bridge is justified.",
-      "port_or_bridge_executed": false
+      "command": "rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard --json; prior production analysis: rust-anything analyze <REGISTERED_WORKTREE>/crates/storageguard/src --json",
+      "reason": "Fresh package analysis covers the changed publisher Python files: three orchestration sources plus one test, one caution unit and zero ready units. Production remains native Rust with unchanged current runtime hashes and no supported foreign source. A PyO3 rewrite would add a bridge without an established production benefit. The benchmark import is the adjacent local helper, not an uninstalled PyPI dependency.",
+      "package_analysis_execution": "fresh_after_publisher_changes",
+      "production_analysis_execution": "prior_zero_foreign_source_result_reused_with_unchanged_current_native_scope",
+      "production_analysis_raw_log": {
+        "retained_private_evidence": "prior-production-analysis.stdout.log",
+        "sha256": "66d9e884d2e04951df07b2d60e5e7d81d6314aa00be42f3baf7aecf93ee265c5",
+        "bytes": 606
+      },
+      "current_foreign_CI_inputs_sha256": {
+        "crates/storageguard/ci/benchmark.py": "5f19d31c8b622a75cb3c89202bf75c35e429bfa78632986e8aa5569edb7ef83f",
+        "crates/storageguard/ci/benchmark_cleanup.py": "cc1b41352bea985392280f79d8553032dbc931fcc090b5c525cd9ac5aadcc709",
+        "crates/storageguard/ci/release.py": "5ded629983b56b907f552a72dfcf16fee799fa47d7866d06db4592e107349df0",
+        "crates/storageguard/ci/test_release.py": "8ee94c61d60829f64e32193a5a01b87e38bdc0f2039499e83e694b3f32504ad7"
+      },
+      "heuristic_limit": "Migration-semantic cautions are not confirmed runtime defects. No port, bridge, or automatic rewrite was executed.",
+      "commands": [
+        {
+          "name": "rust-anything-package",
+          "argv": [
+            "rust-anything",
+            "analyze",
+            "<REGISTERED_WORKTREE>/crates/storageguard",
+            "--json"
+          ],
+          "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+          "started_utc": "2026-11-30T01:40:05.223460+00:00",
+          "exit_code": 0,
+          "stdout": {
+            "retained_private_evidence": "release-final/rust-anything-package.stdout.log",
+            "sha256": "3546324f897a50bad30331d2f72bf1093ea7fb8414ab9d8e575deb41492ae5ba",
+            "bytes": 3274
+          },
+          "stderr": {
+            "retained_private_evidence": "release-final/rust-anything-package.stderr.log",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "bytes": 0
+          },
+          "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+        }
+      ],
+      "package_analysis": {
+        "schema": "rust-anything/analyze@1",
+        "language": "python",
+        "summary": {
+          "packages": 1,
+          "source_files": 3,
+          "test_files": 1,
+          "ui_files": 0,
+          "loc": 880,
+          "units": 1,
+          "ready": 0,
+          "caution": 1,
+          "blocked": 0,
+          "keep": 0,
+          "parse_errors": 0
+        },
+        "units": [
+          {
+            "id": "ci/",
+            "files": [
+              "ci/benchmark.py",
+              "ci/benchmark_cleanup.py",
+              "ci/release.py"
+            ],
+            "loc": 880,
+            "readiness": 30,
+            "status": "caution",
+            "bridge": "pyo3"
+          }
+        ],
+        "full_analysis": "Preserved with the exact raw stdout digest in commands; heuristic risk details remain in private release-final evidence."
+      }
     },
     "google-migrate-to-rust": {
       "version": "1.0.0",
       "source_commit": "43fe24191afdbf13871f27fdea7d532638766ceb",
       "source": "https://github.com/google/skills/blob/43fe24191afdbf13871f27fdea7d532638766ceb/skills/developers/migrate-to-rust/SKILL.md",
+      "skill_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
       "status": "not_applicable",
       "mode": "pinned_skill_review",
-      "skill_sha256": "efebb12db9b64816c96d5813a288100c256d3a1d68094cb93ea4e603a8a513ec",
-      "reason": "Reviewed the current pinned migration instructions, byte-identical to the previous reviewed pin. Production is already native Rust; no supported material legacy production boundary exists here. The Python files coordinate CI and measurements. No migration pilot, bridge or provider handoff was performed.",
-      "same_bytes_as_prior_reviewed_pin": true,
+      "reason": "Reuse the reviewed Stage 0 applicability assessment and unchanged pinned skill bytes. All native production hashes remain unchanged; the changed Python files are publisher/test orchestration, freshly tested and analyzed above. No material foreign production boundary justifies a migration pilot, bridge, PGO workflow, clone, or provider handoff.",
+      "scope_assessment_execution": "reused_with_explicit_native_input_equivalence",
+      "same_skill_bytes_as_prior_review": true,
       "pilot_executed": false
     }
   },
-  "isolation": "Reviewed pinned tools and a registered worktree within the configured development root; no separate clone, global optimizer installation or agent source handoff.",
-  "artifact_reconciliation": {
-    "v0.1.0": {
-      "sha256": "514011929de216d01801d5b00e2013175f3cfbf04d7fa342f3fc7ef57b0113be",
-      "bytes": 2254456
+  "upstream_review": {
+    "reviewed_utc": "2026-11-30",
+    "shrink": {
+      "sha": "ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "url": "https://github.com/EL4CTEO/shrink-anything/commit/ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "date": "2026-11-27T16:23:40Z"
     },
-    "pass1": {
-      "sha256": "fdaebb79cdd3dd5c7d57a33abff0ecd4153faaddac3b115a72d7182a63e06aff",
-      "bytes": 2248544
+    "fast": {
+      "sha": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "url": "https://github.com/EL4CTEO/fast-anything/commit/c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "date": "2026-11-29T00:12:11Z"
     },
-    "pre_help_candidate": {
-      "sha256": "80f2b1356bbfbe2b03752e05f9f0763691220c8569bf685c22e1623f5a68b374",
-      "bytes": 2228392
+    "rust_anything": {
+      "sha": "2c836e850ff3645f2707013defbc602e2a7da5d5",
+      "url": "https://github.com/erkamyaman/rust-anything/commit/2c836e850ff3645f2707013defbc602e2a7da5d5",
+      "date": "2026-11-29T21:10:30Z"
     },
-    "candidate": {
-      "bytes": 2234104,
-      "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
-    }
+    "google": {
+      "sha": "99c3005993ae7ce4aef0e59d8f9222b9801f8ec9",
+      "url": "https://github.com/google/skills/commit/99c3005993ae7ce4aef0e59d8f9222b9801f8ec9",
+      "date": "2026-11-29T22:35:44Z"
+    },
+    "rust_anything_release": {
+      "tag": "v5.0.2",
+      "url": "https://github.com/erkamyaman/rust-anything/releases/tag/v5.0.2",
+      "published_at": "2026-11-28T07:03:58Z",
+      "target": "main"
+    },
+    "shrink_delta": {
+      "url": "https://github.com/EL4CTEO/shrink-anything/compare/6b00194eb09b696e7d863bda1cf00bbe5997a5f1...ea0c07e9f33611adaf03a5c47142c31a200d3ac2",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "files": [
+        {
+          "filename": "README.md",
+          "status": "modified"
+        }
+      ]
+    },
+    "reviewed_source_pins": {
+      "shrink": "6b00194eb09b696e7d863bda1cf00bbe5997a5f1",
+      "fast": "c3e3dc5b5530ae158509b1208bafce6bc8d97643",
+      "rust_anything": "e0c1894b8c890f36701f459764cb808bfca9e534",
+      "google_migrate_to_rust": "43fe24191afdbf13871f27fdea7d532638766ceb"
+    },
+    "scope_notes": [
+      "Shrink latest main changes only README.md relative to the reviewed executable source.",
+      "Fast main remains identical to the reviewed pin.",
+      "Rust Anything latest published release remains v5.0.2; newer main is not the executable assessed. Its new TS/JS-only gate is not attributed to the cached v5.0.2 release.",
+      "Google migrate-to-rust 1.0.0 skill and script/reference trees remain unchanged from the reviewed pin."
+    ]
   },
-  "evidence": {
-    "current_acceptance": "local-validation.json",
-    "current_performance": "final-performance.json",
-    "cold_followup": "cold-comparison-followup.json",
-    "first_pass_performance": "performance-comparison.json",
-    "first_pass_cleanup": "cleanup-benchmark.json",
-    "profile_comparison_and_rejected_approaches": "optimization-variants.json",
-    "pre_help_second_pass_performance": "second-pass-performance.json",
-    "read_sizing_diagnostic": "read-sizing-diagnostic.json",
-    "cold_cpu_followup": "cold-cpu-followup.json",
-    "tail_interpretation": "tail-interpretation.json",
-    "native_runtime_ci": "native-ci-help-runtime.json",
-    "product_experience": "product-experience.json"
+  "tool_provenance_scope": "Reviewed executable/skill pins are freshly hash-verified. Existing official-source version review is reused with its recorded date; newer unreleased upstream code is not represented as the executed binary.",
+  "isolation": {
+    "registered_worktree_used": true,
+    "scanned_worktree_tracked_status_after": "clean",
+    "source_cuts_or_runtime_changes": 0,
+    "extra_clone_or_tool_install": false,
+    "new_performance_executions": 0,
+    "old_Shrink_state_and_check_log_preserved_before_current_verify": true,
+    "current_verify_legitimately_updates_only_check_and_check_log": true,
+    "post_verify_state_unchanged_by_scans": true,
+    "fake_cut_baseline_or_history_reset": false,
+    "prior_state_digest": "84e4080048370a845c451a2e49d98a5171773a75cb2a0e9c027c065d1124be67",
+    "current_state_digest": "9706798ce8e5a81049a34870f431bbc36a75a1eae572272b7435b9838f59e4ac",
+    "canonical_report_is_the_only_tracked_file_written_by_this_assessment_task": true
+  },
+  "release_final_validation": {
+    "source_commit": "47719e7bc7c18510c04a19a0e826c57fc4253ec0",
+    "exact_input_count": 28,
+    "source_input_manifest_sha256": "0132883e08e962e80371d49c6afb6c2b5c9439da606b04bb38554738b0c083d7",
+    "only_changed_inputs_since_historical_acceptance": {
+      "crates/storageguard/ci/release.py": {
+        "accepted": "09ef1ec0daab12d396ddb5d297b8cc013e3ec7dd46526069959815dce5567629",
+        "current": "5ded629983b56b907f552a72dfcf16fee799fa47d7866d06db4592e107349df0"
+      },
+      "crates/storageguard/ci/test_release.py": {
+        "accepted": "6e8967045b2a69d36ee6c76c0de6b896979cef1188c0f34bda55f2ab8670ba0a",
+        "current": "8ee94c61d60829f64e32193a5a01b87e38bdc0f2039499e83e694b3f32504ad7"
+      }
+    },
+    "unchanged_input_count": 26,
+    "historical_full_acceptance": {
+      "source_commit": "928ea4959581114f32a529b9010d23f259e410b5",
+      "passing_tests": 175,
+      "Rust_executions": 164,
+      "then_current_Python_tests": 11,
+      "record": {
+        "repository_path": "crates/storageguard/evidence/third-pass-validation.json",
+        "sha256": "10eac6753b1987f0f70e8d9316e702e4f76b5e8213e92afec250c8f03c33af27",
+        "bytes": 15758
+      },
+      "raw_receipt": {
+        "retained_private_evidence": "selected-validation/receipt.json",
+        "sha256": "2e17e2ba387cf986941d579d18cdc7540621398184cfa86d55ecf96fdffcfe20",
+        "bytes": 8826
+      },
+      "original_receipt_and_logs_retained_unchanged": true
+    },
+    "reused_Rust_acceptance": {
+      "passing_test_executions": 164,
+      "new_Rust_or_backend_test_executions_in_this_refresh": 0,
+      "binary": {
+        "bytes": 2311440,
+        "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46"
+      },
+      "basis": "All 26 unchanged inputs include every Rust source/test/example and pinned build input. The exact same local binary and original successful test-log hashes are reverified.",
+      "commands": [
+        {
+          "name": "full-rust",
+          "passing_tests": 161,
+          "argv": [
+            "rustup",
+            "run",
+            "1.100.1",
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "--release",
+            "--all-targets",
+            "--no-fail-fast"
+          ],
+          "exit_code": 0,
+          "log": {
+            "retained_private_evidence": "selected-validation/full-rust.log",
+            "sha256": "bd4e1da538c36c88206a6efd2244a1b4cc0628f2cbce770f7ab985b0c37c4cc6",
+            "bytes": 17161
+          }
+        },
+        {
+          "name": "legacy-native",
+          "passing_tests": 1,
+          "argv": [
+            "rustup",
+            "run",
+            "1.100.1",
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "--release",
+            "--lib",
+            "plan::checkpoint_tests::previous_cli_rejects_active_progress_and_accepts_compacted_receipts",
+            "--",
+            "--ignored",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 0,
+          "log": {
+            "retained_private_evidence": "selected-validation/legacy-native.log",
+            "sha256": "2c0d14aff7df99ad6d4452c118072046a6d41253ada2f3fcac558d5782991310",
+            "bytes": 468
+          }
+        },
+        {
+          "name": "rustic-native",
+          "passing_tests": 1,
+          "argv": [
+            "rustup",
+            "run",
+            "1.100.1",
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "--release",
+            "--test",
+            "backup_cli",
+            "rustic_round_trip",
+            "--",
+            "--ignored",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 0,
+          "log": {
+            "retained_private_evidence": "selected-validation/rustic-native.log",
+            "sha256": "cff12b86421b66fcdad8af7e89b5e46cf349344939b0c5deaa27b169dd3fe20a",
+            "bytes": 2452
+          }
+        },
+        {
+          "name": "restic-native",
+          "passing_tests": 1,
+          "argv": [
+            "rustup",
+            "run",
+            "1.100.1",
+            "cargo",
+            "test",
+            "--locked",
+            "--offline",
+            "--release",
+            "--test",
+            "backup_cli",
+            "restic_literal_exclusions_round_trip",
+            "--",
+            "--ignored",
+            "--exact",
+            "--nocapture"
+          ],
+          "exit_code": 0,
+          "log": {
+            "retained_private_evidence": "selected-validation/restic-native.log",
+            "sha256": "d3ca7ea84b9ccd80cd05b49d4be14768569908b073182e095198743da9854d0d",
+            "bytes": 1402
+          }
+        }
+      ]
+    },
+    "fresh_publisher_acceptance": {
+      "passing_tests": 15,
+      "execution_count": 1,
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "ci",
+        "-p",
+        "test_release.py",
+        "-v"
+      ],
+      "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+      "exit_code": 0,
+      "Python_version": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+      "log": {
+        "retained_private_evidence": "release-final/publisher-tests.log",
+        "sha256": "965821037349e7d150b389f325153f136b81a249b694b4ca3a846f5af86ab271",
+        "bytes": 2664
+      },
+      "shrink_verify": {
+        "name": "shrink-verify-publisher-only",
+        "argv": [
+          "shrink-anything",
+          "-C",
+          "<REGISTERED_WORKTREE>/crates/storageguard",
+          "verify",
+          "--",
+          "python3",
+          "<PUBLISHER_VALIDATION_DRIVER>"
+        ],
+        "cwd": "<REGISTERED_WORKTREE>/crates/storageguard",
+        "started_utc": "2026-11-30T01:39:44.875721+00:00",
+        "exit_code": 0,
+        "log": {
+          "retained_private_evidence": "release-final/shrink-verify.log",
+          "sha256": "5b283ba71ffd6b36ecf569868cea45283d9cf15d618efb6641ce61ea96c3ae25",
+          "bytes": 71
+        },
+        "timing_scope": "Operational elapsed time omitted; no comparative timing claim."
+      },
+      "qualification_cases": "Four new tests prove exact qualification/scope/hash propagation, reject missing or invalid qualification, reject lost/tampered publication evidence, and preserve the immutable-version publication boundary."
+    },
+    "composed_passing_results": 179,
+    "is_one_fresh_full_suite_run": false,
+    "raw_current_validation_receipt": {
+      "retained_private_evidence": "release-final/publisher-validation.json",
+      "sha256": "895139a9713279f6e569f563f1c6ddc3d821971e823f4b6e8c720753903276c6",
+      "bytes": 9657
+    },
+    "current_publisher_binding": {
+      "assessment_byte_hash_and_full_adoption_scope_are_bound": true,
+      "performance_qualification_and_limitations_copied_without_coercion": true,
+      "publish_revalidates_exact_review_retention_gate_and_limits": true,
+      "scoped_gate_is_not_all_workload_performance_parity": true
+    },
+    "native_runtime_evidence": {
+      "repository_path": "crates/storageguard/evidence/third-pass-native-ci.json",
+      "sha256": "836ddd9b80cb5a7589bb035ddf7a1afbeee701a6a41838ae7715430113b9b7a1",
+      "bytes": 19572
+    },
+    "final_publication_boundary": "The publisher must execute and independently verify final exact-head native/application/Wiki/archive gates and attach its schema 6 receipt. This local canonical record predates those publication outcomes and does not claim them complete."
+  },
+  "artifact_reconciliation": {
+    "local_artifacts": {
+      "same_host_0_2_baseline": {
+        "bytes": 2234104,
+        "sha256": "5b335f65901560151951b7b674f09f273e800311b65d67cd4454279f8ad6fbb3"
+      },
+      "earlier_integrated_0_3": {
+        "bytes": 2311440,
+        "sha256": "e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa"
+      },
+      "selected_0_3": {
+        "bytes": 2311440,
+        "sha256": "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46"
+      },
+      "rejected_cold_helper": {
+        "bytes": 2315320,
+        "sha256": "f1c0882edb3260dce6e8a25ab74262fc3f8535b45afd8b6008d8178f75fe4ef6"
+      }
+    },
+    "cloud_artifact_evidence": {
+      "repository_path": "crates/storageguard/evidence/third-pass-syscall-profile.json",
+      "sha256": "28afd681974fe22c3ed3fd9ab0d59007feeaaf9bb87362077cd1aefd62e7ba70",
+      "bytes": 40850
+    },
+    "whole_file_and_instruction_reconciliation": {
+      "repository_path": "crates/storageguard/evidence/third-pass-artifact-independent-review.json",
+      "sha256": "0893fe37cdf1567b7673b22a4662b6ddb788dda288722fd97d1cffb0d03e6cec",
+      "bytes": 3269
+    },
+    "whole_binary_hashes_are_not_substituted": true,
+    "public_0_2_compatibility_binaries_are_not_the_same_host_performance_baseline": true
   },
   "measurement_campaigns": {
-    "first_pass_complete_processes": 500,
-    "second_pass_main_complete_processes": 252,
-    "second_pass_separate_cold_followup_processes": 30,
-    "pooled_between_campaigns": false,
-    "second_pass_rejected_read_sizing_diagnostic_processes": 36,
-    "final_focused_processes": 110
+    "journal_initial_successful_processes": 188,
+    "journal_fixed_record_followup_successful_processes": 188,
+    "integrated_e208_successful_processes": 316,
+    "matched_serializer_diagnostic_successful_processes": 162,
+    "matched_serializer_harness_failed_attempts": 1,
+    "fixed_aa_control_successful_processes": 48,
+    "total_successful_performance_processes": 902,
+    "cloud_instrumented_traces": 4,
+    "local_ptrace_attempt_target_executions": 0,
+    "cohorts_pooled": false,
+    "speed_ratios_multiplied_across_cohorts": false,
+    "discarded_successful_samples": 0
   },
-  "remaining_review": {
-    "cold_tail_scope": "Observed empirical p99 flag retained as a measurement limitation. No population-tail regression, nonregression or host cause is established; no regression allowance is asserted.",
-    "exact_final_release_gates": "Native/application acceptance has passed at source-equivalent78f56866; publisher must independently verify the exact final documentation/evidence candidate before release."
+  "cold_followup": {
+    "rounds": 12,
+    "commands": 48,
+    "inference_unit": "whole balanced round",
+    "primary_cost_ratios": {
+      "wall": {
+        "point": 1.027645,
+        "interval": [
+          0.981895,
+          1.080626
+        ],
+        "median_round_average_delta_ms": 14.107
+      },
+      "total_cpu": {
+        "point": 1.080135,
+        "interval": [
+          0.94121,
+          1.218648
+        ],
+        "median_round_average_delta_ms": 12.995
+      },
+      "system_cpu": {
+        "point": 1.09488,
+        "interval": [
+          0.92754,
+          1.377059
+        ],
+        "median_round_average_delta_ms": 14.209
+      }
+    },
+    "full_stdout_and_report_bytes": 2048181,
+    "input_blocks_every_command": 131072,
+    "output_blocks_every_command": 8016
   },
-  "independent_review": "Backend and recovery reviewers independently checked actual receipts, source manifests, executable identities, CLI usability and failure cases.",
-  "rollback": "Retained immutable 0.1 release and the verified first-pass binary; existing public history is preserved. New unavailable recovery states need a compatible 0.2 restorer.",
-  "dedicated_security_audit": {
-    "status": "not_requested",
-    "mandatory_gate": false
+  "cloud_diagnostic": {
+    "source_reads_each": 8963,
+    "source_returned_bytes_each": 50880512,
+    "source_request_and_return_histograms_equal": true,
+    "stdout_write_calls_each": 62,
+    "report_write_calls_each": 32,
+    "report_sync_calls_each": 2,
+    "extra_policy_syscalls_stdout": {
+      "getcwd": 1,
+      "readlink": 10,
+      "statx": 11
+    },
+    "extra_policy_syscalls_report": {
+      "getcwd": 2,
+      "readlink": 20,
+      "statx": 22
+    },
+    "scan_interval_statx_each": 21120,
+    "interpretation": "Only a fixed policy-path validation walk was added. Bulk scan/read/output/open/sync volume is unchanged; no equal kernel-cost or traced-speed claim."
   },
+  "evidence": {
+    "third-pass-performance.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-performance.json",
+      "sha256": "10ca7fd99b1906e5c0fbf01270a0cdd55b6cab0d0e97ff0bdb4ea16e4c0e71b9",
+      "bytes": 8066
+    },
+    "third-pass-integrated-performance.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-integrated-performance.json",
+      "sha256": "78cb9180fcd6a49ec5b6376b871d92b40af9e0f4f6332495c0c5399a3be3e48b",
+      "bytes": 56139
+    },
+    "third-pass-journal-comparison.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-journal-comparison.json",
+      "sha256": "6a2cdc08721a47859fc70d40266b346a301672d8610beb92b38d2c0dfef751a9",
+      "bytes": 30584
+    },
+    "third-pass-serializer-diagnostic.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-serializer-diagnostic.json",
+      "sha256": "6420945925ccc354e4a76309fa68959feca7871a164228c86515b19249215f35",
+      "bytes": 100935
+    },
+    "third-pass-cold-control.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-cold-control.json",
+      "sha256": "0683cfd77a428be9befec0e0b939f96c3f0fe3e4f52ff64934d801b13687d9c6",
+      "bytes": 101351
+    },
+    "third-pass-syscall-profile.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-syscall-profile.json",
+      "sha256": "28afd681974fe22c3ed3fd9ab0d59007feeaaf9bb87362077cd1aefd62e7ba70",
+      "bytes": 40850
+    },
+    "third-pass-artifact-reconciliation.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-artifact-reconciliation.json",
+      "sha256": "846cec097d65bd6a8410a76eca9bb2b04180fa326107f79dfc448a5d3de0a4e0",
+      "bytes": 1504
+    },
+    "third-pass-artifact-independent-review.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-artifact-independent-review.json",
+      "sha256": "0893fe37cdf1567b7673b22a4662b6ddb788dda288722fd97d1cffb0d03e6cec",
+      "bytes": 3269
+    },
+    "third-pass-validation.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-validation.json",
+      "sha256": "10eac6753b1987f0f70e8d9316e702e4f76b5e8213e92afec250c8f03c33af27",
+      "bytes": 15758
+    },
+    "third-pass-native-ci.json": {
+      "repository_path": "crates/storageguard/evidence/third-pass-native-ci.json",
+      "sha256": "836ddd9b80cb5a7589bb035ddf7a1afbeee701a6a41838ae7715430113b9b7a1",
+      "bytes": 19572
+    },
+    "product-experience-0.3.json": {
+      "repository_path": "crates/storageguard/evidence/product-experience-0.3.json",
+      "sha256": "53b75b4e59ef0b6c03620e8fe0d15db77fa1ebf68ddabcd837c4d2746a022360",
+      "bytes": 28911
+    }
+  },
+  "independent_review": "Separate journal, backend, and tool reviewers checked complete outputs, excluded sentinels, native runtime acceptance, preserved adverse observations, matched source/artifact identity and the rejected serializer experiment. This does not claim absence of all defects or universal performance equality.",
+  "rollback": "Rejected source hints and their exact patch/proof remain retained; the selected serializer is restored. Git preserves prior source and release versions. New active deletion progress is rejected by checksum-pinned public 0.2 before changes; compact receipts remain compatible. Permanent deletion is not represented as reversible.",
+  "dedicated_security_audit": "Not introduced as a release gate; no separate opt-in auditing tools were run by this assessment.",
   "raw_logs_and_environment_public": false,
-  "equivalent_public_runtime_checkpoint": "78f56866af686df70d141912186f2cfe5ee9fda3",
-  "adoption_scope": {
-    "functional_acceptance": "passed",
-    "warm_complete_workload_gain": "verified",
-    "smaller_executable": "verified",
-    "cold_population_tail_certified": false,
-    "cold_empirical_adverse_flag_retained": true,
-    "universal_performance_claim": false
+  "private_assessment_provenance": {
+    "retained_private_evidence": "release-final-assessment.json",
+    "sha256": "56df38b3e38f7c4f93688eaa97da3dd47c9a74719f8c97cf8150d0224aebd658",
+    "bytes": 65751
   },
-  "tool_assessments_final_evidence": "final-performance.json#tool_assessments"
+  "prior_private_assessment_preserved": {
+    "retained_private_evidence": "previous-final-assessment.json",
+    "sha256": "ca3ebdcc4ea836b5de796c276853a7f13822a53816f6ac5d67bbb9c32838e980",
+    "bytes": 52587
+  },
+  "publisher_driver_sha256": "1c9d5136c1a1b8aeabee7ebfe6c5cb5a91113250c13c28cbe68eb8c22011294c",
+  "assessment_generator_sha256": "18a86d23e23cfb3ad5972ca12dfce05830e476e880aa0b6fd774611ca8639c06",
+  "production_migration_scope": {
+    "unchanged_native_source_inputs": [
+      "crates/storageguard/src/backup.rs",
+      "crates/storageguard/src/config.rs",
+      "crates/storageguard/src/fsutil.rs",
+      "crates/storageguard/src/lib.rs",
+      "crates/storageguard/src/main.rs",
+      "crates/storageguard/src/native_path.rs",
+      "crates/storageguard/src/plan.rs",
+      "crates/storageguard/src/scan.rs",
+      "crates/storageguard/src/tools.rs"
+    ],
+    "hashes": "Exact current hashes are in assessments.shrink-anything.source_inputs_sha256; all match the selected runtime acceptance.",
+    "supported_foreign_production_sources": 0,
+    "scope_reused_for": [
+      "rust-anything production inapplicability",
+      "google-migrate-to-rust Stage 0"
+    ],
+    "changed_Python_package_analysis": "Fresh, recorded in assessments.rust-anything; not reused."
+  }
 }

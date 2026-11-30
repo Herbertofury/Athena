@@ -1,0 +1,61 @@
+{
+  "source": "Same Linux machine code comparison; not substituted artifact identity",
+  "artifact_sha256": [
+    "e208c4c30354300fd3600deeb164e1a8b4dd2f1f022c110ceb9e816443e921fa",
+    "107996d3b9fee4d5ecbae7d0464819082633d93d907407f6dc973560670f1f46"
+  ],
+  "changed_sections": [
+    {
+      "section": ".note.gnu.build-id",
+      "size_equal": true,
+      "changed_bytes": 20
+    },
+    {
+      "section": ".data.rel.ro",
+      "size_equal": true,
+      "changed_bytes": 1,
+      "changed_words": [
+        {
+          "section_offset": 22240,
+          "file": "src/fsutil.rs",
+          "old_u32": 667,
+          "new_u32": 681
+        }
+      ]
+    }
+  ],
+  "resolved_panic_location": {
+    "type": 8,
+    "file": "src/fsutil.rs",
+    "file_length": 13,
+    "old_line": 667,
+    "new_line": 681,
+    "column": 30
+  },
+  "interpretation": "The entire binaries differ only by the 20-byte GNU build ID and one byte in an existing slice-bounds panic location (src/fsutil.rs, line667 to681, column30). All executable instructions, rodata, data and remaining ELF bytes are identical. This is Linux artifact/code reconciliation; the separate whole-file hashes and measurement cohorts remain distinct.",
+  "full_file_changed_byte_count": 21,
+  "full_file_sizes_equal": true,
+  "full_file_changed_offsets": [
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    818,
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825,
+    826,
+    827,
+    828,
+    829,
+    830,
+    831,
+    1913776
+  ]
+}

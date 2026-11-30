@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "title": "StorageGuard 0.3.0 selected-source native and Athena application CI",
+  "repository": "https://github.com/Herbertofury/Athena",
+  "exactHead": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+  "exactTree": "27eaa68483f226936acedd6029c4f57721b2bdba",
+  "scope": "Remote observation of completed exact-head workflow jobs, decoded actual runtime logs, emitted native backend receipts and retained artifact metadata.",
+  "native": {
+    "id": 46331881393,
+    "name": "StorageGuard native CLI",
+    "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881393",
+    "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "event": "push",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "startedAt": "2026-11-30T00:56:35Z",
+    "updatedAt": "2026-11-30T01:00:04Z",
+    "jobs": [
+      {
+        "id": 141563360742,
+        "name": "native (windows-latest)",
+        "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881393/job/141563360742",
+        "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-30T00:56:39Z",
+        "completedAt": "2026-11-30T01:00:04Z",
+        "requiredSteps": [
+          {
+            "name": "Formatting",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release proof tests",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Functional and adversarial tests",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Strict compiler lint",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fetch checksum-pinned Rustic 0.12.0 for native recovery proof",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Previous published CLI rejects active journals and reads compact receipts",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Native Rustic backup, full-data check, and independent restore comparison",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build portable CLI",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Package a single portable folder",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Retain exact candidate binary and guide",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "CLI smoke (Windows)",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "testCounts": {
+          "ordinaryRustPassed": 135,
+          "ordinaryRustFailed": 0,
+          "explicitPreviousCliPassed": 1,
+          "explicitPreviousCliIgnored": 0,
+          "explicitRealRusticPassed": 1,
+          "explicitRealRusticIgnored": 0,
+          "pythonReleaseVerifierPassed": 11
+        },
+        "confirmedRegressionTests": [
+          "backup_preview_includes_exact_capture_exclusions_without_creating_outputs",
+          "preview_rejects_capture_and_restore_conflicts_without_mutation",
+          "tool_preview_keeps_capture_optional_and_execution_creates_only_selected_outputs",
+          "policies_remain_outside_the_recovery_repository",
+          "windows_unpaired_utf16_names_are_reported_losslessly_without_mutation",
+          "windows_gate_preserves_timestamps_outside_signed_64_bit_nanoseconds"
+        ],
+        "rusticReceipt": {
+          "active_output_files_excluded": true,
+          "architecture": "x86_64",
+          "cleanup_protected_file_backed_up": true,
+          "corrupt_pack_check_child_exit_code": 1,
+          "corrupt_pack_check_failure_reported": true,
+          "corrupt_pack_restore_child_exit_code": -1073740791,
+          "corrupt_pack_restore_failure_reported": true,
+          "corrupt_pack_reverted_fixture_retry_verified": true,
+          "corrupt_pack_source_and_prior_restore_preserved": true,
+          "custom_policy_excluded": true,
+          "disposable_root_excluded": true,
+          "doctor_verified": true,
+          "empty_directory_restored": true,
+          "executed_via_cli": true,
+          "explicit_compression_configuration": true,
+          "full_repository_read_data_check": true,
+          "generated_fixture_bytes": 3277286,
+          "generated_fixture_files": 24,
+          "independent_sha256_round_trip": true,
+          "limits": "Synthetic small fixture; not a user-data benchmark, ACL/ADS/system-image proof, or Windows validation when platform is not windows.",
+          "literal_custom_policy_sibling_preserved": true,
+          "literal_metacharacter_exclusions_verified": true,
+          "literal_whitespace_exclusions_verified": true,
+          "metadata_fidelity_verified": false,
+          "nested_state_and_policy_names_preserved": true,
+          "platform": "windows",
+          "relative_policy_resolved_from_caller_directory": true,
+          "restore_output_overlap_rejected_before_creation": true,
+          "retention_preview_preserved_snapshots": true,
+          "rustic_executable_sha256": "168e3b54aff10503fb0f936e002df5096b7b54e0fe31de5a41aa44450d5d4c33",
+          "rustic_version": "rustic v0.12.0",
+          "schema_version": 1,
+          "state_credentials_and_policy_excluded": true,
+          "storageguard_binary_sha256": "c5f91795b681a7e93a7da28b2dc52f6a08e31db5e7742ae7dfbe646aa3ec4e90",
+          "storageguard_version": "storageguard 0.3.0",
+          "test": "rustic_round_trip",
+          "unchanged_snapshot_new_file_bytes": 0,
+          "whitespace_suffixes_tested": 19,
+          "wrong_password_cli_exit_code": 6,
+          "wrong_password_rejected": true
+        },
+        "rawDecodedLogSha256": "6fd93da0c0593e46b253aef21d6d30205b0d671f751b7029ab534786f3c33520"
+      },
+      {
+        "id": 141563361170,
+        "name": "native (ubuntu-latest)",
+        "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881393/job/141563361170",
+        "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-30T00:56:39Z",
+        "completedAt": "2026-11-30T00:58:13Z",
+        "requiredSteps": [
+          {
+            "name": "Formatting",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Release proof tests",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Functional and adversarial tests",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Strict compiler lint",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fetch checksum-pinned Rustic 0.12.0 for native recovery proof",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Fetch checksum-pinned StorageGuard 0.2.0 for native compatibility proof",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Previous published CLI rejects active journals and reads compact receipts",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Native Rustic backup, full-data check, and independent restore comparison",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build portable CLI",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Package a single portable folder",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Retain exact candidate binary and guide",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "CLI smoke (Linux)",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "testCounts": {
+          "ordinaryRustPassed": 161,
+          "ordinaryRustFailed": 0,
+          "explicitPreviousCliPassed": 1,
+          "explicitPreviousCliIgnored": 0,
+          "explicitRealRusticPassed": 1,
+          "explicitRealRusticIgnored": 0,
+          "pythonReleaseVerifierPassed": 11
+        },
+        "confirmedRegressionTests": [
+          "backup_preview_includes_exact_capture_exclusions_without_creating_outputs",
+          "preview_rejects_capture_and_restore_conflicts_without_mutation",
+          "tool_preview_keeps_capture_optional_and_execution_creates_only_selected_outputs",
+          "policies_remain_outside_the_recovery_repository",
+          "unix_native_names_survive_actual_policy_audit_lease_cleanup_and_restore"
+        ],
+        "rusticReceipt": {
+          "active_output_files_excluded": true,
+          "architecture": "x86_64",
+          "cleanup_protected_file_backed_up": true,
+          "corrupt_pack_check_child_exit_code": 1,
+          "corrupt_pack_check_failure_reported": true,
+          "corrupt_pack_restore_child_exit_code": null,
+          "corrupt_pack_restore_failure_reported": true,
+          "corrupt_pack_reverted_fixture_retry_verified": true,
+          "corrupt_pack_source_and_prior_restore_preserved": true,
+          "custom_policy_excluded": true,
+          "disposable_root_excluded": true,
+          "doctor_verified": true,
+          "empty_directory_restored": true,
+          "executed_via_cli": true,
+          "explicit_compression_configuration": true,
+          "full_repository_read_data_check": true,
+          "generated_fixture_bytes": 3277286,
+          "generated_fixture_files": 24,
+          "independent_sha256_round_trip": true,
+          "limits": "Synthetic small fixture; not a user-data benchmark, ACL/ADS/system-image proof, or Windows validation when platform is not windows.",
+          "literal_custom_policy_sibling_preserved": true,
+          "literal_metacharacter_exclusions_verified": true,
+          "literal_whitespace_exclusions_verified": true,
+          "metadata_fidelity_verified": false,
+          "nested_state_and_policy_names_preserved": true,
+          "platform": "linux",
+          "relative_policy_resolved_from_caller_directory": true,
+          "restore_output_overlap_rejected_before_creation": true,
+          "retention_preview_preserved_snapshots": true,
+          "rustic_executable_sha256": "ab2998f1b3ca85ce94a814ab353b8d084535f68485125fd0095433ecd039d5e5",
+          "rustic_version": "rustic v0.12.0",
+          "schema_version": 1,
+          "state_credentials_and_policy_excluded": true,
+          "storageguard_binary_sha256": "7eeaa2258818a86920d7c11fd4b9be9ae3929eeb6208f8bdcd9511d3498fae81",
+          "storageguard_version": "storageguard 0.3.0",
+          "test": "rustic_round_trip",
+          "unchanged_snapshot_new_file_bytes": 0,
+          "whitespace_suffixes_tested": 25,
+          "wrong_password_cli_exit_code": 6,
+          "wrong_password_rejected": true
+        },
+        "rawDecodedLogSha256": "c10fad4cc48ef2d2de72c5ad4340666981adc87955a244340cf7882a60c17745"
+      }
+    ],
+    "releaseJob": {
+      "id": 141564402014,
+      "conclusion": "skipped",
+      "reason": "Branch push does not publish a release."
+    }
+  },
+  "application": {
+    "id": 46331881386,
+    "name": "Athena learning checks",
+    "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881386",
+    "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+    "event": "push",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "startedAt": "2026-11-30T00:56:35Z",
+    "updatedAt": "2026-11-30T01:02:57Z",
+    "jobs": [
+      {
+        "id": 141563360716,
+        "name": "learning",
+        "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881386/job/141563360716",
+        "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-11-30T00:56:39Z",
+        "completedAt": "2026-11-30T01:02:57Z",
+        "requiredSteps": [
+          {
+            "name": "Run npm ci --ignore-scripts",
+            "number": 5,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run npm run build",
+            "number": 6,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run npm test",
+            "number": 7,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Test exact Pages artifact readiness",
+            "number": 8,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Test isolated read-only storage experiment",
+            "number": 9,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Generated curriculum is current",
+            "number": 10,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install browser for actual runtime checks",
+            "number": 11,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify progress import persistence and recovery in Chromium",
+            "number": 12,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify native project continuity",
+            "number": 13,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify native project browser",
+            "number": 14,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify native guidance reader and reference exports",
+            "number": 15,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Verify safe browser-only training missions",
+            "number": 16,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Test unified public app in Chromium",
+            "number": 17,
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "number": 18,
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "rawDecodedLogSha256": "61de328bf309bd5502da4d49d2de23ab2d7b91adf1460610484093c3f6bfe3c9",
+        "observedTestSummaries": {
+          "npmTest": {
+            "nodePassedBySuite": [
+              469,
+              139,
+              41
+            ],
+            "pythonPassedBySuite": [
+              6,
+              7,
+              8,
+              14,
+              7,
+              41,
+              54,
+              70,
+              54,
+              57,
+              102,
+              29
+            ]
+          },
+          "pagesArtifactPythonPassed": 6,
+          "isolatedStorageNodePassed": 7
+        }
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "id": 15337993698,
+      "name": "storageguard-Windows-X64-0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+      "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881393/artifacts/15337993698",
+      "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+      "sizeBytes": 1083535,
+      "actionsBundleDigest": "sha256:9a724a24d7b70b27ebd8a9d94664fb8313e5a697474fd900fe7048f03207c3eb",
+      "expiredAtObservation": false
+    },
+    {
+      "id": 15337529626,
+      "name": "storageguard-Linux-X64-0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+      "url": "https://github.com/Herbertofury/Athena/actions/runs/46331881393/artifacts/15337529626",
+      "headSha": "0372efe46b9a27ba94a65df78c09390a0dc5c85c",
+      "sizeBytes": 1050751,
+      "actionsBundleDigest": "sha256:9349988ec3d61aeede6be1cd1f16c94ef7c5db0206f5fda25f814e7288a2701f",
+      "expiredAtObservation": false
+    }
+  ],
+  "evidenceSource": {
+    "method": "GitHub connector read-only REST and decoded job-log responses",
+    "privateEvidenceDirectoryLabel": "product-experience-selected/native-ci",
+    "checkedAfterNativeCompletion": true,
+    "checkedAfterApplicationCompletion": true,
+    "decodedLogNormalization": "UTF-8 decoded response retained with LF line endings and one terminal newline; SHA256 covers the retained text bytes."
+  },
+  "interpretation": {
+    "requiredStepsAllSucceeded": true,
+    "previousCliTestsActuallyRan": true,
+    "realRusticTestsActuallyRan": true,
+    "linuxWhitespaceSuffixes": 25,
+    "windowsWhitespaceSuffixes": 19,
+    "corruptedRestoreLinuxChildExitCode": null,
+    "corruptedRestoreWindowsChildExitCode": -1073740791,
+    "corruptedRestoreMeaning": "The shipped Rustic 0.12.0 process still aborts on the damaged synthetic pack; StorageGuard reported failure, preserved source/prior restore, and accepted a verified retry after the deliberate fixture corruption was reverted."
+  },
+  "limits": [
+    "Exact feature-head CI acceptance does not assert release publication, live Wiki synchronization, or final performance acceptance.",
+    "The independently observed adverse cold-audit comparison is handled in separate performance evidence; these functional passes do not resolve that comparison.",
+    "Rustic fixtures are synthetic and do not prove user-machine cleanup, complete metadata/ACL/ADS fidelity, system-image recovery, or Windows unpaired-UTF16 backup fidelity.",
+    "Actions bundle digests identify uploaded artifact wrappers, not inner executables or release archives. Executable hashes here are from actual runtime receipts; independent package extraction remains a separate release-verification step.",
+    "Restic is not installed or executed by this native workflow; its explicit comparator coverage is recorded separately.",
+    "Application steps exercise actual isolated Chromium and pinned Rust/browser workflows, not an assertion about the public deployment."
+  ]
+}
