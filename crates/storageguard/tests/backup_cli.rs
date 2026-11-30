@@ -1151,7 +1151,6 @@ fn restic_literal_exclusions_round_trip() {
     }
 }
 
-
 #[cfg(unix)]
 #[test]
 fn restore_fails_closed_when_integrity_preflight_fails() {
@@ -1159,7 +1158,12 @@ fn restore_fails_closed_when_integrity_preflight_fails() {
 
     let mut f = fixture();
     let policy = persist_config(&f.config);
-    let calls = f.config.dev_root.parent().unwrap().join("backend-calls.txt");
+    let calls = f
+        .config
+        .dev_root
+        .parent()
+        .unwrap()
+        .join("backend-calls.txt");
     let backend = f.config.dev_root.parent().unwrap().join("fake-rustic");
     let script = format!(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \" $* \" in *\" check \"*) exit 9 ;; *\" restore \"*) exit 0 ;; esac\n",
