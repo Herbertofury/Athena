@@ -9,7 +9,7 @@ global installation step, assumed personal installation paths, or bundled cleanu
 engines. Project Constellation can invoke this CLI and consume JSON; a Constellation
 UI integration is not claimed by this package.
 
-## Version 0.3.0
+## Version 0.3.1
 
 This version keeps the existing storage policy, commands and default Rustic
 backend while improving deletion progress, command previews and exact native-path
@@ -37,6 +37,15 @@ handling. It continues to read supported 0.1 and 0.2 recovery receipts.
 - Public JSON and artifact-hash reads check cancellation and stop at the observed
   file length plus one growth-detection byte. Growing or changed inputs fail
   explicitly; JSON inputs retain their 64 MiB limit.
+- Executed restores now run a full repository data-integrity check first. If the
+  backend check fails, times out, is cancelled, or produces incomplete output,
+  StorageGuard refuses to start restore and returns the failed preflight result.
+  This is especially important for Rustic 0.12.0, whose pinned restore worker can
+  abort on a deliberately corrupted pack. The check can be expensive on large
+  repositories; it is the default safety boundary, not a substitute for independent
+  off-device backups or verified restore drills. Because the full check can take
+  time, the exact snapshot and fresh destination policy are validated again after
+  preflight immediately before the restore process is spawned.
 
 The [published 0.2.0 baseline](https://github.com/Herbertofury/Athena/releases/tag/storageguard-v0.2.0)
 introduced complete-inventory improvements, stale-edit protection, confined state

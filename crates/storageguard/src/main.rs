@@ -655,7 +655,7 @@ fn run(cli: Cli) -> Result<u8> {
                 unchanged_policy(&c, &cli.config)?;
             }
             let outputs = validate_raw_outputs(&c, stdout_file.as_deref(), stderr_file.as_deref())?;
-            let spec = backup::build_command_with_outputs(
+            let mut spec = backup::build_command_with_outputs(
                 &c,
                 &action,
                 snapshot.as_deref(),
@@ -678,6 +678,67 @@ fn run(cli: Cli) -> Result<u8> {
                     outputs: &outputs,
                 })?
             } else {
+                // A restore is destructive to its fresh destination and the pinned
+                // Rustic 0.12 backend can abort while restoring a damaged pack.
+                // Run a full repository integrity check first and fail closed:
+                // never start restore unless the selected backend completed the
+                // check successfully and its complete output was captured.
+                if action == "restore" {
+                    let check_spec = backup::build_command_with_outputs(
+                        &c,
+                        "check",
+                        None,
+                        None,
+                        &cli.config,
+                        None,
+                        None,
+                    )?;
+                    let check = tools::run_with_logs(
+                        &check_spec,
+                        c.tools
+                            .get(&check_spec.tool)
+                            .context("backup tool not configured")?,
+                        timeout_secs,
+                        None,
+                        None,
+                    )?;
+                    if !check.success {
+                        emit(&json!({
+                            "ok": false,
+                            "stage": "restore-integrity-preflight",
+                            "restore_started": false,
+                            "error": "repository integrity preflight failed; restore was not started",
+                            "integrity_check": check
+                        }))?;
+                        return Ok(6);
+                    }
+                }
+                // The full-data check can take a long time. Revalidate the fresh
+                // destination immediately before spawning restore so a concurrent
+                // writer cannot populate it during preflight and have its data
+                // overwritten by the delayed restore.
+                if action == "restore" {
+                    spec = match backup::build_command_with_outputs(
+                        &c,
+                        &action,
+                        snapshot.as_deref(),
+                        destination.as_deref(),
+                        &cli.config,
+                        outputs.stdout_file.as_deref(),
+                        outputs.stderr_file.as_deref(),
+                    ) {
+                        Ok(spec) => spec,
+                        Err(error) => {
+                            emit(&json!({
+                                "ok": false,
+                                "stage": "restore-destination-revalidation",
+                                "restore_started": false,
+                                "error": format!("restore destination failed final safety revalidation: {error:#}")
+                            }))?;
+                            return Ok(6);
+                        }
+                    };
+                }
                 let result = tools::run_with_logs(
                     &spec,
                     c.tools

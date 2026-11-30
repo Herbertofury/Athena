@@ -745,9 +745,31 @@ fn verify_rustic_corrupt_pack_failure(
     let failed_destination = config.state_dir().join("restore-damaged-pack");
     let failed_restore = cli_backup(config, "restore", Some(snapshot), Some(&failed_destination));
     assert_eq!(failed_restore.status.code(), Some(6), "{failed_restore:?}");
-    let restore: tools::CommandResult = serde_json::from_slice(&failed_restore.stdout).unwrap();
-    assert!(!restore.command_succeeded && !restore.success && !restore.timed_out);
-    assert!(!restore.stderr.is_empty() || !restore.stdout.is_empty());
+    let restore: Value = serde_json::from_slice(&failed_restore.stdout).unwrap();
+    assert_eq!(restore["stage"], "restore-integrity-preflight");
+    assert_eq!(restore["restore_started"], false);
+    assert_eq!(restore["ok"], false);
+    assert_eq!(restore["integrity_check"]["command_succeeded"], false);
+    assert_eq!(restore["integrity_check"]["success"], false);
+    assert!(
+        !restore["integrity_check"]["timed_out"]
+            .as_bool()
+            .unwrap_or(false)
+    );
+    assert!(
+        !restore["integrity_check"]["stderr"]
+            .as_str()
+            .unwrap_or_default()
+            .is_empty()
+            || !restore["integrity_check"]["stdout"]
+                .as_str()
+                .unwrap_or_default()
+                .is_empty()
+    );
+    assert!(
+        !failed_destination.exists(),
+        "a failed integrity preflight must not create the restore destination"
+    );
     assert_eq!(
         &tree_hashes(&config.dev_root.join("source")),
         expected_source
@@ -766,7 +788,12 @@ fn verify_rustic_corrupt_pack_failure(
         &tree_hashes(&config.dev_root.join("source")),
         expected_source
     );
-    (check.exit_code, restore.exit_code)
+    (
+        check.exit_code,
+        restore["integrity_check"]["exit_code"]
+            .as_i64()
+            .map(|code| code as i32),
+    )
 }
 
 /// Runs the real upstream binary on a disposable generated corpus. CI must
@@ -1149,4 +1176,94 @@ fn restic_literal_exclusions_round_trip() {
     if let Some(path) = std::env::var_os("STORAGEGUARD_RESTIC_EVIDENCE") {
         storageguard::write_new_json(Path::new(&path), &receipt).unwrap();
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn restore_revalidates_fresh_destination_after_integrity_preflight() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut f = fixture();
+    let policy = persist_config(&f.config);
+    let calls = f
+        .config
+        .dev_root
+        .parent()
+        .unwrap()
+        .join("backend-calls.txt");
+    let backend = f.config.dev_root.parent().unwrap().join("fake-rustic");
+    let destination = f.config.dev_root.join("fresh-restore");
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \" $* \" in *\" check \"*) mkdir '{}' ;; *\" restore \"*) exit 0 ;; esac\n",
+        calls.display(),
+        destination.display()
+    );
+    fs::write(&backend, script).unwrap();
+    let mut permissions = fs::metadata(&backend).unwrap().permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(&backend, permissions).unwrap();
+    f.config.bind_tool("rustic", &backend).unwrap();
+    f.config.replace(&policy).unwrap();
+
+    let output = cli_backup_at_policy(
+        &f.config,
+        &policy,
+        "restore",
+        Some(&"a".repeat(64)),
+        Some(Path::new("fresh-restore")),
+        (None, None),
+    );
+    assert_eq!(output.status.code(), Some(6), "{output:?}");
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["stage"], "restore-destination-revalidation");
+    assert_eq!(result["restore_started"], false);
+    let calls = fs::read_to_string(calls).unwrap();
+    assert!(calls.contains("check --read-data"), "{calls}");
+    assert!(!calls.contains("restore "), "{calls}");
+    assert!(destination.is_dir());
+}
+
+#[cfg(unix)]
+#[test]
+fn restore_fails_closed_when_integrity_preflight_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut f = fixture();
+    let policy = persist_config(&f.config);
+    let calls = f
+        .config
+        .dev_root
+        .parent()
+        .unwrap()
+        .join("backend-calls.txt");
+    let backend = f.config.dev_root.parent().unwrap().join("fake-rustic");
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\ncase \" $* \" in *\" check \"*) exit 9 ;; *\" restore \"*) exit 0 ;; esac\n",
+        calls.display()
+    );
+    fs::write(&backend, script).unwrap();
+    let mut permissions = fs::metadata(&backend).unwrap().permissions();
+    permissions.set_mode(0o755);
+    fs::set_permissions(&backend, permissions).unwrap();
+    f.config.bind_tool("rustic", &backend).unwrap();
+    f.config.replace(&policy).unwrap();
+
+    let output = cli_backup_at_policy(
+        &f.config,
+        &policy,
+        "restore",
+        Some(&"a".repeat(64)),
+        Some(Path::new("fresh-restore")),
+        (None, None),
+    );
+    assert_eq!(output.status.code(), Some(6), "{output:?}");
+    assert!(output.stderr.is_empty());
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["stage"], "restore-integrity-preflight");
+    assert_eq!(result["restore_started"], false);
+    assert_eq!(result["integrity_check"]["command_succeeded"], false);
+    let calls = fs::read_to_string(calls).unwrap();
+    assert!(calls.contains("check --read-data"), "{calls}");
+    assert!(!calls.contains("restore "), "{calls}");
+    assert!(!f.config.dev_root.join("fresh-restore").exists());
 }
