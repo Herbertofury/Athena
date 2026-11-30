@@ -9,7 +9,7 @@ global installation step, assumed personal installation paths, or bundled cleanu
 engines. Project Constellation can invoke this CLI and consume JSON; a Constellation
 UI integration is not claimed by this package.
 
-## Version 0.3.0
+## Version 0.3.1
 
 This version keeps the existing storage policy, commands and default Rustic
 backend while improving deletion progress, command previews and exact native-path
