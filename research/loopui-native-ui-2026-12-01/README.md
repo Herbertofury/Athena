@@ -1,0 +1,51 @@
+# LoopUI: agent-operable native UI, comparative study
+
+Reviewed 2026-12-01. Upstream: [rodrigonso/loopui](https://github.com/rodrigonso/loopui), v0.3.5 source commit [825341d3babdbfded2fa6bce8ef9e7f417994e9e](https://github.com/rodrigonso/loopui/commit/825341d3babdbfded2fa6bce8ef9e7f417994e9e). Athena baseline: [46635a3aedee34992035a66e79c5f1b35a8b4945](https://github.com/Herbertofury/Athena/commit/46635a3aedee34992035a66e79c5f1b35a8b4945). Evidence: pinned upstream documentation and CMake source reviewed; no installation, benchmark, build, UI capture, or code import. Repository metadata reported 46 stars, active development and Apache-2.0 at review. Popularity is not a quality measurement.
+
+## Decision
+
+**Compose selected agent-test architecture; retain existing product frameworks.** LoopUI has a compelling integrated native-app harness pattern, not demonstrated superiority over the existing Rust, browser, Qt, or game-engine baselines. Do not install it across the portfolio, make it a release requirement, rewrite products into C++, or claim faster rendering based on upstream descriptions. Record it as a challenger for a compatible isolated native tool. Promote only independently verified zero-loss wins. This is supplemental learning, not a credential lesson, release gate or completed integration.
+
+## What the source actually provides
+
+| Capability | Evidence and potential value | Boundary |
+| --- | --- | --- |
+| Native renderer | [README](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/README.md), [CMake](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/CMakeLists.txt): Windows D3D11/DirectWrite; Apple Silicon macOS Metal/Core Text; static C++ library; arena allocation; flexbox-like immediate-mode UI. | No Linux or web target in this build; not a Rust framework. GPU, memory and latency gains unmeasured. |
+| App lifecycle and portability | [Architecture](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/docs/architecture.md): portable core/UI, isolated OS backends, runtime event queue, layering/header checks. | Study boundary enforcement and lifecycle contracts; do not import language-specific allocation restrictions or rebuild sound existing abstractions. |
+| Real app CLI harness | [Harness](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/docs/harness.md): opt-in offscreen host, isolated data directory, semantic queries, input, assertions, deterministic clock/frame stepping, screenshots/diffs, batched scripts, test files and performance work counters. | Runs compatible LoopUI applications, not arbitrary Qt, web or Rust binaries. An offscreen frame is not proof of every window-manager, accessibility, IME or real GPU path. |
+| Debug iteration | Same harness documents stale-build rejection, app reload and debug hot reload with reload-safety checks, diagnostic context and captured logs. | Preserve state and exact executable identity; don't assume hot reload is safe for another host. Harness omitted from normal release builds. |
+| Large collections | [UI guide](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/docs/ui.md) explicitly describes virtualized ListView, TreeView and TableView building only visible rows. | **Reject this mechanism for portfolio surfaces with no viewport culling/virtualization requirements.** Do not replace complete item rendering with visible-only work, even if a benchmark looks faster. |
+| Accessibility and input | Upstream README explicitly states native screen-reader accessibility and IME/preedit composition are not implemented; pre-1.0 APIs can change. | Disqualifies blanket migration of mature accessible UI or international text editing. Semantic test queries are not OS accessibility. |
+
+Toolchains: Windows 10/11 x64/ARM64 with CMake 3.25+, Ninja Multi-Config, clang-cl, LLVM linker/tools and Windows SDK; macOS 14+ arm64 with Xcode/AppleClang. License: [Apache-2.0](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/LICENSE), [NOTICE](https://github.com/rodrigonso/loopui/blob/825341d3babdbfded2fa6bce8ef9e7f417994e9e/NOTICE). Review component rights and preserve required notices before any source reuse. Prefer reviewed pinned source and SHA-256 verification; do not execute remote install scripts blindly.
+
+## Learn and reuse in first-party projects
+
+Separate shared domain-service commands from a test-only UI driver. Model stable semantic IDs, state queries, deterministic clocks, isolated data roots, input that exercises the real view, screenshots and diagnostics, batched assertions and clean shutdown. Provide versioned machine-readable outputs and exact build identity. Keep the harness behind a development/test build or an explicit controlled opt-in. Never expose a production remote-control endpoint by default. Reuse the existing [CLI-first standard](../../guidance/CLI_FIRST_EXECUTION.md), [runtime-proof standard](../../guidance/RUNTIME_PROOF.md), and [performance acceptance](../../guidance/PERFORMANCE_ACCEPTANCE.md); these remain authoritative.
+
+| Project lane | Recommended experiment | Keep |
+| --- | --- | --- |
+| Athena | Compare its existing Playwright/real Chromium plus Rust local-engine acceptance with semantic app commands, deterministic time and cross-run diagnostic receipts. | Browser delivery, local engine, all learning/project workflows, accessibility and existing tests. |
+| MO2R | Native test adapter for a disposable profile: select/search mod, exercise columns, inspect relationships, compare UI screenshots and resulting profile state. | Existing host, plugin compatibility, every row/card, full output and native interactions; no viewport virtualization. |
+| Enderloom / ModHunter | Isolated native test workflow for complete catalog import, search, selection and staging, with semantic IDs and screenshots plus output receipts. | Existing Rust/provider architecture, complete collections and authentic provider results. |
+| GameSync / Noxviola | Apply the harness principles via existing browser/extension/desktop stack and real isolated browser profiles. | Browser APIs, extension behavior, browser parity, all items, no forced native/C++ rewrite. |
+| Project Constellation / INTA | Evaluate isolated command + UI assertions on one compatible desktop utility, using existing services and rollback. | Rust preference where applicable, permissions, task controls and active desktop isolation. |
+| CrownFold / Direvanity and game projects | Use existing engine's test controls for reproducible scenes and inputs; study virtual-clock/diagnostic patterns only. | Actual game engine, full graphics/content, platform and controller support; no UI framework swap. |
+
+These are candidate routes, not claims that each project already contains such an adapter or that adoption is authorized on held branches.
+
+## Hands-on learning exercise and promotion gate
+
+1. On a supported disposable Windows/macOS host, review and pin v0.3.5 at the above commit, verify release/SDK digests, inspect install/build dependencies, and build the Gallery using the upstream documented toolchain. Do not use the user's live desktop/profile. Run upstream tests and record exact toolchain, commit and results.
+2. Run the real Gallery under the upstream CLI: start with a temporary data root; query stable targets; type into the documented example field; assert its actual value; capture a screenshot; exercise theme, DPI and reduced motion; run a repeatable script; stop and verify process cleanup. Example commands from the upstream docs include `loopui start Gallery`, `loopui type field "Typed by a script"`, `loopui assert field.value == "Typed by a script"`, `loopui screenshot`, and `loopui stop`. Resolve the executable and supported options from the pinned build; do not assume the tool is installed.
+3. Choose a real compatible owned-app task and its existing best test route. Compare the same complete workflow, item count, dataset, visible states and side effects. Prefer implementing the native equivalent in the existing stack first, rather than swapping frameworks. Capture cold/warm startup, p50/p95/p99 interaction and frame latency, test iteration time, CPU/GPU time, working set/peak memory, artifact fidelity, correctness, keyboard/IME/screen-reader support, platform coverage, and foreground non-interference. If either route cannot perform the equivalent workload, record unsupported, not a win.
+4. Regression-check all affected behavior: full collection rendering where required, data persistence and restart, resize/theme/scale, focus and international input, accessibility, long-content/dense layouts, cancellation, error/recovery, cleanup and release build without an unintended test endpoint. Use both real visible/isolated runtime checks where necessary and deterministic offscreen tests. Compare output/state hashes or equivalent assertions where applicable.
+5. Promote only the demonstrably better component/technique after reproducible evidence and compatible license/maintenance review. Record baseline/candidate revisions, raw samples, equal-work checks, failures, acceptance outcome and rollback. Keep unchanged protected metrics within predeclared tolerances; never hide work, reduce fidelity or regress features for speed. If no improvement is proven, retain baseline and keep the reference for future learning.
+
+## Review question
+
+Why is an offscreen semantic assertion harness a better candidate for agent iteration than blindly clicking the active desktop, yet not sufficient proof of OS accessibility, real-window behavior or performance superiority? Answer: it isolates and makes relevant real application interactions reproducible, but each additional runtime and acceptance dimension needs its own evidence.
+
+## Disposition and next action
+
+Source-reviewed pattern reference; framework adoption **unresolved** pending exact-target comparative proof. No performance superiority established. No dependencies or project implementations changed by this study. Next action for a relevant project: inspect its existing harness/service coverage, select one compatible real workflow, run the experiment above, and retain only the measured improvement. No forced fleet rollout.
