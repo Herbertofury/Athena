@@ -34,6 +34,10 @@ Make Athena and each owned application agent-operable by design: GUI and CLI sho
 
 New GUI-only operations in touched scope should receive a corresponding tested structured route whenever feasible. Record unsupported gaps and prioritize recurring high-impact tasks. Do not turn a wholesale CLI parity rewrite into a blocker for an otherwise sound unrelated release. For an explicitly requested CLI task, missing real operation/acceptance remains unresolved. Preserve existing game/desktop/native acceptance requirements.
 
+## Native UI harness challenger
+
+[LoopUI v0.3.5 source-reviewed study](../research/loopui-native-ui-2026-12-01/README.md) documents an integrated offscreen semantic UI driver, deterministic time, screenshot assertions and debug iteration. Use these patterns as an optional challenger in compatible first-party apps; prefer adapting them to the existing host and shared domain services. Preserve accessibility, IME, platform and full-collection rendering requirements. LoopUI is pre-1.0, C++/Windows/macOS only, and its virtualized collections conflict with no-viewport-culling requirements. No benchmark, framework migration or new release gate is implied. The study includes target routes and the exact comparative proof needed before adoption.
+
 ## Project examples
 
 - Athena / Modding-Knowledge: direct local data/import/export, query, build and validator commands; exact counts, relationships, provenance and rollback.
