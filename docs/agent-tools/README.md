@@ -68,3 +68,7 @@ Current [mem0ai/openmemory](https://github.com/mem0ai/openmemory) is a beta sess
 - Installation, provider authentication, comparative execution, memory import, native Windows acceptance: not performed.
 - Application changes, public app deployment, third-party runtime verification: not part of this documentation-only addition.
 - Re-review triggers: major version/config migration, license/provider-auth changes, security advisories, or a failing target acceptance test.
+
+## Token efficiency and context optimization
+
+See [Athena Zero-Loss Agent Token Efficiency Standard](../../guidance/AGENT_TOKEN_EFFICIENCY.md) for the 2026-12-02 evidence review, portable AGENTS.md policy, candidate dispositions and same-capability A/B promotion gates. These are research candidates; no installation or measured fleet win is implied.
