@@ -1,0 +1,46 @@
+[
+  {
+    "id": "MONID001",
+    "title": "Monid Free Social API and quotas",
+    "url": "https://freeapi.so/",
+    "observed_version": "Launch catalog observed 2026-12-07",
+    "topic": "frontier-web-acquisition",
+    "note": "Advertises 17 selected Reddit, TikTok and YouTube routes; 50 per hour and 200 per day combined. No authenticated test.",
+    "checked_at": "2026-12-07",
+    "review_after_days": 14,
+    "evidence": "primary_documented"
+  },
+  {
+    "id": "MONID002",
+    "title": "Monid HTTP API reference",
+    "url": "https://docs.monid.ai/api/overview.html",
+    "observed_version": "HTTP /v1 reference",
+    "topic": "frontier-web-acquisition",
+    "note": "Keyed discovery, inspection and execution; not a confirmed schema for a listed free route.",
+    "checked_at": "2026-12-07",
+    "review_after_days": 14,
+    "evidence": "primary_documented"
+  },
+  {
+    "id": "MONID003",
+    "title": "Monid service terms and provider conditions",
+    "url": "https://monid.ai/legal/terms",
+    "observed_version": "Updated 2026-11-23",
+    "topic": "frontier-web-acquisition",
+    "note": "Operator terms do not replace provider retention/use conditions; restrictions include substitute products and standalone API resale.",
+    "checked_at": "2026-12-07",
+    "review_after_days": 14,
+    "evidence": "primary_documented"
+  },
+  {
+    "id": "MONID004",
+    "title": "Monid open-source connector layer",
+    "url": "https://github.com/monid-ai/monid/tree/210ad135e6cad93174aa8c0f1a0ba847f72a3dbc",
+    "observed_version": "210ad135e6cad93174aa8c0f1a0ba847f72a3dbc",
+    "topic": "frontier-web-acquisition",
+    "note": "Pinned MIT connector framework. Not evidence that hosted credentials, upstream social data or free-service backend are freely redistributable.",
+    "checked_at": "2026-12-07",
+    "review_after_days": 14,
+    "evidence": "primary_documented"
+  }
+]

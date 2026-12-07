@@ -59,3 +59,5 @@ Review these signals during relevant development and before release; verify the 
 ## Frontier research handoff
 
 Consult Athena's [November 24 frontier engineering research](../engineering/research/2026-11-24-frontier-index.md) and the current indexed source register during relevant stack assessments. Prioritize the strongest credible technical and performance candidates, including bleeding-edge options, rather than defaulting to low cost or familiarity. Compare complete workloads and retain proven gains. Premium tooling or services require existing authorization; no unapproved expenditure or automatic fleet upgrades.
+
+For creator discovery, use the [Monid Free Social API intake](../engineering/research/2026-12-07-monid-creator-discovery.md). It routes an optional, zero-spend pilot across the existing acquisition, creator evidence, and learning lanes without replacing authoritative sources.
