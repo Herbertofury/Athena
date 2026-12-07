@@ -55,6 +55,25 @@ try {
   await page.getByRole('heading',{name:'Review a Constellation export'}).waitFor();
   const choose=(name,buffer)=>page.getByLabel('Constellation backup',{exact:true}).setInputFiles({name,mimeType:'application/octet-stream',buffer});
   const start=()=>page.getByRole('button',{name:'Review backup',exact:true}).click();
+  const honestResponse=await fetch(endpoint,{method:'POST',headers,body:plain});
+  assert.equal(honestResponse.status,200);
+  const honestReceipt=await honestResponse.json();
+  for (const corrupt of [
+    {...honestReceipt, references:null},
+    {...honestReceipt, privateNote:marker},
+    {...honestReceipt, privateNote:' '.repeat(32768)},
+    {...honestReceipt, exact_input_sha256:'a'.repeat(64)},
+  ]) {
+    await page.route('**/api/migration/constellation/review',route=>route.fulfill({json:corrupt}));
+    await choose(markerName+'.json',plain);
+    await start();
+    await page.getByText('The local review returned an unsupported receipt. No review or staging was opened.',{exact:true}).waitFor({timeout:3500}).catch(async error=>{
+      throw Error(`Receipt not refused: ${await page.locator('#status').textContent()}; staging visible: ${await page.locator('#project-selector').isVisible()}`,{cause:error});
+    });
+    assert.equal(await page.locator('#project-selector').isVisible(),false);
+    assert.equal(await page.getByRole('button',{name:'Save count-only receipt',exact:true}).isVisible(),false);
+    await page.unroute('**/api/migration/constellation/review');
+  }
   await choose(markerName+'.json',plain);
   await start();
   await page.getByText('Review complete. No data was imported.',{exact:true}).waitFor();
