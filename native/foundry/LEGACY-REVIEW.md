@@ -61,6 +61,10 @@ cannot activate anything.
 
 
 To verify the whole file against a separate trusted receipt, paste its archive
-SHA-256 into the viewer before choosing the file. A mismatch stops the file
+SHA-256 into the viewer before or after choosing the file. A mismatch stops it
 before any records appear. The viewer also displays the SHA-256 for a file
 opened without a pin; an unpinned hash is not independent proof of origin.
+
+Editing the expected hash hides the previous records and verification immediately.
+The originally selected file remains available to **Recheck selected archive**;
+the file itself is never modified.

@@ -41,6 +41,14 @@ Owner data, custom catalog/media fidelity, rights, unsupported formats and
 any source-retirement decision remain open.
 
 
+## Browse a selected original Foundry catalog
+
+Open **Review an original catalog archive** from the Foundry card. The selected
+JSON stays in this browser. Use **Show the next records** to extend the current
+list, with focus on the first new result. **Back to selected record** returns
+from a detail to the exact row you opened; switching families or search terms
+clears the old detail and its return target. No workspace files change.
+
 ## Review a selected Constellation v7 backup
 
 Open **Review a saved Constellation export** from the native Migration readiness
