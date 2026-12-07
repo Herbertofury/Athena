@@ -167,7 +167,34 @@ try {
     const denied=await fetch(candidateRoute,{method:'POST',headers:rpcHeaders,body:Buffer.from('not a frame')});
     assert.equal(denied.status,status);
   }
-  const [direct]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Build local import candidate',exact:true}).click()]);
+  const buildCandidate=page.getByRole('button',{name:'Build local import candidate',exact:true});
+  // The loopback service can exceed the cap before finishing the response.
+  await page.evaluate(() => {
+    const originalFetch = window.fetch;
+    window.fetch = (url, init) => {
+      if (!String(url).endsWith('?project-candidate=1')) return originalFetch(url, init);
+      window.fetch = originalFetch;
+      return Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(256 * 1024));
+          controller.enqueue(new Uint8Array(1));
+        },
+        cancel() { document.documentElement.dataset.oversizeCanceled = 'yes'; }
+      }), {headers:{'Content-Type':'application/json'}}));
+    };
+  });
+  let unexpected=0;
+  const countDownload=()=>unexpected++;
+  page.on('download',countDownload);
+  await buildCandidate.click();
+  await page.getByText('Candidate not saved. Verify the selected source and destination before trying again.',{exact:true})
+    .waitFor({timeout:3500});
+  assert.equal(await page.locator('html').getAttribute('data-oversize-canceled'),'yes');
+  assert.equal(await buildCandidate.isEnabled(),true);
+  assert.equal(await secondWorkspace.getByRole('checkbox').isChecked(),true);
+  assert.equal(unexpected,0,'An oversized candidate must not reach downloads');
+  page.off('download',countDownload);
+  const [direct]=await Promise.all([page.waitForEvent('download'),buildCandidate.click()]);
   const directBytes=readFileSync(await direct.path());
   assert.deepEqual(directBytes,staged,'The local browser endpoint must preserve exact native CLI output');
   assert.equal(await page.evaluate(()=>localStorage.getItem('athena-workspaces-v1')),beforeSave);

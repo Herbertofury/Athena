@@ -13,6 +13,26 @@ const hash = text => typeof text === 'string' && /^[a-f0-9]{64}$/.test(text);
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
+async function readProjectCandidate(response) {
+  const reader = response.body?.getReader();
+  if (!reader) throw Error('Missing local candidate body');
+  const bytes = new Uint8Array(256 * 1024);
+  let used = 0;
+  try {
+    while (true) {
+      const {done,value} = await reader.read();
+      if (done) return bytes.subarray(0,used);
+      if (value.byteLength > bytes.byteLength - used) {
+        // Stop immediately; the producer does not have to acknowledge cancel.
+        void reader.cancel().catch(() => {});
+        throw Error('Unexpected candidate size');
+      }
+      bytes.set(value,used);
+      used += value.byteLength;
+    }
+  } finally {reader.releaseLock();}
+}
+
 function compareReports(text, latest) {
   const prior = JSON.parse(text);
   // Accept exact receipts from Athena, not JSON with duplicate keys,
@@ -379,8 +399,7 @@ $('project-recipe').addEventListener('submit',async event=>{
         body:stageFrame(input.file,payload,bytes),signal:controller.signal,cache:'no-store',redirect:'error'
       });
       if (!response.ok) throw Error('The local engine refused this candidate');
-      download = new Uint8Array(await response.arrayBuffer());
-      if (download.byteLength>256*1024) throw Error('Unexpected candidate size');
+      download = await readProjectCandidate(response);
       const parsed=parseBackup(download);
       if (parsed[STAGED_PROJECTS_KEY]?.destinationSha256!==destinationSha256 ||
           parsed.entries.length!==selected.length) throw Error('Unexpected candidate');
