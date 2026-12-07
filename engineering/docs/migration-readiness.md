@@ -81,8 +81,9 @@ details. Selecting another backup clears the displayed candidates and draft.
 
 For an all-visual path, **Build local import candidate** sends the exact chosen
 export and destination to the same local process, using the native staging
-validator without temporary server files. Only then does the browser request
-a download. No online service is called; ordinary recipe-only export still
+validator without temporary server files. The browser stops reading a response
+over 256 KiB without waiting for it to finish, leaving your selections ready
+for retry. Only a verified result can request a download. No online service is called; ordinary recipe-only export still
 does not send the destination anywhere. Review the candidate separately via
 Projects' **Import backup** before anything is saved.
 
