@@ -13,10 +13,48 @@ const hash = text => typeof text === 'string' && /^[a-f0-9]{64}$/.test(text);
 const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const plain = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
-async function readProjectCandidate(response) {
+// The local browser may save a *count-only* receipt. Treat the whole engine
+// response as unaccepted until it matches the versioned Rust wire contract.
+const sliceKinds = 'providers projects chats turns turnRevisions outputSnapshots files knowledgeItems knowledgeSources projectContinuity events checkpoints syncReceipts catalogRuns groups smartCollections projectBaselines integrityFindings'.split(' ');
+const nullableCount = value => value === null || nonnegative(value);
+const bool = value => typeof value === 'boolean';
+const exactKeys = (value, keys) => plain(value) && Object.keys(value).length === keys.length &&
+  keys.every(key => Object.hasOwn(value, key));
+const counts = (value, keys, check = nonnegative) =>
+  exactKeys(value, keys) && keys.every(key => check(value[key]));
+const artifactKeys = 'linked_to_exported_chat chat_not_in_export provider_download_bucket no_chat_link unrecognized_row'.split(' ');
+const lifecycleKeys = 'source_reported_open open closed unrecognized matches_reported_open'.split(' ');
+const scope = 'Read-only counts, basic turn references and artifact-to-chat links. Missing means absent in this export, not missing from the original application. No content validated for restoration, no import, no remote or provider actions, and no retirement decision.';
+
+function acceptedReceipt(report, fingerprint) {
+  const baseKeys = 'schema source_schema writer_reviewed_at slices references artifact_references lifecycle scope'.split(' ');
+  if (fingerprint) {
+    baseKeys.push('exact_input_sha256');
+    if (report && Object.hasOwn(report, 'selected_gzip_sha256')) baseKeys.push('selected_gzip_sha256');
+  }
+  return exactKeys(report, baseKeys) && report.schema === 'athena-constellation-v7-review' &&
+    report.source_schema === 7 && typeof report.writer_reviewed_at === 'string' &&
+    /^[a-f0-9]{40}$/.test(report.writer_reviewed_at) && report.scope === scope &&
+    (!fingerprint || (hash(report.exact_input_sha256) &&
+      (!Object.hasOwn(report, 'selected_gzip_sha256') || hash(report.selected_gzip_sha256)))) &&
+    Array.isArray(report.slices) && report.slices.length === sliceKinds.length &&
+    report.slices.every((row, i) =>
+      exactKeys(row, ['kind','cap_reached','retained','export_cap','source_reported','omitted']) &&
+      row.kind === sliceKinds[i] && bool(row.cap_reached) &&
+      ['retained','export_cap','source_reported','omitted'].every(key => nullableCount(row[key]))) &&
+    counts(report.references, 'turns_without_exported_chat revisions_without_exported_turn revisions_with_conflicting_chat best_revision_not_exported best_revision_points_to_other_turn'.split(' ')) &&
+    exactKeys(report.artifact_references, ['files','output_snapshots']) &&
+    Object.values(report.artifact_references).every(value => counts(value, artifactKeys)) &&
+    exactKeys(report.lifecycle, ['groups','smart_collections','integrity_findings']) &&
+    Object.values(report.lifecycle).every(value => exactKeys(value, lifecycleKeys) &&
+      lifecycleKeys.slice(0, -1).every(key => nullableCount(value[key])) &&
+      (value.matches_reported_open === null || bool(value.matches_reported_open)));
+}
+
+async function readBoundedBody(response, byteLimit) {
   const reader = response.body?.getReader();
-  if (!reader) throw Error('Missing local candidate body');
-  const bytes = new Uint8Array(256 * 1024);
+  if (!reader) throw Error('Missing local response body');
+  const bytes = new Uint8Array(byteLimit);
   let used = 0;
   try {
     while (true) {
@@ -25,12 +63,17 @@ async function readProjectCandidate(response) {
       if (value.byteLength > bytes.byteLength - used) {
         // Stop immediately; the producer does not have to acknowledge cancel.
         void reader.cancel().catch(() => {});
-        throw Error('Unexpected candidate size');
+        throw Error('Unexpected local response size');
       }
       bytes.set(value,used);
       used += value.byteLength;
     }
   } finally {reader.releaseLock();}
+}
+
+async function readReceipt(response) {
+  const bytes = await readBoundedBody(response, 32 * 1024);
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
 
 function compareReports(text, latest) {
@@ -106,8 +149,8 @@ $('diff').addEventListener('click', async () => {
   }
 });
 
-function renderCollections() {
-  const rows = result.slices.filter(row => !$('attention').checked || attention(row));
+function renderCollections(receipt = result) {
+  const rows = receipt.slices.filter(row => !$('attention').checked || attention(row));
   $('collections').replaceChildren(...rows.map(s => {
     const card = document.createElement('article');
     card.className = 'record-panel';
@@ -117,7 +160,7 @@ function renderCollections() {
     if (s.cap_reached) card.append(element('p', `Reached the writer’s limit (${count(s.export_cap)})`));
     return card;
   }));
-  $('summary').textContent = `${rows.length} of ${result.slices.length} collections shown. ${result.slices.filter(attention).length} need review.`;
+  $('summary').textContent = `${rows.length} of ${receipt.slices.length} collections shown. ${receipt.slices.filter(attention).length} need review.`;
 }
 
 $('attention').addEventListener('change', () => { if (result) renderCollections(); });
@@ -169,13 +212,12 @@ $('review').addEventListener('submit', async event => {
       if (job === current) $('status').textContent = error;
       return;
     }
-    const report = await response.json();
+    const report = await readReceipt(response).catch(()=>null);
     if (job !== current) return;
-    if (report.schema !== 'athena-constellation-v7-review' || report.source_schema !== 7 || !Array.isArray(report.slices)) throw Error('Unsupported review');
-    result = report;
-    reviewedFile = file;
-    $('project-selector').hidden = false;
-    renderCollections();
+    if (!acceptedReceipt(report, fingerprint)) {
+      $('status').textContent = 'The local review returned an unsupported receipt. No review or staging was opened.';
+      return;
+    }
     const details = [];
     function append(prefix, group) {
       for (const [key,value] of Object.entries(group)) {
@@ -192,6 +234,10 @@ $('review').addEventListener('submit', async event => {
       report.exact_input_sha256 && `JSON SHA-256: ${report.exact_input_sha256}`,
       report.selected_gzip_sha256 && `Selected gzip SHA-256: ${report.selected_gzip_sha256}`
     ].filter(Boolean).join(' · ') : 'Fingerprints omitted.';
+    renderCollections(report);
+    result = report;
+    reviewedFile = file;
+    $('project-selector').hidden = false;
     $('result').hidden = false;
     $('status').textContent = 'Review complete. No data was imported.';
   } catch {
@@ -399,7 +445,7 @@ $('project-recipe').addEventListener('submit',async event=>{
         body:stageFrame(input.file,payload,bytes),signal:controller.signal,cache:'no-store',redirect:'error'
       });
       if (!response.ok) throw Error('The local engine refused this candidate');
-      download = await readProjectCandidate(response);
+      download = await readBoundedBody(response, 256 * 1024);
       const parsed=parseBackup(download);
       if (parsed[STAGED_PROJECTS_KEY]?.destinationSha256!==destinationSha256 ||
           parsed.entries.length!==selected.length) throw Error('Unexpected candidate');
