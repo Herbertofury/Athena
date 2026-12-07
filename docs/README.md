@@ -46,6 +46,10 @@ Start with [The Packet Trail](paths/packet-trail.md) for a coherent applied netw
 - [Keyboard access and verification limits](accessibility.md)
 
 
+## Supplemental engineering learning
+
+- [Agent-operable native UI: LoopUI comparative study and hands-on exercise](../research/loopui-native-ui-2026-12-01/README.md) — isolated semantic UI testing, deterministic iteration, project-specific reuse and zero-loss promotion criteria. Source-reviewed, not a completed runtime lab or certification lesson.
+
 ## Software discovery
 
 - [Catalog and application families](https://herbertofury.github.io/Athena/#software)

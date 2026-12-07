@@ -104,6 +104,16 @@ for name, target in [('docs/README.md','accessibility.md'),('wiki/Home.md','Acce
  destination=R/name
  destination.write_text(destination.read_text()+'\n- [Keyboard access and verification limits]('+target+')\n')
 
+# The learning index is generated; keep supplemental sources in its generator.
+learning_index = R / "docs/README.md"
+learning_index.write_text(
+    learning_index.read_text()
+    + "\n\n## Supplemental engineering learning\n\n"
+    + "- [Agent-operable native UI: LoopUI comparative study and hands-on exercise]"
+    + "(../research/loopui-native-ui-2026-12-01/README.md) — isolated semantic UI testing, deterministic iteration, "
+    + "project-specific reuse and zero-loss promotion criteria. Source-reviewed, not a completed runtime lab or certification lesson."
+)
+
 # Explicitly reviewed public PC catalog assets; no broad research-directory export.
 for name in ("index.html", "table.js", "catalog.json"):
     target=R/"dist/research/windows-utilities-2026-11-14"/name
