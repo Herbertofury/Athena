@@ -78,7 +78,7 @@ try {
   await start();
   await page.getByText('Review complete. No data was imported.',{exact:true}).waitFor();
   assert.equal(await page.locator('main').evaluate(e=>e.scrollWidth <= document.documentElement.clientWidth),true);
-  await page.getByLabel('Show only missing, capped or incomplete collections',{exact:true}).check();
+  await page.getByLabel('Show only collections that need review',{exact:true}).check();
   await page.getByText('Known omissions: 1',{exact:true}).waitFor();
   assert.equal(await page.getByRole('heading',{name:'Chats',exact:true}).count(),0);
   const save=async()=>{
@@ -126,6 +126,30 @@ try {
   await choose(markerName+'.gz',Buffer.concat([zipped,zipped]));await start();
   await page.getByText('Gzip export contains trailing bytes or multiple members',{exact:true}).waitFor();
   assert(!(await page.getByRole('button',{name:'Save count-only receipt',exact:true}).isVisible()));
+  // The review-only filter must retain real Rust findings, not just absent or capped arrays.
+  const lifecycle = Buffer.from(JSON.stringify({...data,
+    groups:[{}, {deletedAt:1700000000000}],
+    smartCollections:[{}, {deletedAt:'unrecognized-marker'}],
+    integrityFindings:[{resolved:true}, {resolved:false}],
+    summary:{...data.summary, groups:2, smartCollections:1, integrityFindings:1}
+  }));
+  await choose('synthetic-lifecycle.json',lifecycle);
+  await start();
+  await page.getByText('Review complete. No data was imported.',{exact:true}).waitFor();
+  const attention = page.getByLabel('Show only collections that need review',{exact:true});
+  assert(await attention.isChecked());
+  const rows = page.locator('#collections article');
+  const card = title => rows.filter({has:page.getByRole('heading',{name:title,exact:true})});
+  await card('Groups').getByText('Open count differs: source reports 2; this export shows 1.',{exact:true}).waitFor();
+  await card('Smart Collections').getByText('Unrecognized lifecycle records: 1. The open total cannot be verified.',{exact:true}).waitFor();
+  assert.equal(await card('Integrity Findings').count(),0);
+  assert.equal(await card('Chats').count(),0);
+  await page.getByText('4 of 18 collections shown. 4 need review.',{exact:true}).waitFor();
+  await attention.uncheck();
+  await card('Integrity Findings').getByText('2 retained',{exact:true}).waitFor();
+  assert.equal(await card('Integrity Findings').getByText(/Open count differs|Unrecognized lifecycle/).count(),0);
+  assert.equal(await page.getByText('18 of 18 collections shown. 4 need review.',{exact:true}).count(),1);
+  console.log('Constellation reviewer: mismatched and unrecognized lifecycle reports stay visible when filtered.');
   // Selection is opt-in. Only eligible workspace metadata reaches the local UI.
   const workspace=(id,name,extra={})=>({id,sourceType:'workspace',providerId:'',name,archived:false,updatedAt:1700000000001,notes:marker,...extra});
   const workspaceInput=gzip(Buffer.from(JSON.stringify({...data,projects:[

@@ -5,7 +5,9 @@ let job, result, reviewedFile, comparisonGeneration = 0;
 let projectJob, candidateJob, projectSelection, recipeGeneration = 0;
 const label = key => key.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
 const count = n => n === null ? 'Not recorded' : typeof n === 'boolean' ? (n ? 'Yes' : 'No') : n.toLocaleString();
-const attention = s => s.retained === null || s.cap_reached || (s.omitted ?? 0) > 0;
+const lifecycleKinds = new Map([
+  ['groups','groups'], ['smartCollections','smart_collections'], ['integrityFindings','integrity_findings'],
+]);
 
 const nullableNumber = new Set(['retained','export_cap','source_reported','omitted','source_reported_open','open','closed','unrecognized']);
 const optionalHash = new Set(['exact_input_sha256','selected_gzip_sha256']);
@@ -150,17 +152,30 @@ $('diff').addEventListener('click', async () => {
 });
 
 function renderCollections(receipt = result) {
-  const rows = receipt.slices.filter(row => !$('attention').checked || attention(row));
-  $('collections').replaceChildren(...rows.map(s => {
+  const collections = receipt.slices.map(slice => {
+    const lifecycle = receipt.lifecycle[lifecycleKinds.get(slice.kind)];
+    const warnings = [];
+    if (slice.retained === null) warnings.push('Absent from this export');
+    if (slice.omitted > 0) warnings.push(`Known omissions: ${count(slice.omitted)}`);
+    if (slice.cap_reached) warnings.push(`Reached the writer\u2019s limit (${count(slice.export_cap)})`);
+    if (lifecycle?.matches_reported_open === false) warnings.push(
+      `Open count differs: source reports ${count(lifecycle.source_reported_open)}; this export shows ${count(lifecycle.open)}.`);
+    if (lifecycle?.unrecognized > 0) warnings.push(
+      `Unrecognized lifecycle records: ${count(lifecycle.unrecognized)}. The open total cannot be verified.`);
+    return {slice,warnings};
+  });
+  const needsReview = collections.filter(({warnings}) => warnings.length > 0);
+  const rows = $('attention').checked ? needsReview : collections;
+  $('collections').replaceChildren(...rows.map(({slice:s,warnings}) => {
     const card = document.createElement('article');
     card.className = 'record-panel';
-    card.append(element('h3', label(s.kind)), element('p', s.retained === null ? 'Absent from this export' : `${count(s.retained)} retained`));
+    card.append(element('h3', label(s.kind)));
+    if (s.retained !== null) card.append(element('p', `${count(s.retained)} retained`));
     if (s.source_reported !== null) card.append(element('p', `Source reported: ${count(s.source_reported)}`));
-    if (s.omitted !== null && s.omitted > 0) card.append(element('p', `Known omissions: ${count(s.omitted)}`));
-    if (s.cap_reached) card.append(element('p', `Reached the writer’s limit (${count(s.export_cap)})`));
+    for (const warning of warnings) card.append(element('p', warning));
     return card;
   }));
-  $('summary').textContent = `${rows.length} of ${receipt.slices.length} collections shown. ${receipt.slices.filter(attention).length} need review.`;
+  $('summary').textContent = `${rows.length} of ${collections.length} collections shown. ${needsReview.length} need review.`;
 }
 
 $('attention').addEventListener('change', () => { if (result) renderCollections(); });
