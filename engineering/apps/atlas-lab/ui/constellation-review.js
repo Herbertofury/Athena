@@ -3,6 +3,7 @@ const element = (tag, text) => Object.assign(document.createElement(tag), {textC
 const limit = 16 * 1024 * 1024;
 let job, result, reviewedFile, comparisonGeneration = 0;
 let projectJob, candidateJob, projectSelection, recipeGeneration = 0;
+let preparationButton;
 const label = key => key.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').replace(/^./, c => c.toUpperCase());
 const count = n => n === null ? 'Not recorded' : typeof n === 'boolean' ? (n ? 'Yes' : 'No') : n.toLocaleString();
 const lifecycleKinds = new Map([
@@ -446,11 +447,20 @@ for (const id of ['project-destination','project-namespace']) $(id).addEventList
 });
 function setCandidateBusy(busy) {
   $('save-recipe').disabled=$('build-candidate').disabled=busy;
+  $('cancel-preparation').hidden=!busy;
 }
 function invalidateCandidate() {
   recipeGeneration++;candidateJob?.abort();candidateJob=undefined;
+  preparationButton=undefined;
   setCandidateBusy(false);
 }
+$('cancel-preparation').addEventListener('click',()=>{
+  if ($('cancel-preparation').hidden) return;
+  const returnTo=preparationButton;
+  invalidateCandidate();
+  $('project-status').textContent='Preparation canceled. Your selections are kept. Nothing was saved or imported.';
+  returnTo?.focus();
+});
 function stageFrame(file, recipe, destination) {
   const header=new Uint8Array(16), view=new DataView(header.buffer);
   header.set([65,67,80,49]); // ACP1; lengths below are big endian.
@@ -496,7 +506,9 @@ $('project-recipe').addEventListener('submit',async event=>{
   }
   const build = event.submitter === $('build-candidate');
   const generation = ++recipeGeneration;
+  preparationButton=event.submitter || $('save-recipe');
   setCandidateBusy(true);
+  $('cancel-preparation').focus();
   $('project-status').textContent = 'Checking the destination export in this browser…';
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -517,11 +529,16 @@ $('project-recipe').addEventListener('submit',async event=>{
         method:'POST',headers:{'Content-Type':'application/octet-stream','X-Atlas-Request':'local-ui'},
         body:stageFrame(input.file,payload,bytes),signal:controller.signal,cache:'no-store',redirect:'error'
       });
+      if (generation!==recipeGeneration || input!==projectSelection) {
+        void response.body?.cancel().catch(()=>{});
+        return;
+      }
       if (!response.ok) {
         void response.body?.cancel().catch(()=>{});
         throw Error('The local engine refused this candidate');
       }
       download = await readBoundedBody(response, 256 * 1024);
+      if (generation!==recipeGeneration || input!==projectSelection) return;
       const parsed=parseBackup(download);
       await verifySelectedCandidate(parsed,STAGED_PROJECTS_KEY,destinationSha256,namespace,reviewed);
       filename = 'athena-constellation-project-candidate.json';
@@ -539,6 +556,11 @@ $('project-recipe').addEventListener('submit',async event=>{
   } catch {
     if (generation===recipeGeneration) $('project-status').textContent=build?'Candidate not saved. Verify the selected source and destination before trying again.':'Recipe not saved. Check the destination backup and the selection size.';
   } finally {
-    if (generation===recipeGeneration) {candidateJob=undefined;setCandidateBusy(false);}
+    if (generation===recipeGeneration) {
+      const returnTo=document.activeElement===$('cancel-preparation')?preparationButton:undefined;
+      candidateJob=preparationButton=undefined;
+      setCandidateBusy(false);
+      returnTo?.focus();
+    }
   }
 });
