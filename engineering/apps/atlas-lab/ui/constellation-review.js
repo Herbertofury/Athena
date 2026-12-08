@@ -357,7 +357,7 @@ function renderProjectRows(view) {
         $('project-status').textContent='24 projects already selected. Remove a selection before adding another.';
         return;
       }
-      if (check.checked) view.selected.set(p.id,{id:p.id,name:p.name,stage:stage.value,ownership:ownership.value});
+      if (check.checked) view.selected.set(p.id,{id:p.id,name:p.name,at:p.at,stage:stage.value,ownership:ownership.value});
       else view.selected.delete(p.id);
       stage.disabled = ownership.disabled = !check.checked;
       invalidateCandidate();
@@ -457,11 +457,35 @@ function stageFrame(file, recipe, destination) {
   [file.size,recipe.byteLength,destination.byteLength].forEach((n,i)=>view.setUint32(4*(i+1),n));
   return new Blob([header,file,recipe,destination],{type:'application/octet-stream'});
 }
+async function verifySelectedCandidate(parsed, pinKey, destinationHash, namespace, reviewed) {
+  const pin=parsed[pinKey];
+  if (!exactKeys(parsed,['schema','entries',pinKey]) ||
+      !exactKeys(pin,['schema','destinationSha256']) || pin.schema!==1 ||
+      pin.destinationSha256!==destinationHash || parsed.entries.length!==reviewed.length) {
+    throw Error('Unexpected candidate');
+  }
+  const empty=['goal','next','blockers','decisions','resources','source','version','release'];
+  const encoder=new TextEncoder();
+  for (const [index,choice] of reviewed.entries()) {
+    // Match the native staging rule without exporting the original project ID.
+    const bytes=await crypto.subtle.digest('SHA-256',encoder.encode(namespace+'\0'+choice.id));
+    const id='constellation-v7-'+Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const row=parsed.entries[index];
+    if (!exactKeys(row,['id','archived','revisions']) || row.id!==id ||
+        row.archived!==false || row.revisions.length!==1) throw Error('Unexpected candidate project');
+    const revision=row.revisions[0];
+    if (!exactKeys(revision,['name','ownership','stage','at',...empty]) ||
+        revision.name!==choice.name || revision.ownership!==choice.ownership ||
+        revision.stage!==choice.stage || revision.at!==choice.at ||
+        empty.some(key=>revision[key]!=='')) throw Error('Unexpected candidate revision');
+  }
+}
 $('project-recipe').addEventListener('submit',async event=>{
   event.preventDefault();
   const input = projectSelection, file = $('project-destination').files[0], namespace = $('project-namespace').value;
   if (!input || input.file!==$('backup').files[0]) return;
-  const selected = [...input.selected.values()].map(({id,stage,ownership})=>({id,stage,ownership}));
+  const reviewed = [...input.selected.values()];
+  const selected = reviewed.map(({id,stage,ownership})=>({id,stage,ownership}));
   if (!selected.length || selected.length>24 || selected.some(p=>!stages.includes(p.stage)||!ownershipTypes.includes(p.ownership))){
     $('project-status').textContent='Select 1–24 rows and explicitly set stage and ownership for each.';
     return;
@@ -493,11 +517,13 @@ $('project-recipe').addEventListener('submit',async event=>{
         method:'POST',headers:{'Content-Type':'application/octet-stream','X-Atlas-Request':'local-ui'},
         body:stageFrame(input.file,payload,bytes),signal:controller.signal,cache:'no-store',redirect:'error'
       });
-      if (!response.ok) throw Error('The local engine refused this candidate');
+      if (!response.ok) {
+        void response.body?.cancel().catch(()=>{});
+        throw Error('The local engine refused this candidate');
+      }
       download = await readBoundedBody(response, 256 * 1024);
       const parsed=parseBackup(download);
-      if (parsed[STAGED_PROJECTS_KEY]?.destinationSha256!==destinationSha256 ||
-          parsed.entries.length!==selected.length) throw Error('Unexpected candidate');
+      await verifySelectedCandidate(parsed,STAGED_PROJECTS_KEY,destinationSha256,namespace,reviewed);
       filename = 'athena-constellation-project-candidate.json';
     }
     if (generation!==recipeGeneration || input!==projectSelection) return;

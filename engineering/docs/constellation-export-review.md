@@ -126,3 +126,11 @@ backup validation messages. A project list is capped at 4 MiB and must match
 the 128-row metadata contract without duplicate IDs or extra fields. If a search
 response cannot be accepted, the previous results and selected projects remain
 available. Neither response path imports projects or changes the chosen file.
+
+### Candidate download readback
+
+Before offering a staged candidate for download, the browser matches each
+returned project against the exact reviewed identity, name, timestamp, stage,
+and ownership. It checks the destination fingerprint and refuses extra
+project content. A matching row count alone is not sufficient. A refusal
+keeps the existing project selection and both source files unchanged.

@@ -255,6 +255,30 @@ try {
   assert.equal(await buildCandidate.isEnabled(),true);
   assert.equal(await secondWorkspace.getByRole('checkbox').isChecked(),true);
   assert.equal(unexpected,0,'An oversized candidate must not reach downloads');
+  for (const mutation of ['stage','ownership','name','at','id','extra']) {
+    const wrong=JSON.parse(staged.toString('utf8'));
+    const row=wrong.entries[0], revision=row.revisions[0];
+    if(mutation==='stage')revision.stage='released';
+    if(mutation==='ownership')revision.ownership=revision.ownership==='own'?'followed':'own';
+    if(mutation==='name')revision.name='Different project';
+    if(mutation==='at')revision.at++;
+    if(mutation==='id')row.id='constellation-v7-'+'0'.repeat(64);
+    if(mutation==='extra')revision.goal='unexpected data';
+    await page.evaluate(json=>{
+      const originalFetch=window.fetch;
+      window.fetch=(url,init)=>{
+        if(!String(url).endsWith('?project-candidate=1'))return originalFetch(url,init);
+        window.fetch=originalFetch;
+        return Promise.resolve(new Response(json,{headers:{'Content-Type':'application/json'}}));
+      };
+    },JSON.stringify(wrong));
+    await buildCandidate.click();
+    await page.getByText('Candidate not saved. Verify the selected source and destination before trying again.',{exact:true})
+      .waitFor({timeout:3500});
+    assert.equal(unexpected,0,'A candidate that differs from the exact selection must not reach downloads: '+mutation);
+    assert.equal(await secondWorkspace.getByRole('checkbox').isChecked(),true);
+  }
+  console.log('Constellation candidate: same-count wrong identities, labels, time, choices and mixed content refused.');
   page.off('download',countDownload);
   const [direct]=await Promise.all([page.waitForEvent('download'),buildCandidate.click()]);
   const directBytes=readFileSync(await direct.path());
