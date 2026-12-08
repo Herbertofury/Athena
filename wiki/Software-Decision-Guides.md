@@ -2168,7 +2168,7 @@ Match host architecture, desired guest, and setup complexity.
 
 | Fit | Tool | Why choose it | Tradeoff |
 | --- | --- | --- | --- |
-| General desktop lab | [VirtualBox](https://www.virtualbox.org/) | Provides a cross-platform graphical VM workflow with snapshots and virtual networks. | Guest architecture support and Extension Pack licensing must be checked. |
+| General desktop lab | [VirtualBox](https://www.oracle.com/virtualization/technologies/vm/virtualbox.html) | Provides a cross-platform graphical VM workflow with snapshots and virtual networks. | Guest architecture support and Extension Pack licensing must be checked. |
 | Mac emulation fit | [UTM](https://mac.getutm.app/) | Provides a Mac interface to virtualization and architecture emulation. | Acceleration depends on backend and host/guest architecture. |
 | Ubuntu CLI fit | [Multipass](https://multipass.run/) | Launches Ubuntu virtual machines with optional cloud-init configuration. | Focused on Ubuntu rather than arbitrary guest operating systems. |
 | Simple Linux desktop fit | [GNOME Boxes](https://apps.gnome.org/Boxes/) | Offers a streamlined GNOME workflow to download and create desktop guests. | Advanced hypervisor controls are less exposed than in virt-manager. |
