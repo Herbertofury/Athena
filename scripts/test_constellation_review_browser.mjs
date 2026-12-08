@@ -279,6 +279,36 @@ try {
     assert.equal(await secondWorkspace.getByRole('checkbox').isChecked(),true);
   }
   console.log('Constellation candidate: same-count wrong identities, labels, time, choices and mixed content refused.');
+  // Keep the request pending at the browser boundary and deliver even a valid
+  // response after AbortSignal, modeling a local producer with an in-flight reply.
+  await page.evaluate(json=>{
+    const originalFetch=window.fetch;
+    window.fetch=(url,init)=>{
+      if(!String(url).endsWith('?project-candidate=1'))return originalFetch(url,init);
+      window.fetch=originalFetch;
+      document.documentElement.dataset.cancelFixture='started';
+      init.signal.addEventListener('abort',()=>{
+        document.documentElement.dataset.cancelFixture='aborted';
+      },{once:true});
+      return new Promise(resolve=>{
+        window.resolveCanceledFixture=()=>resolve(new Response(json,{headers:{'Content-Type':'application/json'}}));
+      });
+    };
+  },staged.toString('utf8'));
+  await buildCandidate.click();
+  await page.waitForFunction(()=>document.documentElement.dataset.cancelFixture==='started');
+  const cancelPreparation=page.getByRole('button',{name:'Cancel preparation',exact:true});
+  assert.equal(await cancelPreparation.evaluate(node=>document.activeElement===node),true);
+  await page.keyboard.press('Enter');
+  await page.getByText('Preparation canceled. Your selections are kept. Nothing was saved or imported.',{exact:true}).waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-cancel-fixture'),'aborted');
+  await page.evaluate(()=>window.resolveCanceledFixture());
+  await delay(100);
+  assert.equal(unexpected,0,'A valid response delivered after cancellation must not reach downloads');
+  assert.equal(await secondWorkspace.getByRole('checkbox').isChecked(),true);
+  assert.equal(await buildCandidate.evaluate(node=>document.activeElement===node),true);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('athena-workspaces-v1')),beforeSave);
+  console.log('Constellation candidate: cancellation aborts, keeps selection and ignores a late valid result.');
   page.off('download',countDownload);
   const [direct]=await Promise.all([page.waitForEvent('download'),buildCandidate.click()]);
   const directBytes=readFileSync(await direct.path());
