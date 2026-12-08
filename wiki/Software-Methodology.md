@@ -91,6 +91,8 @@ The audit uses bounded requests and concurrency, retries HEAD refusals with a bo
 
 Historical URLs are still requested and their outcomes remain in the report. Any URL also used by a current application remains actionable; a historical annotation cannot hide that failure. The report separately counts historical missing URLs and flags previously unavailable research URLs that become reachable. Human review is required before replacing claims or restoring a link. CI artifacts retain the audit and browser evidence; the actual GitHub Wiki sync workflow publishes managed pages while preserving unrelated and user-edited pages.
 
+To resume an interrupted local run, rerun `python3 scripts/check_software_links.py --resume --output software-link-report.json` with the same output path. The audit reuses only unambiguous, successful HTTP observations younger than 24 hours for URLs still in scope. It rebuilds each receipt's current catalog references, rechecks unresolved or stale entries, and starts fresh if the checkpoint's format is unreadable. A HEAD refusal is kept separate from the outcome of a failed GET retry.
+
 The workflow also recomputes a dated evidence-refresh queue. Records with unresolved fields or any cited source more than 90 days old remain visible for human review. A new homepage review does not reset the date of an older license, pricing or compatibility source. The source-level queue groups overdue URLs with the specific applications and claim types that depend on them. See [coverage and refresh priorities](Software-Coverage) for the complete backlog and categories needing more candidates.
 
 ## Remaining research work
