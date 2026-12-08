@@ -74,6 +74,25 @@ try {
     assert.equal(await page.getByRole('button',{name:'Save count-only receipt',exact:true}).isVisible(),false);
     await page.unroute('**/api/migration/constellation/review');
   }
+  const refuseOpenStream = (path,bytes,status) => page.evaluate(({path,bytes,status}) => {
+    const original=window.fetch.bind(window);
+    delete document.documentElement.dataset.reviewStreamCanceled;
+    window.fetch=(url,options) => String(url)===path ?
+      Promise.resolve(new Response(new ReadableStream({
+        start(controller) { controller.enqueue(new Uint8Array(bytes)); },
+        cancel() { document.documentElement.dataset.reviewStreamCanceled='yes'; }
+      }),{status,headers:{'Content-Type':'application/json'}})) : original(url,options);
+    window.restoreReviewResponse=()=>{window.fetch=original;};
+  },{path,bytes,status});
+  await refuseOpenStream('/api/migration/constellation/review',1025,422);
+  await choose(markerName+'.json',plain);
+  await start();
+  await page.getByText('The local engine refused this backup. The selected file was not changed.',{exact:true}).waitFor({timeout:3500});
+  assert.equal(await page.locator('html').getAttribute('data-review-stream-canceled'),'yes');
+  assert.equal(await page.getByRole('button',{name:'Review backup',exact:true}).isEnabled(),true);
+  assert.equal(await page.locator('#backup').evaluate(node=>node.files.length),1);
+  await page.evaluate(()=>window.restoreReviewResponse());
+
   await choose(markerName+'.json',plain);
   await start();
   await page.getByText('Review complete. No data was imported.',{exact:true}).waitFor();
@@ -285,6 +304,23 @@ try {
   const [searchedRecipe]=await Promise.all([page.waitForEvent('download'),saveRecipe.click()]);
   assert.deepEqual(JSON.parse(readFileSync(await searchedRecipe.path())).selected,[
     {id:'late-139',stage:'testing',ownership:'own'},{id:'late-23',stage:'idea',ownership:'followed'}]);
+  const listPath='/api/migration/constellation/review?projects-search=1';
+  await refuseOpenStream(listPath,4*1024*1024+1,200);
+  await search('Ordinary');
+  await page.getByText('Project list refused or unavailable. No selection was changed.',{exact:true}).waitFor({timeout:3500});
+  assert.equal(await page.locator('html').getAttribute('data-review-stream-canceled'),'yes');
+  assert.equal(await page.getByText('Review selected projects (2)',{exact:true}).count(),1);
+  await page.evaluate(()=>window.restoreReviewResponse());
+  await page.route('**'+listPath,route=>route.fulfill({json:{
+    schema:'athena-constellation-project-selection-v1',sourceSha256:hash(lateGzip),eligible:140,notEligible:0,matches:2,
+    projects:[{id:'repeat',name:'First',at:1},{id:'repeat',name:'Second',at:1}]
+  }}));
+  await search('Ordinary');
+  await page.getByText('Project list refused or unavailable. No selection was changed.',{exact:true}).waitFor({timeout:3500});
+  assert.equal(await page.getByText('Review selected projects (2)',{exact:true}).count(),1);
+  await page.unroute('**'+listPath);
+  console.log('Constellation reviewer: bounded error and project streams; exact project rows and retained selection verified.');
+
   await search('Ordinary');
   await page.getByText('128 of 138 matching projects shown. 140 eligible total. 2 selected.',{exact:true}).waitFor();
   const visibleChecks=page.locator('#project-rows input[type=checkbox]');

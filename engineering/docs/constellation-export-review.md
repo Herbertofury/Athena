@@ -118,3 +118,11 @@ A separate disposable-home, network-isolated check of Codex CLI
 behavior: the account was absent even though the scoped list returned
 zero rows. That observation does not establish authentication, filter
 semantics with real rows, or a supported live account route.
+
+### Refused review and project list responses
+
+The browser cancels a review-error body above 1 KiB and only displays known local
+backup validation messages. A project list is capped at 4 MiB and must match
+the 128-row metadata contract without duplicate IDs or extra fields. If a search
+response cannot be accepted, the previous results and selected projects remain
+available. Neither response path imports projects or changes the chosen file.
