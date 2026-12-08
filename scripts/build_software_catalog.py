@@ -293,6 +293,24 @@ def validate(apps):
         raise ValueError("\n".join(errors))
 
 
+def merge_legacy_sources(current, updates):
+    combined = {source["url"]: dict(source) for source in current}
+    for update in updates:
+        source = dict(update)
+        replaces = source.pop("replaces_preserved_url", None)
+        if replaces is not None:
+            old = combined.get(replaces)
+            if (not old or old["label"] != "Preserved original research source"
+                    or replaces == source["url"] or not set(old["supports"]) <= set(source["supports"])):
+                raise ValueError("Legacy source replacement must cover an existing preserved source")
+            # Only the live listing changes; app["legacy"] still contains the
+            # original record and its original citation byte for byte.
+            del combined[replaces]
+        previous = combined.get(source["url"], {})
+        combined[source["url"]] = dict(source, supports=sorted(set(previous.get("supports", [])) | set(source["supports"])))
+    return list(combined.values())
+
+
 def load_catalog(require_partitions=True):
     baseline = read(BASELINE)
     for entry in baseline["catalogs"]:
@@ -322,11 +340,7 @@ def load_catalog(require_partitions=True):
             fields = sorted(set(update) & allowed_enrichment)
             for field in fields:
                 app[field] = update[field]
-            combined = {s["url"]: dict(s) for s in app["sources"]}
-            for source in update["sources"]:
-                previous = combined.get(source["url"], {})
-                combined[source["url"]] = dict(source, supports=sorted(set(previous.get("supports", [])) | set(source["supports"])))
-            app["sources"] = list(combined.values())
+            app["sources"] = merge_legacy_sources(app["sources"], update["sources"])
             app.setdefault("metadata_enrichments", []).append({"origin": path.relative_to(ROOT).as_posix(), "fields": fields,
                 "reviewed_at": max(s["checked_at"] for s in update["sources"])})
     taxonomy_path = ROOT / "data/software/taxonomy.json"

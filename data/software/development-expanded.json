@@ -7338,18 +7338,18 @@
           ]
         },
         {
-          "url": "https://assetripper.github.io/AssetRipper/articles/Downloads.html",
-          "label": "Official documentation: Official public packages for Windows, macOS and Linux.",
-          "checked_at": "2026-11-14",
+          "url": "https://github.com/AssetRipper/AssetRipper/releases",
+          "label": "Official project releases for Windows, macOS and Linux",
+          "checked_at": "2026-12-08",
           "supports": [
             "platforms",
             "downloads"
           ]
         },
         {
-          "url": "https://assetripper.github.io/AssetRipper/articles/PremiumFeatures.html",
-          "label": "Official documentation: User-defined package export belongs to Premium; public and Premium capabilities differ.",
-          "checked_at": "2026-11-15",
+          "url": "https://assetripper.com/premium/features/",
+          "label": "Official Premium feature breakdown; public and Premium export capabilities differ",
+          "checked_at": "2026-12-08",
           "supports": [
             "pricing",
             "features"

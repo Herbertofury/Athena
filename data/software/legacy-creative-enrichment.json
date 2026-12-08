@@ -429,6 +429,17 @@
       "repository_url": "https://github.com/HandBrake/HandBrake",
       "sources": [
         {
+          "url": "https://github.com/HandBrake/HandBrake-docs/blob/master/source/docs/en/latest/technical/system-requirements.markdown",
+          "replaces_preserved_url": "https://handbrake.fr/docs/en/latest/technical/system-requirements.html",
+          "label": "Official HandBrake system requirements documentation source",
+          "checked_at": "2026-12-08",
+          "supports": [
+            "identity",
+            "features",
+            "platforms"
+          ]
+        },
+        {
           "url": "https://handbrake.fr/downloads.php",
           "label": "Official packages and free-download statement",
           "checked_at": "2026-11-14",

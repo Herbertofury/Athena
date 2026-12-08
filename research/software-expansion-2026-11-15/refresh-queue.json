@@ -2258,8 +2258,8 @@
       "app_id": "handbrake",
       "name": "HandBrake",
       "origin": "research/windows-utilities-2026-11-14/catalog.json",
-      "latest_source_review": "2026-11-14",
-      "review_age_days": 2,
+      "latest_source_review": "2026-12-08",
+      "review_age_days": 0,
       "reasons": [
         "dated maintenance evidence unresolved",
         "preserved record needs field-specific source mapping: license"

@@ -398,9 +398,9 @@
           ]
         },
         {
-          "url": "https://fluffy.chat/faq/",
-          "label": "Official documentation and distribution evidence",
-          "checked_at": "2026-11-15",
+          "url": "https://fluffychat.im/#install",
+          "label": "Official platform and installation options",
+          "checked_at": "2026-12-08",
           "supports": [
             "platforms"
           ]
