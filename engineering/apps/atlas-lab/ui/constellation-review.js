@@ -56,16 +56,22 @@ function acceptedReceipt(report, fingerprint) {
 async function readBoundedBody(response, byteLimit) {
   const reader = response.body?.getReader();
   if (!reader) throw Error('Missing local response body');
-  const bytes = new Uint8Array(byteLimit);
+  let bytes = new Uint8Array(Math.min(16 * 1024, byteLimit));
   let used = 0;
   try {
     while (true) {
       const {done,value} = await reader.read();
       if (done) return bytes.subarray(0,used);
-      if (value.byteLength > bytes.byteLength - used) {
+      if (value.byteLength > byteLimit - used) {
         // Stop immediately; the producer does not have to acknowledge cancel.
         void reader.cancel().catch(() => {});
         throw Error('Unexpected local response size');
+      }
+      const needed = used + value.byteLength;
+      if (needed > bytes.byteLength) {
+        const grown = new Uint8Array(Math.min(byteLimit,Math.max(needed,bytes.byteLength*2)));
+        grown.set(bytes.subarray(0,used));
+        bytes = grown;
       }
       bytes.set(value,used);
       used += value.byteLength;
@@ -73,9 +79,28 @@ async function readBoundedBody(response, byteLimit) {
   } finally {reader.releaseLock();}
 }
 
-async function readReceipt(response) {
-  const bytes = await readBoundedBody(response, 32 * 1024);
+async function readJson(response, limit) {
+  const bytes = await readBoundedBody(response, limit);
   return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+}
+
+const localReviewErrors = new Set([
+  'Source collection does not match its reported total or the v7 export bounds',
+  'Empty or duplicate source record ID', 'Export exceeds the 16 MiB review budget',
+  'Invalid v7 export structure', 'Unrecognized source schema; only Constellation v7 is supported',
+  'Selected export exceeds the 16 MiB review budget', 'Invalid or truncated gzip export',
+  'Expanded gzip exceeds the 16 MiB review budget', 'Gzip export contains trailing bytes or multiple members',
+]);
+async function localReviewError(response) {
+  if (response.status === 422) {
+    const error = await readJson(response, 1024).catch(()=>null);
+    return exactKeys(error,['error']) && localReviewErrors.has(error.error) ?
+      error.error : 'The local engine refused this backup. The selected file was not changed.';
+  }
+  // The status is sufficient, and the unused response body must not keep streaming.
+  void response.body?.cancel().catch(()=>{});
+  return ({413:'File exceeds the local review budget.',429:'Another review is still finishing. Try again shortly.',
+    408:'Review timed out.'}[response.status] || 'Local review unavailable.');
 }
 
 function compareReports(text, latest) {
@@ -222,12 +247,11 @@ $('review').addEventListener('submit', async event => {
     });
     if (job !== current) return;
     if (!response.ok) {
-      const error = response.status === 422 ? (await response.json()).error :
-        ({413:'File exceeds the local review budget.',429:'Another review is still finishing. Try again shortly.',408:'Review timed out.'}[response.status] || 'Local review unavailable.');
+      const error = await localReviewError(response);
       if (job === current) $('status').textContent = error;
       return;
     }
-    const report = await readReceipt(response).catch(()=>null);
+    const report = await readJson(response, 32 * 1024).catch(()=>null);
     if (job !== current) return;
     if (!acceptedReceipt(report, fingerprint)) {
       $('status').textContent = 'The local review returned an unsupported receipt. No review or staging was opened.';
@@ -371,15 +395,25 @@ async function listProjects(query='') {
       body, signal:current.signal, redirect:'error', cache:'no-store'
     });
     if (current !== projectJob) return;
-    if (!response.ok) throw Error('Unable to list projects for this backup.');
-    const list = await response.json();
+    if (!response.ok) {
+      void response.body?.cancel().catch(()=>{});
+      throw Error('Unable to list projects for this backup.');
+    }
+    // 128 IDs of up to 4,096 UTF-8 bytes even with worst-case JSON escape
+    // overhead, plus 128 titles and row fields, fit inside this wire limit.
+    const list = await readJson(response, 4 * 1024 * 1024);
     if (current !== projectJob || file !== $('backup').files[0]) return;
-    if (list.schema !== 'athena-constellation-project-selection-v1' || !hash(list.sourceSha256) ||
+    if (!exactKeys(list,['schema','sourceSha256','eligible','notEligible','matches','projects']) ||
+        list.schema !== 'athena-constellation-project-selection-v1' || !hash(list.sourceSha256) ||
         !nonnegative(list.eligible) || !nonnegative(list.notEligible) || !nonnegative(list.matches) ||
         list.matches>list.eligible || !Array.isArray(list.projects) ||
         list.projects.length !== Math.min(list.matches,128) ||
-        list.projects.some(p=>typeof p.id!=='string'||typeof p.name!=='string'||!nonnegative(p.at)))
+        list.projects.some(p=>!exactKeys(p,['id','name','at']) || typeof p.id!=='string' || !p.id.trim() ||
+          p.id.length>4096 || typeof p.name!=='string' || !p.name.trim() || p.name.length>200 ||
+          /[\u0000-\u001f\u007f-\u009f]/.test(p.name) || !nonnegative(p.at) || p.at===0) ||
+        new Set(list.projects.map(p=>p.id)).size!==list.projects.length)
       throw Error('Local project list could not be verified.');
+
     if(prev && prev.sourceSha256!==list.sourceSha256){
       clearProjectSelection();
       $('project-status').textContent='The backup changed. Review it again before making a new selection.';
