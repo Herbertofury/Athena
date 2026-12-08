@@ -1273,8 +1273,8 @@ Desktop virtualization platform for running supported guest operating systems in
 - **Strengths:** Useful for desktop labs needing several guest operating systems and snapshots.
 - **Limitations:** Host architecture and guest support must match; Extension Pack use has separate licensing restrictions.
 - **Maintenance:** unverified — Official project documentation retrieved; release cadence and installed behavior have not been audited.
-- [Official project](https://www.virtualbox.org/) · [Official installation / downloads](https://www.virtualbox.org/wiki/Downloads)
-- **Sources:** [Official project documentation](https://www.virtualbox.org/) (2026-11-14; identity, features, platforms, license, pricing); [Official download or installation landing page](https://www.virtualbox.org/wiki/Downloads) (2026-11-14; downloads)
+- [Official project](https://www.oracle.com/virtualization/technologies/vm/virtualbox.html) · [Official installation / downloads](https://www.oracle.com/virtualization/technologies/vm/downloads/virtualbox-downloads.html)
+- **Sources:** [Oracle's VirtualBox product and host-platform documentation](https://www.oracle.com/virtualization/technologies/vm/virtualbox.html) (2026-12-08; identity, features, platforms); [Oracle's platform packages and separate base and Extension Pack terms](https://www.oracle.com/virtualization/technologies/vm/downloads/virtualbox-downloads.html) (2026-12-08; downloads, platforms, license, pricing)
 ### VMware Workstation Pro and Fusion Pro
 
 VMware desktop hypervisor family: Workstation Pro for Windows/Linux hosts and Fusion Pro for Mac hosts.

@@ -8177,8 +8177,8 @@
       "family": "system",
       "category": "virtual-machines",
       "summary": "Desktop virtualization platform for running supported guest operating systems in virtual machines.",
-      "official_url": "https://www.virtualbox.org/",
-      "download_url": "https://www.virtualbox.org/wiki/Downloads",
+      "official_url": "https://www.oracle.com/virtualization/technologies/vm/virtualbox.html",
+      "download_url": "https://www.oracle.com/virtualization/technologies/vm/downloads/virtualbox-downloads.html",
       "repository_url": null,
       "platforms": [
         "Windows",
@@ -8226,23 +8226,24 @@
       },
       "sources": [
         {
-          "url": "https://www.virtualbox.org/",
-          "label": "Official project documentation",
-          "checked_at": "2026-11-14",
+          "url": "https://www.oracle.com/virtualization/technologies/vm/virtualbox.html",
+          "label": "Oracle's VirtualBox product and host-platform documentation",
+          "checked_at": "2026-12-08",
           "supports": [
             "identity",
             "features",
-            "platforms",
-            "license",
-            "pricing"
+            "platforms"
           ]
         },
         {
-          "url": "https://www.virtualbox.org/wiki/Downloads",
-          "label": "Official download or installation landing page",
-          "checked_at": "2026-11-14",
+          "url": "https://www.oracle.com/virtualization/technologies/vm/downloads/virtualbox-downloads.html",
+          "label": "Oracle's platform packages and separate base and Extension Pack terms",
+          "checked_at": "2026-12-08",
           "supports": [
-            "downloads"
+            "downloads",
+            "platforms",
+            "license",
+            "pricing"
           ]
         }
       ],

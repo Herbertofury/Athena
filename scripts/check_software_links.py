@@ -13,6 +13,7 @@ import ipaddress
 import json
 from pathlib import Path
 import socket
+import sys
 import threading
 import time
 from urllib.error import HTTPError, URLError
@@ -20,12 +21,14 @@ from urllib.parse import urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener, getproxies
 
 ROOT = Path(__file__).resolve().parents[1]
+RESUME_MAX_AGE_SECONDS = 24 * 60 * 60
 AGENT = "AthenaSoftwareSourceAudit/1.0 (+https://github.com/Herbertofury/Athena)"
 _locks = defaultdict(lambda: threading.BoundedSemaphore(2))
 
 
 def public_url(url, resolve=True):
     p = urlsplit(url)
+    port = p.port  # Validate explicit ports even for offline checkpoint review.
     if p.scheme not in {"https", "http"} or not p.hostname or p.username or p.password:
         raise ValueError("Expected a public HTTP(S) URL without credentials")
     if p.hostname.lower() in {"localhost", "localhost.localdomain"} or p.hostname.lower().endswith((".local", ".internal")):
@@ -41,7 +44,7 @@ def public_url(url, resolve=True):
         # configured HTTP proxy. Use that normal transport, never a direct
         # connection or a replacement resolver to evade its network policy.
         if not getproxies().get(p.scheme):
-            infos = socket.getaddrinfo(p.hostname, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)
+            infos = socket.getaddrinfo(p.hostname, port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)
             if not infos or any(not ipaddress.ip_address(x[4][0]).is_global for x in infos):
                 raise ValueError("Non-public destination is not audited")
     return urlunsplit((p.scheme, p.netloc, p.path or "/", p.query, ""))
@@ -82,15 +85,20 @@ def check_url(url, timeout=15):
             # that disagree with GET; confirmed GET 404/410 still fail strict audit.
             for method in ("HEAD", "GET"):
                 entry["method"] = method
+                # Keep refused HEAD evidence on its own field. If the GET
+                # times out, don't attribute the old HEAD status to that GET.
+                entry.update(status=None, final_url=None)
                 try:
                     headers = {"User-Agent": AGENT, "Accept": "text/html,application/json;q=0.8,*/*;q=0.1"}
                     if method == "GET":
                         headers["Range"] = "bytes=0-16383"
                     with opener.open(Request(target, method=method, headers=headers), timeout=timeout) as response:
-                        entry.update(status=response.status, final_url=response.geturl(), content_type=response.headers.get("Content-Type", ""))
+                        record = {"status": response.status, "final_url": response.geturl(),
+                                  "content_type": response.headers.get("Content-Type", "")}
                         if method == "GET":
                             sample = response.read(16384)
-                            entry["sample_sha256"] = hashlib.sha256(sample).hexdigest()
+                            record["sample_sha256"] = hashlib.sha256(sample).hexdigest()
+                        entry.update(record)
                         break
                 except HTTPError as e:
                     entry.update(status=e.code, final_url=e.geturl())
@@ -129,6 +137,51 @@ def collect_urls(catalog, official_only=False):
     return urls
 
 
+def read_resume_checkpoint(path, current_urls, now):
+    """Reuse only unambiguous recent HTTP successes for exact current URLs."""
+    try:
+        with path.open(encoding="utf-8") as file:
+            report = json.load(file)
+    except FileNotFoundError:
+        return {}
+    except (ValueError, RecursionError):
+        print("Previous audit checkpoint is unreadable; checking current URLs again.", file=sys.stderr)
+        return {}
+    if (not isinstance(report, dict) or type(report.get("schema_version")) is not int
+            or report["schema_version"] != 1 or not isinstance(report.get("results"), list)):
+        print("Previous audit checkpoint has an unsupported format; checking current URLs again.", file=sys.stderr)
+        return {}
+
+    previous = {}
+    seen = set()
+    for item in report["results"]:
+        if not isinstance(item, dict):
+            continue
+        url = item.get("url")
+        if not isinstance(url, str) or url not in current_urls:
+            continue
+        if url in seen:  # Don't prefer a cached success over conflicting evidence.
+            previous.pop(url, None)
+            continue
+        seen.add(url)
+        status = item.get("status")
+        final_url = item.get("final_url")
+        if (item.get("outcome") != "reachable" or type(status) is not int
+                or not 200 <= status < 300 or item.get("method") not in ("HEAD", "GET")
+                or not isinstance(final_url, str) or not isinstance(item.get("checked_at"), str)):
+            continue
+        try:
+            checked = datetime.fromisoformat(item["checked_at"])
+            if checked.utcoffset() is None or not 0 <= (now - checked).total_seconds() < RESUME_MAX_AGE_SECONDS:
+                continue
+            public_url(url, resolve=False)
+            public_url(final_url, resolve=False)
+        except (ValueError, OverflowError):
+            continue
+        previous[url] = item
+    return previous
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=ROOT / "dist/workspaces/software/catalog.json")
@@ -144,19 +197,11 @@ def main():
     raw = args.catalog.read_bytes()
     catalog = json.loads(raw)
     urls = collect_urls(catalog, args.official_only)
-    previous = {}
-    if args.resume and args.output.exists():
-        old = json.loads(args.output.read_text())
-        for item in old.get("results", []):
-            try:
-                age = (datetime.now(timezone.utc) - datetime.fromisoformat(item["checked_at"])).total_seconds()
-                if item["outcome"] == "reachable" and 0 <= age < 86400:
-                    previous[item["url"]] = item
-            except (ValueError, KeyError):
-                pass
+    previous = read_resume_checkpoint(args.output, urls, datetime.now(timezone.utc)) if args.resume else {}
     report = {"schema_version": 1, "catalog_sha256": hashlib.sha256(raw).hexdigest(),
               "started_at": datetime.now(timezone.utc).isoformat(), "completed": False,
               "scope": "HTTP reachability only; not content verification, malware analysis or maintenance certification.",
+              "resumed_url_count": len(previous),
               "results": [dict(previous[u], references=urls[u]) for u in urls if u in previous]}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     def save():

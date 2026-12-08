@@ -1,5 +1,6 @@
 """Data-preservation and provenance gates for the published software catalog."""
 import copy
+from datetime import date, timedelta
 import importlib.util
 from pathlib import Path
 import unittest
@@ -33,6 +34,24 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(c["applications"], sum(c["by_family"].values()))
         self.assertEqual(c["categories"], len(self.catalog["categories"]))
         self.assertGreater(c["new_applications"], 0)
+
+    def test_replaced_citation_stays_in_the_preserved_snapshot_only(self):
+        app = next(a for a in self.catalog["applications"] if a["id"] == "handbrake")
+        old = "https://handbrake.fr/docs/en/latest/technical/system-requirements.html"
+        self.assertIn(old, app["legacy"]["sources"])
+        self.assertNotIn(old, [source["url"] for source in app["sources"]])
+        self.assertNotIn(old, links.collect_urls(self.catalog))
+        self.assertTrue(any("HandBrake-docs/blob/" in source["url"] for source in app["sources"]))
+
+    def test_legacy_replacement_must_cover_the_original_claims(self):
+        old = {"url": "https://docs.example.org/old", "label": "Preserved original research source",
+               "supports": ["identity", "features"]}
+        new = {"url": "https://docs.example.org/new", "replaces_preserved_url": old["url"],
+               "supports": ["features"]}
+        with self.assertRaisesRegex(ValueError, "existing preserved source"):
+            builder.merge_legacy_sources([old], [new])
+        with self.assertRaisesRegex(ValueError, "existing preserved source"):
+            builder.merge_legacy_sources([], [dict(new, supports=["identity", "features"])])
 
     def test_duplicate_identity_is_rejected_even_when_name_and_id_change(self):
         a = copy.deepcopy(self.catalog["applications"][0])
@@ -127,7 +146,9 @@ class CatalogTests(unittest.TestCase):
 
     def test_refresh_queue_separates_review_age_from_product_status(self):
         current = builder.coverage_report(self.catalog, builder.REVIEWED)
-        later = builder.coverage_report(self.catalog, "2027-03-01")
+        most_recent = max(date.fromisoformat(source["checked_at"])
+                          for app in self.catalog["applications"] for source in app["sources"])
+        later = builder.coverage_report(self.catalog, (most_recent + timedelta(days=91)).isoformat())
         self.assertFalse(any("latest source review older than 90 days" in a["reasons"] for a in current["refresh_queue"]))
         self.assertTrue(all("latest source review older than 90 days" in a["reasons"] for a in later["refresh_queue"]))
         self.assertEqual(len(later["refresh_queue"]), len(self.catalog["applications"]))
