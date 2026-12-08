@@ -22,6 +22,14 @@ counts or fingerprint are sensitive. A fingerprint is not authentication
 or proof a report can be restored. This preview does not certify full
 migration, browser attachment fidelity, owner data or source retirement.
 
+## Find collections that need review
+
+In the local browser, select **Show only collections that need review** in
+Backup coverage. This keeps absent or capped collections and known omissions,
+plus lifecycle count mismatches or records Athena cannot classify. The
+collection card explains why it is listed. An unrecognized record leaves
+the open count unverified; it does not prove the source is missing anything.
+
 ## Reviewing a saved gzip backup
 
 Select the original gzip file with the same command. Athena detects its gzip
