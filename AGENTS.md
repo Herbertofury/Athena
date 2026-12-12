@@ -26,6 +26,12 @@ Consult [Athena's reusable-package coordination](docs/REUSABLE-PACKAGE-COORDINAT
 
 At every material checkpoint and before release follow [Athena's wiki closeout standard](guidance/WIKI_CLOSEOUT.md). Document what the product does and how to use its actual features, verify changed workflows on the real supported deliverable, review and safely repair confusing or redundant work, keep canonical sources and required live Wiki current. Prefer incremental docs and existing tooling; route RAG-Anything, Diagram Design and supporting tools where useful. Preserve all accepted functionality and document unresolved blockers honestly.
 
+### Reproduce a closeout
+
+Start with the [agent tool routes and evidence format](guidance/AGENT_TOOL_ROUTES.md). From this checkout, Python 3.11+ can resolve a tool without running it: `python -B guidance/tools/portfolio_quality.py --tool fastsh --json`. For a scoped change run `python -B -m unittest discover -s guidance/tests -p test_portfolio_quality.py`; before merging guidance run the full `python -B -m unittest discover -s guidance/tests` and `python -B guidance/tools/repository_governance.py check`. Only inventory a signed-in account when the owner asks for that scope. Keep the result private.
+
+For a portfolio release, keep the schema-6 receipt and run [the evidence check](guidance/tools/portfolio_gate.py) against the exact clean candidate, original command reports and published Wiki. This is additional to the existing release checks, not permission to publish. A missing supported command, unverified browser backend, failed applicable optimization assessment or stale required page remains a named blocker. Check the [qualified Noxviola source](https://github.com/Herbertofury/Noxviola/wiki/Browser-SDK) before changing a browser consumer. Do not equate a host-request test with rendering or account compatibility.
+
 ## Game Systems Exchange
 
 For any card-game, deckbuilder, roguelike/roguelite, survivor, campaign, encounter, run-progression, boss, card, relic, upgrade-draft, synergy or reward-system task, consult [Athena's Game Systems Exchange](docs/GAME-SYSTEMS-EXCHANGE.md) and its gameplay capability IDs in [the shared capability registry](guidance/registry/shared-capabilities.json). Inspect the current owning repository, active issues, exact source and tests plus the other listed game repositories before building a new mechanic or framework. Preserve each game's identity, engine, economy, save ownership, offline/portable behavior and already accepted features.
