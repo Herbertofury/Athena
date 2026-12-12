@@ -148,6 +148,12 @@ Receipt schema version 6 (versions 1–5 are superseded; regenerate rather than 
 
 Regression tests are in [test_release_checkout.py](tests/test_release_checkout.py); run `python -m unittest discover -s guidance/tests -p test_release_checkout.py -v`. Add this inexpensive check to existing release jobs only after project-local validation. Do not duplicate the whole test pipeline or make installation of all 26 tools a universal CI dependency.
 
+### Portfolio evidence check
+
+Before declaring a portfolio release complete, run the [evidence and readback check](AGENT_TOOL_ROUTES.md#verify-a-release) **in addition** to the structure check above. The external command `python -B guidance/tools/portfolio_gate.py --help` describes its inputs. This separate verifier uses Git to compare the clean candidate with the repository, checks local result hashes, CLI-first and browser scope, and reads back the declared live Wiki revision and pages. It never executes report commands, installs tools, publishes pages or approves a release. It requires read access to the publisher and local evidence. If an unavailable host or a transformed page prevents that check, document the discrepancy and verify through an equivalent reviewed route; don't report the original command as successful.
+
+Review [the tested tool routes](registry/agent-tools.json) by capability and platform. New helpers are not additional mandatory installations. Restore unsupported optimizations, preserve the documented release lane and keep private reports outside the source tree.
+
 ## Release evidence
 
 In the release notes or a repository-local evidence receipt, record: baseline/final SHA; date; tool versions/commits and provenance; per-tool applicability, exact commands and exit status; test inventory/coverage and platform/workflow results; workload/hash or fixture identity; before/after measurements with units, repeats and uncertainty; accepted/rejected candidates and reasons; rollback/fallback instructions; remaining blockers. Keep raw/private logs local and publish only sanitized evidence. Distinguish fixture, real runtime and deployed release verification. Do not publish credentials or source traces. Require an independent test/review of retained optimization results, not a self-declared pass. For a no-change optimization pass, reconcile existing evidence rather than adding a redundant review ceremony.
