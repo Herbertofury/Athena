@@ -25,6 +25,9 @@ class CatalogNavigationTests(unittest.TestCase):
    (target/'dist').mkdir()
    for attempt in range(2):
     subprocess.run([sys.executable,str(target/'scripts/build_catalog.py')],check=True,capture_output=True)
+    closeout='wiki/Engineering-Documentation-Closeout.md'
+    self.assertEqual((target/closeout).read_text(),(root/closeout).read_text())
+    self.assertIn('guidance/tools/portfolio_gate.py',(target/closeout).read_text())
     readme=(target/'docs/README.md').read_text()
     self.assertEqual(readme.count('## Cross-project product requirements'),1)
     self.assertEqual(readme.split('\n## Cross-project product requirements')[1],expected)
