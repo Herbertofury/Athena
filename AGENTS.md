@@ -1,5 +1,18 @@
 # Repository agent instructions
 
+<!-- BEGIN ATHENA TOKEN EFFICIENCY v1 -->
+## Zero-loss AI token efficiency
+- Optimize waste, not intelligence: retain the requested model, reasoning effort, tool capabilities, scope, quality, tests and evidence. Never reduce reasoning/output budgets, switch models, truncate, sample exhaustive work, suppress errors, or skip validation to save tokens.
+- Keep replies and routine updates concise, but preserve complete deliverables, decisions, caveats, actionable evidence and requested detail. No forced caveman grammar or compression of code, commands, literals, paths, diffs, test failures, structured data or user-requested artifacts.
+- Reuse verified facts, exact refs and tool results until invalidated; batch independent operations, avoid duplicate reads/retries, use precise searches/symbol navigation and read full relevant source on uncertainty. Preserve permissions and all reachable tools; do not hide required data.
+- Keep stable instruction/tool prefixes cacheable; append volatile state instead of rewriting history where supported. Use native deferred tool discovery only with verified availability and full-schema fallback.
+- Store full raw evidence securely with source/ref, integrity hash, exit status, coverage and accessible retrieval; previews must be explicitly identified. Expand automatically for missing context, ambiguous matches, unexpected errors, destructive/auth/security work, final verification, or any uncertainty. If retrieval fails, use the original unmodified source/output. Never filter away required warnings, failures, or rare cases.
+- Checkpoint acceptance, exact state, evidence, blockers and next action before compaction; resume from the checkpoint without discarding originals or unresolved scope. Do not re-inject redundant policy or full history every turn.
+- Compression proxies, hooks, learned memory, semantic pruning and output shaping are optional experiments until same-model, same-effort, same-scope A/B proof shows net token/cost or latency gain with no quality regression. Never stack overlapping layers blindly, change provider/auth routing without approval, or send private evidence to a new service. Disable/regress to raw mode whenever parity or retrieval fails.
+<!-- END ATHENA TOKEN EFFICIENCY v1 -->
+
+Detailed research, routing and A/B acceptance: [Athena token efficiency standard](guidance/AGENT_TOKEN_EFFICIENCY.md).
+
 ## Portfolio pillars
 
 Apply [Portfolio Pillars](guidance/PORTFOLIO_PILLARS.md) and the existing repository-specific guidance. The portfolio index routes the [five distinct experience gates](guidance/FIVE_PRODUCT_EXPERIENCE_PILLARS.md), engineering invariants, and applicable domain rules without repeating them. Check only the changed surface and its relevant gates, retain actual evidence, and preserve current pins, permissions, and holds.
