@@ -193,6 +193,15 @@
       "versionPolicy": "Review version and rights; pin an exact source commit and record AFFiNE canvas evidence only when used."
     },
     {
+      "id": "floorplan",
+      "upstream": "https://github.com/haydenschmitty/floorplan",
+      "lane": "targeted",
+      "trigger": "Initial architecture documentation or material component, dependency, interface, workflow or cross-repository change at Wiki closeout; reuse unchanged verified maps",
+      "use": "Owner-selected default interactive map; incrementally inspect actual changed source, verify edges and workflows, retain editable local map, sanitize standalone HTML export and publish accessible static/Markdown overview in live Wiki. Equivalent verified map where unsupported; health check opt-in/advisory.",
+      "releasePolicy": "risk_routed",
+      "versionPolicy": "Observed floorplan--v0.11.0 (MIT, Node 18+, Claude Code/Codex); release commit 94f81b463b7617e06d873ac71323ce71644c8399. Review and pin compatible source before isolated on-demand execution; no auto-install, unapproved external model calls or public private topology."
+    },
+    {
       "id": "mermaid",
       "upstream": "https://github.com/mermaid-js/mermaid",
       "lane": "targeted",
