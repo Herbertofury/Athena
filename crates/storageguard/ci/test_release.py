@@ -71,6 +71,92 @@ class ArchiveValidation(unittest.TestCase):
             self.assertEqual(release.archive_files(archive_path), {"StorageGuard/file": b"\x00\xff\n!"})
 
 
+    def test_rejects_windows_alias_components_but_keeps_plain_nested_names(self):
+        for name in ("StorageGuard/NUL.txt", "StorageGuard/docs/COM¹.log", "StorageGuard/LPT9",
+                     "StorageGuard/conin$", "StorageGuard/PRN .md", "StorageGuard/file:stream",
+                     "StorageGuard/docs./guide.md", "StorageGuard/docs /guide.md",
+                     "StorageGuard/file.", "StorageGuard/file ", "StorageGuard/line\x01name",
+                     "StorageGuard/question?.md", "StorageGuard"):
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                release.validate_member(name)
+        for name in ("StorageGuard/docs/Guide - café.md", "StorageGuard/docs/conference.md",
+                     "StorageGuard/.hidden"):
+            self.assertEqual(release.validate_member(name), name)
+
+    def test_rejects_case_aliased_implicit_parents_and_file_directory_conflicts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for archive_kind in ("zip", "tar"):
+                path = Path(tmp) / ("fixture.zip" if archive_kind == "zip" else "fixture.tar.gz")
+
+                def write_members(members):
+                    if archive_kind == "zip":
+                        with zipfile.ZipFile(path, "w") as archive:
+                            for name, data in members:
+                                archive.writestr(name, b"" if data is None else data)
+                    else:
+                        with tarfile.open(path, "w:gz") as archive:
+                            for name, data in members:
+                                entry = tarfile.TarInfo(name)
+                                if data is None:
+                                    entry.type = tarfile.DIRTYPE
+                                    archive.addfile(entry)
+                                else:
+                                    entry.size = len(data)
+                                    archive.addfile(entry, io.BytesIO(data))
+
+                for members in (
+                    [("StorageGuard/Docs/a", b"x"), ("StorageGuard/docs/b", b"y")],
+                    [("StorageGuard/file", b"x"), ("StorageGuard/file/child", b"y")],
+                    [("StorageGuard/Docs/", None), ("StorageGuard/docs/a", b"x")],
+                ):
+                    for ordered in (members, list(reversed(members))):
+                        with self.subTest(archive=archive_kind, members=ordered):
+                            write_members(ordered)
+                            with self.assertRaisesRegex(RuntimeError, "archive path prefix"):
+                                release.archive_files(path)
+
+                # Explicit directory records may follow matching implicit
+                # parents; normal nested files remain byte-identical.
+                write_members([("StorageGuard/docs/a", b"a"), ("StorageGuard/docs/", None),
+                               ("StorageGuard/docs/b", b"b"), ("StorageGuard/", None)])
+                self.assertEqual(release.archive_files(path),
+                                 {"StorageGuard/docs/a": b"a", "StorageGuard/docs/b": b"b"})
+
+    def test_zip_rejects_special_or_mismatched_unix_types_and_accepts_ordinary_dos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fixture.zip"
+            for mode, name in ((stat.S_IFIFO, "StorageGuard/fifo"), (stat.S_IFCHR, "StorageGuard/char"),
+                               (stat.S_IFBLK, "StorageGuard/block"), (stat.S_IFSOCK, "StorageGuard/socket"),
+                               (stat.S_IFDIR, "StorageGuard/not-directory"),
+                               (stat.S_IFREG, "StorageGuard/not-file/")):
+                with self.subTest(mode=mode, name=name):
+                    with zipfile.ZipFile(path, "w") as archive:
+                        entry = zipfile.ZipInfo(name)
+                        entry.create_system = 3
+                        entry.external_attr = (mode | 0o644) << 16
+                        archive.writestr(entry, b"x" if not name.endswith("/") else b"")
+                    with self.assertRaisesRegex(RuntimeError, "non-regular or mismatched"):
+                        release.archive_files(path)
+            with zipfile.ZipFile(path, "w") as archive:
+                entry = zipfile.ZipInfo("StorageGuard/dos.txt")
+                entry.create_system = 0
+                entry.external_attr = 0x20
+                archive.writestr(entry, b"dos")
+                archive.writestr("StorageGuard/regular.txt", b"regular")
+            self.assertEqual(release.archive_files(path),
+                             {"StorageGuard/dos.txt": b"dos", "StorageGuard/regular.txt": b"regular"})
+
+    def test_zip_rejects_name_truncated_by_parser(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "fixture.zip"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("StorageGuard/aXb", b"x")
+            raw = path.read_bytes()
+            self.assertEqual(raw.count(b"StorageGuard/aXb"), 2)
+            path.write_bytes(raw.replace(b"StorageGuard/aXb", b"StorageGuard/a\x00b"))
+            with self.assertRaisesRegex(RuntimeError, "parser altered"):
+                release.archive_files(path)
+
 class ExactInputProof(unittest.TestCase):
     def test_missing_added_or_changed_source_invalidates_assessment(self):
         with tempfile.TemporaryDirectory() as tmp, working_directory(tmp), patch.object(release, "PACKAGE", Path("package")):
