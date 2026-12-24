@@ -23,6 +23,8 @@ PACKAGE = Path("crates/storageguard")
 ARTIFACTS = Path("storageguard-release")
 STATE = Path(".storageguard-release-state")
 RECEIPT = ARTIFACTS / "storageguard-release-receipt.json"
+WINDOWS_RESERVED_NAMES = frozenset({"con", "prn", "aux", "nul", "conin$", "conout$"}
+                                   | {prefix + digit for prefix in ("com", "lpt") for digit in "123456789¹²³"})
 
 
 def require(condition, message):
@@ -117,6 +119,14 @@ def validate_member(name, is_directory=False):
     require("\\" not in name and not path.is_absolute() and ".." not in path.parts,
             "unsafe archive member")
     require(path.parts and path.parts[0] == "StorageGuard", "archive must contain one StorageGuard top-level folder")
+    require(len(path.parts) > 1 or is_directory, "archive top-level member must be a directory")
+    # Both portable artifacts must have the same unambiguous Windows path
+    # semantics, even when inspected on the Linux publisher.
+    for component in path.parts:
+        stem = component.split(".", 1)[0].rstrip(" ").casefold()
+        require(not component.endswith((".", " ")) and stem not in WINDOWS_RESERVED_NAMES
+                and not any(ord(char) < 32 or char in '<>:"|?*' for char in component),
+                "nonportable Windows archive member")
     canonical = path.as_posix()
     require(name == canonical or (is_directory and name == canonical + "/"), "noncanonical archive member")
     return canonical
@@ -125,20 +135,33 @@ def validate_member(name, is_directory=False):
 def archive_files(path):
     result = {}
     seen = set()
+    nodes = {}
 
     def record(name, is_directory):
         canonical = validate_member(name, is_directory)
-        # Windows extracts case-insensitively. Check every entry, including
-        # directories, so different archive spellings cannot alias one target.
+        # Windows extracts case-insensitively. Register implicit parent nodes
+        # too, so different spellings or a file-as-parent cannot alias a target.
         key = canonical.casefold()
         require(key not in seen, "duplicate or case-aliased archive member")
         seen.add(key)
+        parts = canonical.split("/")
+        for index in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:index])
+            kind = "directory" if is_directory or index < len(parts) else "file"
+            previous = nodes.setdefault(prefix.casefold(), (prefix, kind))
+            require(previous == (prefix, kind), "case-aliased or conflicting archive path prefix")
 
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as archive:
             for member in archive.infolist():
+                require(member.orig_filename == member.filename, "ZIP parser altered archive member name")
                 record(member.filename, member.is_dir())
-                require(not stat.S_ISLNK(member.external_attr >> 16), "release archive contains a symbolic link")
+                mode = member.external_attr >> 16
+                require(not stat.S_ISLNK(mode), "release archive contains a symbolic link")
+                if member.create_system == 3:
+                    kind = stat.S_IFDIR if member.is_dir() else stat.S_IFREG
+                    # A missing Unix type is common for ordinary ZIP writers.
+                    require(stat.S_IFMT(mode) in (0, kind), "release ZIP contains a non-regular or mismatched entry")
                 if not member.is_dir():
                     result[member.filename] = archive.read(member)
     else:
