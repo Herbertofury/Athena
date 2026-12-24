@@ -160,6 +160,48 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "origin"):
                 gate.repo_head(self.root, REPO)
 
+    def test_real_git_index_flags_cannot_mask_candidate_bytes(self):
+        project = self.root / "masked"
+        project.mkdir()
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull,
+               "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": "file"}
+
+        def run(*args):
+            return subprocess.run(["git", "-C", str(project), "-c", "user.name=fixture",
+                                   "-c", "user.email=fixture@example.invalid", *args],
+                                  env=env, capture_output=True, check=True, timeout=20).stdout
+
+        run("init", "--quiet")
+        run("remote", "add", "origin", f"https://github.com/{REPO}.git")
+        tracked = project / "S decoy with spaces.txt"
+        tracked.write_bytes(b"original")
+        run("add", "--", tracked.name)
+        run("commit", "-m", "tracked fixture")
+        expected = run("rev-parse", "HEAD").decode().strip()
+        self.assertEqual(gate.repo_head(project, REPO), expected)
+
+        for flag, clear, marker in (
+            ("--assume-unchanged", "--no-assume-unchanged", b"h "),
+            ("--skip-worktree", "--no-skip-worktree", b"S "),
+        ):
+            run("update-index", flag, "--", tracked.name)
+            try:
+                with self.subTest(flag=flag, state="pristine"):
+                    self.assertEqual(run("status", "--porcelain"), b"")
+                    with self.assertRaisesRegex(ValueError, "unmasked checkout"):
+                        gate.repo_head(project, REPO)
+                tracked.write_bytes(b"hidden changed bytes")
+                with self.subTest(flag=flag, state="dirty"):
+                    self.assertEqual(run("status", "--porcelain"), b"")
+                    with self.assertRaisesRegex(ValueError, "unmasked checkout"):
+                        gate.repo_head(project, REPO)
+                    self.assertEqual(tracked.read_bytes(), b"hidden changed bytes")
+                    self.assertTrue(run("ls-files", "-v", "-z").startswith(marker))
+            finally:
+                run("update-index", clear, "--", tracked.name)
+                tracked.write_bytes(b"original")
+            self.assertEqual(gate.repo_head(project, REPO), expected)
+
     def test_cli_rejects_duplicate_keys_before_accessing_repo(self):
         p = self.root / "bad.json"
         p.write_text('{"head":"x","head":"y"}', encoding="utf-8")

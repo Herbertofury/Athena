@@ -21,14 +21,14 @@ ROLES = ("sdk_owner", "embedded", "extension", "not_applicable")
 HEX = re.compile(r"[0-9a-f]{64}")
 
 
-def git(path, *args):
+def git(path, *args, raw=False):
     try:
         result = subprocess.run(["git", "--no-optional-locks", "-C", str(path), *args],
                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=30,
                                 check=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     except (OSError, subprocess.SubprocessError) as err:
         raise ValueError("Git read failed; verify the checkout, publication and read access") from err
-    return result.stdout.decode("utf-8").strip()
+    return result.stdout if raw else result.stdout.decode("utf-8").strip()
 
 
 def repo_head(project, repo):
@@ -39,6 +39,14 @@ def repo_head(project, repo):
         raise ValueError("checkout origin does not match repository")
     if git(project, "status", "--porcelain", "--untracked-files=normal"):
         raise ValueError("candidate worktree is not clean; preserve or checkpoint changes before release")
+    # A clean status is not proof of a full checkout when index flags can
+    # suppress tracked changes or omit sparse files. Parse only the raw flag
+    # byte of each NUL-delimited entry; paths need not be valid UTF-8.
+    entries = git(project, "ls-files", "-v", "-z", raw=True)
+    if any(entry[:1].islower() or entry.startswith(b"S ")
+           for entry in entries.split(b"\0") if entry):
+        raise ValueError("candidate worktree uses assume-unchanged or skip-worktree; "
+                         "verify a full unmasked checkout before release")
     head = git(project, "rev-parse", "--verify", "HEAD")
     if not OID.fullmatch(head):
         raise ValueError("expected a GitHub commit")
