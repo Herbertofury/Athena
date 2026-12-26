@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "review": "Reviewed native Athena runtime: learning, Engineering and integrated Foundry authoring with optional local SQLite bridge adapters, weather/ecology/environment and operator-selected local video. Source-owned procedural assets/licenses retained. Private databases, original private source history, credentials, recordings and binaries excluded. No autoplay or automatic database import; local bridge is explicit opt-in and not deployed on Pages. Full source retirement remains gated separately. Public PC catalog includes only reviewed HTML, JavaScript and sourced JSON, not other research or private evidence. Athena Guidance includes only owner-reviewed public versioned standards and native reader/export code; no local rules or private consumer state are published.",
+  "review": "Reviewed native Athena runtime: learning, Engineering and integrated Foundry authoring with optional local SQLite bridge adapters, weather/ecology/environment and operator-selected local video. Source-owned procedural assets/licenses retained. Private databases, original private source history, credentials, recordings and binaries excluded. No autoplay or automatic database import; local bridge is explicit opt-in and not deployed on Pages. Full source retirement remains gated separately. Public PC catalog includes only reviewed HTML, JavaScript and sourced JSON, not other research or private evidence. Athena Guidance includes only owner-reviewed public versioned standards and native reader/export code; no local rules or private consumer state are published. Public Technology Atlas is a source-grounded research projection without account state or private notes; personal ratings remain browser-local.",
   "files": [
     {
       "path": "app.js",
@@ -25,6 +25,10 @@
     {
       "path": "native-store-bootstrap.js",
       "sha256": "3c526ffced4e697cd88f2847e22f63ee6aad53d8c0b3599decb593b66cbbb069"
+    },
+    {
+      "path": "research/technology-atlas/index.html",
+      "sha256": "c7eb1f0f3b268212f6cf6057f9f0e54d76771da7d0ef7ed0cb0db0c7c460be89"
     },
     {
       "path": "research/windows-utilities-2026-11-14/catalog.json",
@@ -259,10 +263,6 @@
       "sha256": "8f4d6c97dcf8a030af2f58ce33ef4a2ea5c6f64749bc6500925cf7c7b382c89c"
     },
     {
-      "path": "workspaces/engineering/media/video-mod-evidence.mjs",
-      "sha256": "0ee9bd55910a3773e64ba5fcd02422e099d32cb15d1785e27a02ffa709324062"
-    },
-    {
       "path": "workspaces/engineering/media/index.mjs",
       "sha256": "9ef8e5f0f9bea774b876bbe5cc0bb8fc1f0c12f5a347bdba61afb8005b6a3399"
     },
@@ -299,16 +299,20 @@
       "sha256": "e0ef1feb9b876d8735ca12c21587c1c50a63ad2beb17caa61b42c246716accc4"
     },
     {
-      "path": "workspaces/engineering/media/vendor/HLS-LICENSE.txt",
-      "sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db"
-    },
-    {
       "path": "workspaces/engineering/media/vendor/hls-1.7.3.min.js",
       "sha256": "a12e7ee1cd64a69dcdb314157e45dafcba705bfb0b1440b7935cb265d374423e"
     },
     {
+      "path": "workspaces/engineering/media/vendor/HLS-LICENSE.txt",
+      "sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db"
+    },
+    {
       "path": "workspaces/engineering/media/vendor/provenance.json",
       "sha256": "15fcfeb0546007b06f104cc7419dadfc697b7858e3436c4753113cb43b5a4885"
+    },
+    {
+      "path": "workspaces/engineering/media/video-mod-evidence.mjs",
+      "sha256": "0ee9bd55910a3773e64ba5fcd02422e099d32cb15d1785e27a02ffa709324062"
     },
     {
       "path": "workspaces/engineering/receiver/baseline.293713d95cef8511.mjs",
@@ -375,14 +379,6 @@
       "sha256": "be0489093bebf2ea49801a71f5779364533e844918f05573bc4fc425b8aae744"
     },
     {
-      "path": "workspaces/foundry/FOUNDRY-LICENSE.txt",
-      "sha256": "d59d2cb7bda078bc472e5c2c1b68350509b31523cb63318647c05704878743b5"
-    },
-    {
-      "path": "workspaces/foundry/THREE-LICENSE.txt",
-      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
-    },
-    {
       "path": "workspaces/foundry/catalog.json",
       "sha256": "1bc9ec48a345ac23e65aabf4f328b3f15d58d8e326780949a393e95b1fe0f226"
     },
@@ -393,6 +389,10 @@
     {
       "path": "workspaces/foundry/cinematic.mjs",
       "sha256": "e84287ee4222b3e0ea705e76ea0e7597248eff9c225864aa87f4e968be18ce7e"
+    },
+    {
+      "path": "workspaces/foundry/FOUNDRY-LICENSE.txt",
+      "sha256": "d59d2cb7bda078bc472e5c2c1b68350509b31523cb63318647c05704878743b5"
     },
     {
       "path": "workspaces/foundry/index.mjs",
@@ -475,6 +475,10 @@
       "sha256": "8723698fb08e471f122b58c32554b07443c0e3a9c73a1431e087cff7201d2926"
     },
     {
+      "path": "workspaces/foundry/THREE-LICENSE.txt",
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
       "path": "workspaces/foundry/weather-renderer.mjs",
       "sha256": "dd42d1183c1288667e1c040825933b5c2b1c44b6cf9ff0c29ec6afcc3c2005dc"
     },
@@ -495,6 +499,26 @@
       "sha256": "a39eb687698f5b6208c1ff54bd6a3fa9547a27934ac8f746b7a2db4af9722a80"
     },
     {
+      "path": "workspaces/projects/compare.mjs",
+      "sha256": "072751f895b7d9e6bbd6b5cc5e4aebad6c00e734c22e37a9f97620805a910b3e"
+    },
+    {
+      "path": "workspaces/projects/import.mjs",
+      "sha256": "a7d71a07a7d494d36ca16a0cc2a3f2d4c5d9420da7c4dc430f63603392528308"
+    },
+    {
+      "path": "workspaces/projects/index.mjs",
+      "sha256": "f08489fdb6b0291684773ee75265825dd61a4706b1be0cc2172865e90053c524"
+    },
+    {
+      "path": "workspaces/projects/model.mjs",
+      "sha256": "ea5689c0a09a6a6a140fd735b30c4ee385cc5745f0bf4d8870d5457b1cc5d734"
+    },
+    {
+      "path": "workspaces/projects/style.css",
+      "sha256": "e5a0b4a699bf22d592c4be7a194914a23dcd35b6c75c10fb92179ec7de0f0507"
+    },
+    {
       "path": "workspaces/software/catalog.json",
       "sha256": "07dc1f1746807080ee00f8dbb14b047ceae77110122caf966afb77a67c3212e2"
     },
@@ -509,26 +533,6 @@
     {
       "path": "workspaces/software/style.css",
       "sha256": "4c3be98c853faef766eb0d7e6924456daecba5d83ce07c0ef5391ee633b1aff8"
-    },
-    {
-      "path": "workspaces/projects/model.mjs",
-      "sha256": "ea5689c0a09a6a6a140fd735b30c4ee385cc5745f0bf4d8870d5457b1cc5d734"
-    },
-    {
-      "path": "workspaces/projects/index.mjs",
-      "sha256": "f08489fdb6b0291684773ee75265825dd61a4706b1be0cc2172865e90053c524"
-    },
-    {
-      "path": "workspaces/projects/import.mjs",
-      "sha256": "a7d71a07a7d494d36ca16a0cc2a3f2d4c5d9420da7c4dc430f63603392528308"
-    },
-    {
-      "path": "workspaces/projects/compare.mjs",
-      "sha256": "072751f895b7d9e6bbd6b5cc5e4aebad6c00e734c22e37a9f97620805a910b3e"
-    },
-    {
-      "path": "workspaces/projects/style.css",
-      "sha256": "e5a0b4a699bf22d592c4be7a194914a23dcd35b6c75c10fb92179ec7de0f0507"
     },
     {
       "path": "workspaces/storage/index.mjs",

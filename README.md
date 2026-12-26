@@ -113,6 +113,8 @@ Read [the workspace contract](docs/integration/WORKSPACE-CONTRACT.md) and [curre
 
 ## Windows PC guides and developer cleanup research
 
+- [Technology Atlas](https://herbertofury.github.io/Athena/research/technology-atlas/): maintained cross-language release and benchmark explorer with a Microsoft replacement track, task-specific ranking, dated popularity and public reviews, and local-only personal ratings.
+
 - [Developer and AI-agent cleanup: ranked tools](research/developer-cleanup-2026-11-14/README.md): 66 official-source projects, GitHub stars and Windows download links.
 
 - [Windows utilities and creative tools](research/windows-utilities-2026-11-14/README.md): 30 additional source-backed candidates, licenses and comparison plans.
