@@ -79,12 +79,19 @@ test('decision guide discovery searches tasks and keeps unavailable choices out 
   assert.equal(JSON.stringify(catalog), before);
 });
 
-test('DOM: searchable guide directory pages through guides and preserves OS when opening a task', async t => {
+test('DOM: guide directory shows every eligible guide by default, retains optional batches and preserves OS', async t => {
   const fixture = await domFixture(t, '#software?platform=Linux&q=unmatchable-fixture-workflow');
   fixture.toggle('guide-directory', true);
-  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length, 12);
+  const {queryGuides, queryCatalog, indexCatalog, parseState} = await model;
+  const eligible=queryCatalog(indexCatalog(catalog),parseState('software?platform=Linux'),catalog);
+  const expected=queryGuides(catalog,'',new Set(eligible.map(app=>app.id))).length;
+  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length,expected);
+  fixture.click(fixture.root.getElementById('batch-mode'));
+  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length,12);
   fixture.click(fixture.root.getElementById('guide-directory-more'));
-  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length, 24);
+  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length,24);
+  fixture.click(fixture.root.getElementById('batch-mode'));
+  assert.equal(fixture.root.querySelectorAll('.guide-directory-card').length,expected);
   fixture.input('guide-search', 'offline PDF');
   const choice = [...fixture.root.querySelectorAll('.guide-directory-card button')].find(b => b.textContent === 'Chat with PDF documents offline');
   assert.ok(choice, 'A task must be discoverable even when the main product search has no matches');
@@ -530,4 +537,17 @@ test('DOM: exact maintenance evidence is reachable from a record detail', async 
   const f = await domFixture(t, '#software?q=ActivityWatch');
   f.click(f.root.querySelector('[data-app-id="activitywatch"] .primary'));
   assert.ok([...f.root.querySelectorAll('#detail-body a')].some(a => a.getAttribute('href') === app.maintenance.source_url));
+});
+
+test('DOM: full card list, optional batching, real discovery record links and signal filters', async t => {
+  const f=await domFixture(t);const count=()=>f.root.querySelectorAll('.software-card').length;
+  assert.equal(count(),catalog.applications.length);f.click(f.root.getElementById('batch-mode'));assert.equal(count(),24);
+  f.click(f.root.getElementById('more'));assert.equal(count(),48);f.click(f.root.getElementById('batch-mode'));assert.equal(count(),catalog.applications.length);
+  const ids=()=>[...f.root.querySelectorAll('[data-wave-app]')].map(x=>x.dataset.waveApp);
+  assert.equal(ids().length,6);const before=ids();f.click(f.root.getElementById('wave-next'));assert.notDeepEqual(ids(),before);
+  const chosen=ids()[0];f.click(f.root.querySelector('[data-wave-app]'));assert.equal(f.root.getElementById('detail-title').textContent,catalog.applications.find(a=>a.id===chosen).name);assert.match(f.routes.at(-1)[0],/record=/);
+  f.click(f.root.querySelector('[data-close="detail-dialog"]'));f.instance.setRoute('#software?record='+encodeURIComponent(chosen));assert.equal(f.root.getElementById('detail-dialog').open,true);
+  f.instance.setRoute('#software?q=');assert.equal(f.root.getElementById('detail-dialog').open,false);
+  f.click(f.root.getElementById('signal-toggle'));const group=f.root.querySelector('#signal-bars button');assert.ok(group);f.click(group);assert.ok(count()>0&&count()<catalog.applications.length);
+  f.click(f.root.querySelector('#active-filters button'));assert.equal(count(),catalog.applications.length);
 });

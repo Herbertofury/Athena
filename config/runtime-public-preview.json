@@ -524,15 +524,15 @@
     },
     {
       "path": "workspaces/software/index.mjs",
-      "sha256": "0cf398db899c34956662be8301130fabcde8bc60b6b31842f90c3fdd0eb46dcc"
+      "sha256": "321d1e42cfee16646b304326fdb1dd09162de7bb8c6a2ca1d52e13df27ba3a67"
     },
     {
       "path": "workspaces/software/model.mjs",
-      "sha256": "9e898a3dd78477c55979edfb725ef63e591c29f163a76223c9a97f6409f20efe"
+      "sha256": "187a2180ff0f505f8c0fbdd918925903a5f3e581ea6aded54204aaf684b5f71d"
     },
     {
       "path": "workspaces/software/style.css",
-      "sha256": "4c3be98c853faef766eb0d7e6924456daecba5d83ce07c0ef5391ee633b1aff8"
+      "sha256": "a5516846ddf341564b1357d863a64f61d814412fd0d91e330e1acdeeafe7e2b5"
     },
     {
       "path": "workspaces/storage/index.mjs",

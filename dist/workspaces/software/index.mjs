@@ -18,13 +18,15 @@ const LABELS = {family: 'Explore a family', category: 'Task category', platform:
 
 export async function mount({container, search = '', state: saved = {}, route = '', signal, theme = 'dark', navigate, setState, notify = () => {}}) {
   const root = container.shadowRoot || container.attachShadow({mode: 'open'});
-  let disposed = false, catalog, index, limit = 24, rows = [], lastOpener = null;
-  let guideQuery = '', guideLimit = 12;
+  let disposed = false, catalog, index, limit = Infinity, rows = [], lastOpener = null;
+  let batchMode = saved?.batchMode === true;
+  limit = batchMode ? 24 : Infinity;
+  let guideQuery = '', guideLimit = batchMode ? 12 : Infinity;
   let state = parseState(route, saved?.filters);
   state.q = String(search || state.q).slice(0, 300);
   let selected = new Set(Array.isArray(saved?.selected) ? saved.selected.filter(x => typeof x === 'string').slice(0, 4) : []);
   const urls = new Set();
-  root.innerHTML = `<div class="software"><section class="intro"><div><span class="eyebrow">YOUR NEXT CAPABILITY</span><h2>What do you want to do?</h2><p>Discover the right software through real tasks, clear tradeoffs and traceable sources.</p></div><div id="metrics" class="metrics" aria-label="Catalog size"></div></section><div class="quick-tasks" id="quick-tasks" aria-label="Popular tasks"></div><section class="filters" aria-label="Filter software" id="filters"></section><section id="related-tasks" class="quick-tasks" hidden aria-label="Related tasks"></section><section id="guide" class="guide" hidden aria-label="Decision guide"></section><div class="results-head"><div><p id="result-count" role="status" aria-live="polite">Loading the software database…</p><p class="muted" id="result-context">Search a task or product in Athena's search box above.</p></div><div class="actions"><label>Order<select id="sort"><option value="relevance">Search relevance</option><option value="name">Name A–Z</option></select></label><button id="reset" type="button">Reset filters</button><button id="share" type="button">Copy view link</button><button id="export" type="button">Export results</button></div></div><div id="selection" class="selection" hidden><span id="selection-count"></span><button type="button" id="compare">Compare selected</button><button type="button" id="clear-selection">Clear selection</button></div><section class="cards" id="results" aria-label="Software results"></section><div class="more"><button type="button" id="more" hidden>Show more software</button></div><details class="method"><summary>How Athena chooses, compares and verifies software</summary><p>Recommendations match documented capabilities to a specific task. They are editorial judgments, not measured performance rankings. A project's popularity is not used as a quality score. An open-source license does not guarantee free prebuilt binaries.</p><p>Each record has dated sources and separates maintenance evidence, licensing and pricing. Unknown means more research is needed. Official download links open vendor installation or release pages; they do not install anything. The preserved Windows research can have fewer verified fields than newly researched entries.</p><p><a href="https://github.com/Herbertofury/Athena/wiki/Software-Methodology" target="_blank" rel="noopener noreferrer">Method and contribution guide ↗</a> · <a href="https://github.com/Herbertofury/Athena/wiki/Software-Coverage" target="_blank" rel="noopener noreferrer">Coverage and refresh priorities ↗</a> · <a href="https://github.com/Herbertofury/Athena/wiki/Engineering-Developer-Cleanup-and-Agent-Hygiene" target="_blank" rel="noopener noreferrer">Original cleanup research ↗</a> · <a href="https://github.com/Herbertofury/Athena/blob/main/data/creative-ai-tools.json" target="_blank" rel="noopener noreferrer">Creative AI research ↗</a></p></details></div><dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-top"><h2 id="detail-title"></h2><button type="button" data-close="detail-dialog">Close details</button></div><div id="detail-body"></div></dialog><dialog id="compare-dialog" aria-labelledby="compare-title"><div class="dialog-top"><h2 id="compare-title">Compare software</h2><button type="button" data-close="compare-dialog">Close comparison</button></div><p>Compare the documented fit and limitations for your task. Source review does not establish a benchmark winner.</p><div class="table-scroll" id="comparison"></div></dialog>`;
+  root.innerHTML = `<div class="software"><section class="intro"><div><span class="eyebrow">YOUR NEXT CAPABILITY</span><h2>What do you want to do?</h2><p>Discover the right software through real tasks, clear tradeoffs and traceable sources.</p></div><div id="metrics" class="metrics" aria-label="Catalog size"></div></section><div class="quick-tasks" id="quick-tasks" aria-label="Popular tasks"></div><section class="filters" aria-label="Filter software" id="filters"></section><section id="related-tasks" class="quick-tasks" hidden aria-label="Related tasks"></section><section id="guide" class="guide" hidden aria-label="Decision guide"></section><div class="results-head"><div><p id="result-count" role="status" aria-live="polite">Loading the software database…</p><p class="muted" id="result-context">Search a task or product in Athena's search box above.</p></div><div class="actions"><label>Order<select id="sort"><option value="relevance">Search relevance</option><option value="name">Name A–Z</option></select></label><button id="batch-mode" type="button" aria-pressed="false">Show in batches</button><button id="reset" type="button">Reset filters</button><button id="share" type="button">Copy view link</button><button id="export" type="button">Export results</button></div></div><div id="selection" class="selection" hidden><span id="selection-count"></span><button type="button" id="compare">Compare selected</button><button type="button" id="clear-selection">Clear selection</button></div><section class="cards" id="results" aria-label="Software results"></section><div class="more"><button type="button" id="more" hidden>Show more software</button></div><details class="method"><summary>How Athena chooses, compares and verifies software</summary><p>Recommendations match documented capabilities to a specific task. They are editorial judgments, not measured performance rankings. A project's popularity is not used as a quality score. An open-source license does not guarantee free prebuilt binaries.</p><p>Each record has dated sources and separates maintenance evidence, licensing and pricing. Unknown means more research is needed. Official download links open vendor installation or release pages; they do not install anything. The preserved Windows research can have fewer verified fields than newly researched entries.</p><p><a href="https://github.com/Herbertofury/Athena/wiki/Software-Methodology" target="_blank" rel="noopener noreferrer">Method and contribution guide ↗</a> · <a href="https://github.com/Herbertofury/Athena/wiki/Software-Coverage" target="_blank" rel="noopener noreferrer">Coverage and refresh priorities ↗</a> · <a href="https://github.com/Herbertofury/Athena/wiki/Engineering-Developer-Cleanup-and-Agent-Hygiene" target="_blank" rel="noopener noreferrer">Original cleanup research ↗</a> · <a href="https://github.com/Herbertofury/Athena/blob/main/data/creative-ai-tools.json" target="_blank" rel="noopener noreferrer">Creative AI research ↗</a></p></details></div><dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-top"><h2 id="detail-title"></h2><button type="button" data-close="detail-dialog">Close details</button></div><div id="detail-body"></div></dialog><dialog id="compare-dialog" aria-labelledby="compare-title"><div class="dialog-top"><h2 id="compare-title">Compare software</h2><button type="button" data-close="compare-dialog">Close comparison</button></div><p>Compare the documented fit and limitations for your task. Source review does not establish a benchmark winner.</p><div class="table-scroll" id="comparison"></div></dialog>`;
   const sheet = element('link', {rel: 'stylesheet', href: new URL('./style.css', import.meta.url).href});
   root.prepend(sheet);
   const research = element('details', {class: 'method research-library', id: 'research-library'},
@@ -46,7 +48,23 @@ export async function mount({container, search = '', state: saved = {}, route = 
   $('filters').after(guideDirectory);
   $('guide').tabIndex = -1;
   $('detail-title').tabIndex = -1;
-  const byId = new Map(), byCategory = new Map();
+  const byId = new Map(), byCategory = new Map(), cardCache = new Map();
+  let lastRenderedIds = [], filterOptionsReady = false, lastFamily = null;
+  let waveOffset = 0, waveKey = null, signalOpen = false, activeRecord = '';
+  const recordFromRoute = value => new URLSearchParams(String(value).split('?')[1] || '').get('record') || '';
+  const recordRoute = id => '#software?' + (encodeState(state) ? encodeState(state) + '&' : '') + 'record=' + encodeURIComponent(id);
+  const wave = element('section', {class:'discovery-current', 'aria-label':'Discovery current'},
+    element('div', {class:'wave-label'}, element('strong', {}, 'Discovery current'), element('small', {id:'wave-range', 'aria-live':'polite'})),
+    element('button', {id:'wave-next', type:'button'}, '◈ Drop'), element('div', {id:'wave-projects', class:'wave-projects'}));
+  $('quick-tasks').before(wave);
+  const activeFilters = element('div', {id:'active-filters', class:'active-filters', 'aria-label':'Active filters'});
+  $('filters').before(activeFilters);
+  const signalPanel = element('section', {class:'signal-workbench', 'aria-label':'Collection signal'},
+    element('button', {id:'signal-toggle', type:'button', 'aria-expanded':'false'}, 'Pulse · family signal'),
+    element('div', {id:'signal-bars', class:'signal-bars', hidden:''}));
+  $('filters').before(signalPanel);
+  $('wave-next').addEventListener('click', () => { if (rows.length) {waveOffset = (waveOffset + 6) % rows.length; renderWave(true);} });
+  $('signal-toggle').addEventListener('click', () => {signalOpen = !signalOpen; $('signal-toggle').setAttribute('aria-expanded', String(signalOpen)); renderSignal();});
   function setTheme(value) { container.dataset.theme = value === 'light' ? 'light' : 'dark'; }
   setTheme(theme);
   function unmount() {
@@ -54,6 +72,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
     disposed = true;
     for (const url of urls) URL.revokeObjectURL(url);
     for (const dialog of root.querySelectorAll('dialog[open]')) dialog.close();
+    cardCache.clear();
     root.replaceChildren();
     signal?.removeEventListener('abort', unmount);
   }
@@ -85,7 +104,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
     return result.state;
   }
   state = normalized(state);
-  function persist() { setState?.({filters: {...state}, selected: [...selected]}); }
+  function persist() { setState?.({filters: {...state}, selected: [...selected], batchMode}); }
   function update(change) {
     if (disposed) return;
     const before = encodeState(state);
@@ -93,7 +112,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
     if (Object.hasOwn(change, 'family') && !Object.hasOwn(change, 'category')) state.category = '';
     if (Object.hasOwn(change, 'task') && change.task) {state.family = ''; state.category = ''; state.q = '';}
     if (before === encodeState(state)) return;
-    limit = 24;
+    limit = batchMode ? 24 : Infinity;
     persist();
     render();
     navigate?.('#software?' + (encodeState(state) || 'q='), {replace: true});
@@ -108,13 +127,21 @@ export async function mount({container, search = '', state: saved = {}, route = 
     $('filters').append(element('label', {for: key}, LABELS[key], select));
   }
   function renderFilters() {
+    if (!filterOptionsReady) {
     options($('family'), catalog.families.map(x => [x.id, x.name + ' (' + (catalog.counts.by_family[x.id] || 0) + ')']), state.family);
-    options($('category'), catalog.categories.filter(x => !state.family || x.family === state.family).map(x => [x.id, x.name + ' (' + x.count + ')']), state.category);
     options($('platform'), Object.keys(catalog.counts.by_platform).sort().map(x => [x, x]), state.platform);
     options($('license'), ['open-source', 'source-available', 'proprietary', 'mixed', 'unknown'].map(x => [x, x.replaceAll('-', ' ')]), state.license);
     options($('pricing'), ['free', 'freemium', 'paid', 'subscription', 'mixed', 'unknown'].map(x => [x, x]), state.pricing);
     options($('maintenance'), ['active', 'archived', 'discontinued', 'unverified'].map(x => [x, x]), state.maintenance);
     options($('task'), catalog.recipes.map(x => [x.id, x.title]), state.task, 'Explore every task');
+    filterOptionsReady = true;
+    }
+    // Category options depend on family; other options are immutable.
+    if (lastFamily !== state.family) {
+      options($('category'), catalog.categories.filter(x => !state.family || x.family === state.family).map(x => [x.id, x.name + ' (' + x.count + ')']), state.category);
+      lastFamily = state.family;
+    }
+    for (const key of FILTERS) $(key).value = state[key];
     $('sort').value = state.sort;
   }
   function selectionBar() {
@@ -222,8 +249,31 @@ export async function mount({container, search = '', state: saved = {}, route = 
         element('small', {class: 'muted'}, `${available} of ${recipe.picks.length} choices match your filters`))));
     if (!matches.length) $('guide-directory-results').append(element('p', {class: 'muted'}, 'No guide matches this search and these filters. Try another task or broaden the filters.'));
     $('guide-directory-more').hidden = matches.length <= guideLimit;
-    $('guide-directory-more').textContent = `Show ${Math.min(12, matches.length - guideLimit)} more decision guides`;
+    $('guide-directory-more').textContent = batchMode ? `Show ${Math.min(12, matches.length - guideLimit)} more decision guides` : 'All matching guides shown';
   }
+  function renderWave(force = false) {
+    const key = encodeState(state) + '|' + rows.length;
+    if (key !== waveKey) {waveOffset=0; waveKey=key; force=true;}
+    if (!force) return;
+    const names=rows.slice(waveOffset,waveOffset+6);
+    $('wave-range').textContent=names.length ? `${waveOffset+1}–${waveOffset+names.length} / ${rows.length.toLocaleString()}` : 'No matching projects';
+    $('wave-next').disabled=rows.length<=6;
+    $('wave-projects').replaceChildren(...names.map(app=>element('a',{href:recordRoute(app.id),'data-wave-app':app.id,onclick:e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button>0)return; e.preventDefault?.(); activeRecord=app.id; showDetails(app,e.currentTarget); navigate?.(recordRoute(app.id),{replace:true});}},'◆ '+app.name)));
+  }
+  function renderActiveFilters() {
+    const labels={family:catalog.families.find(x=>x.id===state.family)?.name,category:byCategory.get(state.category)?.name,task:catalog.recipes.find(x=>x.id===state.task)?.title};
+    const keys=['q',...FILTERS].filter(k=>state[k]);
+    activeFilters.hidden=!keys.length;
+    activeFilters.replaceChildren(...keys.map(k=>element('button',{type:'button','aria-label':'Clear '+(LABELS[k]||'search'),onclick:()=>update({[k]:''})},(LABELS[k]||'Search')+': '+(labels[k]||state[k])+' ×')));
+  }
+  function renderSignal() {
+    const out=$('signal-bars');out.hidden=!signalOpen;if(!signalOpen)return;
+    const counts=new Map(); for(const app of rows){const family=byCategory.get(app.category_id)?.family;if(family)counts.set(family,(counts.get(family)||0)+1);}
+    const max=Math.max(1,...counts.values());
+    out.replaceChildren(...catalog.families.filter(f=>counts.has(f.id)).map(f=>element('button',{type:'button','aria-label':f.name+' · '+counts.get(f.id)+' matching tools',style:'--signal-width:'+Math.max(2,counts.get(f.id)/max*100)+'%',onclick:()=>update({family:f.id,category:'',task:'',q:state.q})},f.name+' · '+counts.get(f.id))));
+    if(!counts.size)out.append(element('small',{},'No matching families'));
+  }
+  function openRecordFromRoute(value) {const id=recordFromRoute(value);if(id&&byId.has(id)){activeRecord=id;showDetails(byId.get(id));}}
   function render() {
     if (disposed) return;
     renderFilters(); selectionBar(); renderGuideDirectory();
@@ -231,6 +281,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
     $('related-tasks').hidden = !related.length;
     $('related-tasks').replaceChildren(...(related.length ? [element('span', {class: 'muted'}, 'Related tasks:'), ...related.map(c => element('button', {type: 'button', onclick: () => update({family: c.family, category: c.id, task: '', q: ''})}, c.name))] : []));
     rows = queryCatalog(index, state, catalog);
+    renderWave(); renderActiveFilters(); if(signalOpen)renderSignal();
     const matchingGuides = state.q && !state.task ? relatedGuides(catalog, rows) : [];
     suggestions.hidden = !matchingGuides.length;
     suggestions.replaceChildren(...(matchingGuides.length ? [element('p', {class: 'muted'}, 'Task guides containing your results'),
@@ -239,10 +290,33 @@ export async function mount({container, search = '', state: saved = {}, route = 
     renderGuide();
     $('result-count').textContent = `${rows.length.toLocaleString()} of ${catalog.applications.length.toLocaleString()} tools` + (state.q ? ' matching “' + state.q + '”' : '');
     $('result-context').textContent = state.task ? 'Task-guide order is an editorial fit to these constraints.' : alternativeTarget(state.q) ? 'Explicitly researched alternatives to ' + alternativeTarget(state.q) + '; your filters still apply.' : 'Use filters to narrow the task. Open a tool to inspect evidence and alternatives.';
-    $('results').replaceChildren(...rows.slice(0, limit).map(card));
-    if (!rows.length) $('results').append(element('div', {class: 'empty'}, element('h3', {}, 'No matching tools yet'), element('p', {}, 'Try a broader task or remove a filter. A missing result is a coverage gap, not proof that no suitable software exists.'), element('button', {type: 'button', onclick: reset}, 'Clear search and filters')));
+    // Every result is mounted. Reuse the exact existing card nodes across
+    // filter/selection changes instead of rebuilding their contents.
+    const visibleRows = rows.slice(0, limit);
+    const visibleIds = visibleRows.map(app => app.id);
+    const changed = visibleIds.length !== lastRenderedIds.length ||
+      visibleIds.some((id, i) => id !== lastRenderedIds[i]) ||
+      !visibleIds.length && !$('results').querySelector('.empty');
+    const nodes = visibleRows.map(app => {
+      let node = cardCache.get(app.id);
+      if (!node) {
+        node = card(app);
+        cardCache.set(app.id, node);
+      }
+      node.querySelector('input[type="checkbox"]').checked = selected.has(app.id);
+      return node;
+    });
+    if (changed) {
+      const fragment = document.createDocumentFragment();
+      for (const node of nodes) fragment.append(node);
+      $('results').replaceChildren(fragment);
+      lastRenderedIds = visibleIds;
+    }
+    if (!rows.length && !$('results').querySelector('.empty')) $('results').append(element('div', {class: 'empty'}, element('h3', {}, 'No matching tools yet'), element('p', {}, 'Try a broader task or remove a filter. A missing result is a coverage gap, not proof that no suitable software exists.'), element('button', {type: 'button', onclick: reset}, 'Clear search and filters')));
     $('more').hidden = rows.length <= limit;
-    $('more').textContent = `Show ${Math.min(24, Math.max(0, rows.length - limit))} more (${Math.min(limit, rows.length)} shown)`;
+    $('more').textContent = batchMode ? `Show ${Math.min(24, Math.max(0, rows.length - limit))} more (${Math.min(limit, rows.length)} shown)` : 'All matching tools shown';
+    $('batch-mode').textContent = batchMode ? 'Show all results' : 'Show in batches';
+    $('batch-mode').setAttribute('aria-pressed', String(batchMode));
     const researchRows = queryResearch(catalog.research_records || [], state.q);
     $('research-count').textContent = `Preserved research library · ${researchRows.length} matching records`;
     $('research-records').replaceChildren(...(research.open ? researchRows : []).map(r => element('article', {class: 'research-record'},
@@ -253,7 +327,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
         link('Availability review ↗', r.availability.evidence_url)) : link('Original project / source ↗', r.official_url),
       element('details', {}, element('summary', {}, 'Inspect preserved source record'), element('pre', {}, JSON.stringify(r.original, null, 2))))));
   }
-  function reset() { state = parseState('software?q='); limit = 24; persist(); render(); navigate?.('#software?q=', {replace: true}); }
+  function reset() { state = parseState('software?q='); limit = batchMode ? 24 : Infinity; persist(); render(); navigate?.('#software?q=', {replace: true}); }
   function openComparison() {
     const apps = [...selected].map(id => byId.get(id)); if (apps.length < 2) return;
     const table = element('table', {}, element('caption', {class: 'sr-only'}, 'Selected software feature and evidence comparison'));
@@ -266,9 +340,10 @@ export async function mount({container, search = '', state: saved = {}, route = 
   for (const [key, value] of [['applications', 'TOOLS'], ['categories', 'TASK CATEGORIES'], ['source_urls', 'CITED SOURCES']]) $('metrics').append(element('div', {}, element('strong', {}, catalog.counts[key].toLocaleString()), element('small', {}, value)));
   const quickIds = ['protect-personal-files', 'understand-disk-space', 'support-a-remote-pc', 'run-local-language-models', 'manage-modded-game-setups', 'trim-convert-and-inspect-media', 'choose-code-editor'];
   for (const recipe of quickIds.map(id => catalog.recipes.find(r => r.id === id)).filter(Boolean)) $('quick-tasks').append(element('button', {type: 'button', onclick: () => update({task: recipe.id})}, recipe.title));
+  $('batch-mode').addEventListener('click', () => {batchMode = !batchMode; limit = batchMode ? 24 : Infinity; guideLimit = batchMode ? 12 : Infinity; persist(); render();});
   $('sort').addEventListener('change', e => update({sort: e.target.value}));
   guideDirectory.addEventListener('toggle', () => {if (!disposed) renderGuideDirectory();});
-  $('guide-search').addEventListener('input', e => {guideQuery = e.target.value.slice(0, 300); guideLimit = 12; renderGuideDirectory();});
+  $('guide-search').addEventListener('input', e => {guideQuery = e.target.value.slice(0, 300); guideLimit = batchMode ? 12 : Infinity; renderGuideDirectory();});
   $('guide-directory-more').addEventListener('click', () => {guideLimit += 12; renderGuideDirectory();});
   research.addEventListener('toggle', () => {if (!disposed) render();});
   $('reset').addEventListener('click', reset);
@@ -276,7 +351,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
   $('compare').addEventListener('click', openComparison);
   $('clear-selection').addEventListener('click', () => {selected.clear(); persist(); render();});
   for (const b of root.querySelectorAll('[data-close]')) b.addEventListener('click', () => $(b.dataset.close).close());
-  for (const dialog of root.querySelectorAll('dialog')) dialog.addEventListener('close', () => {if (lastOpener?.isConnected) lastOpener.focus();});
+  for (const dialog of root.querySelectorAll('dialog')) dialog.addEventListener('close', () => {if(disposed)return;if (lastOpener?.isConnected) lastOpener.focus(); if(dialog===$('detail-dialog')&&activeRecord){activeRecord='';navigate?.('#software?'+(encodeState(state)||'q='),{replace:true});}});
   $('share').addEventListener('click', async () => {
     const url = new URL(location.href); url.hash = 'software?' + (encodeState(state) || 'q=');
     try {await navigator.clipboard.writeText(url.href); notify('Software view link copied.');}
@@ -288,10 +363,10 @@ export async function mount({container, search = '', state: saved = {}, route = 
     const a = element('a', {href: url, download: 'athena-software-selection.json'}); root.append(a); a.click(); a.remove();
     setTimeout(() => {URL.revokeObjectURL(url); urls.delete(url);}, 1000);
   });
-  render();
+  render(); openRecordFromRoute(route);
   return {ready: true, unmount, setTheme,
     setSearch(q) {if (!disposed) update({q: String(q ?? '').slice(0, 300)});},
-    setRoute(value) {if (disposed) return; const next = normalized(parseState(value)); if (encodeState(next) !== encodeState(state)) {for (const dialog of root.querySelectorAll('dialog[open]')) dialog.close(); state = next; limit = 24; persist(); render();}},
-    exportState() {return {filters: {...state}, selected: [...selected]};},
+    setRoute(value) {if (disposed) return; const next = normalized(parseState(value)); const id=recordFromRoute(value); if (encodeState(next) !== encodeState(state)) {activeRecord='';for (const dialog of root.querySelectorAll('dialog[open]')) dialog.close(); state = next; limit = batchMode ? 24 : Infinity; persist(); render();} if(id&&id!==activeRecord)openRecordFromRoute(value); else if(!id&&activeRecord){activeRecord='';$('detail-dialog').close();}},
+    exportState() {return {filters: {...state}, selected: [...selected], batchMode};},
   };
 }

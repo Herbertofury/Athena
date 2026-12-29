@@ -47,9 +47,51 @@ export function terms(query) {
       return group || [t];
     });
 }
+const queryIndex = new WeakMap();
+const researchIndex = new WeakMap();
+const guideIndex = new WeakMap();
+function mapAdd(map, key, value) {
+  let values = map.get(key);
+  if (!values) map.set(key, values = []);
+  values.push(value);
+}
+function getQueryIndex(index) {
+  let cached = queryIndex.get(index);
+  if (!cached) {
+    cached = {matches: null, ids: null, nonEmptyQueries: 0, alternatives: new Map()};
+    queryIndex.set(index, cached);
+  }
+  return cached;
+}
+function ensureIdentities(index, cached) {
+  if (cached.matches) return;
+  const matches = new Map(), ids = new Map();
+  for (const row of index) {
+    const id = fold(row.app.id); ids.set(row, id);
+    for (const key of new Set([row.name, id, ...row.aliases])) mapAdd(matches, key, row);
+  }
+  cached.matches = matches; cached.ids = ids;
+}
+function cachedAlternatives(index, cached, target) {
+  const previous = cached.alternatives.get(target);
+  if (previous) {
+    cached.alternatives.delete(target); cached.alternatives.set(target, previous);
+    return previous;
+  }
+  const targetRow = cached.matches ? cached.matches.get(target)?.[0] :
+    index.find(r => r.name === target || fold(r.app.id) === target || r.aliases.includes(target));
+  const alternativeIds = new Set(targetRow?.app.alternative_ids || []);
+  for (const row of index) {
+    if ((targetRow && (row.app.alternative_ids || []).includes(targetRow.app.id)) || (row.app.alternatives || []).some(n => fold(n) === target)) alternativeIds.add(row.app.id);
+  }
+  if (targetRow) alternativeIds.delete(targetRow.app.id);
+  cached.alternatives.set(target, alternativeIds);
+  if (cached.alternatives.size > 128) cached.alternatives.delete(cached.alternatives.keys().next().value);
+  return alternativeIds;
+}
 export function indexCatalog(catalog) {
   const taskAliases = {'creative/capture-streaming': 'screen recording screen capture screencast', 'files/disk-imaging': 'disk image cloning bare metal backup'};
-  return catalog.applications.map(app => ({app,
+  const index = catalog.applications.map(app => ({app,
     name: fold(app.name),
     aliases: (app.aliases || []).map(fold),
     category: fold(app.category.replaceAll('-', ' ')),
@@ -58,6 +100,7 @@ export function indexCatalog(catalog) {
       ...(app.features || []), ...(app.strengths || []), ...(app.use_cases || []),
       ...(app.tags || []), ...(app.aliases || []), ...(app.platforms || []), taskAliases[app.category_id] || ''].join(' ')),
   }));
+  return index;
 }
 function pattern(term) {
   const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -202,14 +245,14 @@ export function normalizeState(state, catalog) {
 }
 export function queryCatalog(index, state, catalog) {
   const exact = fold(state.q).trim();
-  const productQuery = exact && index.some(row => row.name === exact || row.aliases.includes(exact) || fold(row.app.id) === exact);
   const target = alternativeTarget(state.q);
-  const targetRow = target ? index.find(r => r.name === target || fold(r.app.id) === target || r.aliases.includes(target)) : null;
-  const alternativeIds = new Set(targetRow?.app.alternative_ids || []);
-  if (target) for (const row of index) {
-    if ((targetRow && (row.app.alternative_ids || []).includes(targetRow.app.id)) || (row.app.alternatives || []).some(n => fold(n) === target)) alternativeIds.add(row.app.id);
-  }
-  if (targetRow) alternativeIds.delete(targetRow.app.id);
+  const lookup = getQueryIndex(index);
+  // Cold/one-off searches use the original matching path. Build identity
+  // lookups only after recurrent, non-empty non-alternative use.
+  if (exact && !target && ++lookup.nonEmptyQueries > 1) ensureIdentities(index, lookup);
+  const productQuery = exact && !target && (lookup.matches ? lookup.matches.has(exact) :
+    index.some(row => row.name === exact || row.aliases.includes(exact) || fold(row.app.id) === exact));
+  const alternativeIds = target ? cachedAlternatives(index, lookup, target) : null;
   // A product can have a name that is also a task phrase: 3D Slicer is a
   // medical-imaging application. Resolve complete known names before narrowing
   // generic requests such as "3D printing". Explicit filters still apply.
@@ -227,7 +270,7 @@ export function queryCatalog(index, state, catalog) {
         state.pricing && a.pricing_model !== state.pricing || state.maintenance && a.maintenance.status !== state.maintenance ||
         state.task && (!task || !picks.has(a.id))) continue;
     if (!tokens.every(group => group.some(re => re.test(row.text)))) continue;
-    const score = (row.name === exact || fold(a.id) === exact ? 200 : row.aliases.includes(exact) ? 150 : 0) + (intent?.score?.(row) || 0) + tokens.reduce((n, group) => n + (group.some(re => re.test(row.name)) ? 20 : group.some(re => re.test(row.category)) ? 12 : group.some(re => re.test(row.tasks)) ? 6 : 1), 0);
+    const score = (row.name === exact || (lookup.ids ? lookup.ids.get(row) : fold(a.id)) === exact ? 200 : row.aliases.includes(exact) ? 150 : 0) + (intent?.score?.(row) || 0) + tokens.reduce((n, group) => n + (group.some(re => re.test(row.name)) ? 20 : group.some(re => re.test(row.category)) ? 12 : group.some(re => re.test(row.tasks)) ? 6 : 1), 0);
     rows.push({app: a, score});
   }
   rows.sort((a, b) => {
@@ -238,10 +281,12 @@ export function queryCatalog(index, state, catalog) {
 }
 export function queryResearch(records, query) {
   const tokens = terms(query).map(group => group.map(pattern));
-  return records.filter(r => {
-    const text = fold([r.name, r.summary, r.category, r.platform_notes, JSON.stringify(r.original)].join(' '));
-    return tokens.every(group => group.some(re => re.test(text)));
-  });
+  let indexed = researchIndex.get(records);
+  if (!indexed) {
+    indexed = records.map(r => ({r, text: fold([r.name, r.summary, r.category, r.platform_notes, JSON.stringify(r.original)].join(' '))}));
+    researchIndex.set(records, indexed);
+  }
+  return indexed.filter(({text}) => tokens.every(group => group.some(re => re.test(text)))).map(({r}) => r);
 }
 export function relatedGuides(catalog, applications, limit = 3) {
   const visible = new Set(applications.map(a => a.id));
@@ -252,11 +297,14 @@ export function relatedGuides(catalog, applications, limit = 3) {
 }
 export function queryGuides(catalog, query = '', eligibleIds = null) {
   const tokens = terms(query).map(group => group.map(pattern));
-  const names = new Map(catalog.applications.map(app => [app.id, app.name]));
-  return catalog.recipes.map(recipe => {
-    const title = fold(recipe.title);
-    const text = fold([recipe.title, recipe.description,
-      ...recipe.picks.flatMap(pick => [names.get(pick.app_id), pick.label, pick.reason])].join(' '));
+  let indexed = guideIndex.get(catalog);
+  if (!indexed) {
+    const names = new Map(catalog.applications.map(app => [app.id, app.name]));
+    indexed = catalog.recipes.map(recipe => ({recipe, title: fold(recipe.title), text: fold([recipe.title, recipe.description,
+      ...recipe.picks.flatMap(pick => [names.get(pick.app_id), pick.label, pick.reason])].join(' '))}));
+    guideIndex.set(catalog, indexed);
+  }
+  return indexed.map(({recipe, title, text}) => {
     const available = recipe.picks.filter(pick => !eligibleIds || eligibleIds.has(pick.app_id)).length;
     const score = tokens.reduce((total, group) => total + (group.some(re => re.test(title)) ? 5 : 1), 0);
     return {recipe, text, available, score};
