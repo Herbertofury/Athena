@@ -244,7 +244,7 @@
     },
     {
       "path": "workspaces/engineering/manifest.json",
-      "sha256": "a8af67cebe7ae1b955eed4bd528f9ef30c2d6529303aa807947c4a3e35baa987"
+      "sha256": "b153451f2758d6f10bce9c8d0ccf67d548ae21ce7266d47357221409d6101050"
     },
     {
       "path": "workspaces/engineering/media/bilibili-player.mjs",

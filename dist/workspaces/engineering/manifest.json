@@ -6,7 +6,7 @@
       "destination": "research/style.css",
       "source": "engineering/docs/explorer/explorer.css",
       "source_sha256": "3c4c931f11046f27ae45ba34b9d76a7c568379c73156f873224f8d49f3551250",
-      "output_sha256": "4ee230524ff8b05deccc602f29976b0d66b172f3ed5e168cb8dadf4a004df0b1"
+      "output_sha256": "50b8d7d3965dc9e7819e27409a6610fa258da0b01200617dc024625dad0483e3"
     },
     {
       "destination": "research/index.mjs",
