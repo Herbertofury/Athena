@@ -28,7 +28,7 @@
     },
     {
       "path": "research/technology-atlas/index.html",
-      "sha256": "bdf9e25eb7819f8e17c3ad1f10fc209cce3aec1a57c6b34e101e65c9df6f42d8"
+      "sha256": "ed81a726957cecedcbf9fc8089b0cea00bf078a2bdc09ca246c26664f19ef5b6"
     },
     {
       "path": "research/windows-utilities-2026-11-14/catalog.json",
@@ -36,11 +36,11 @@
     },
     {
       "path": "research/windows-utilities-2026-11-14/index.html",
-      "sha256": "7ce1f24d16943edd110903c0ade6f169ef47bf05dea39ef88b1771df1bd7623d"
+      "sha256": "3881a054d44e99661f19c0e4fba6879f02eb8d0bab589f58f19115783c5a2c44"
     },
     {
       "path": "research/windows-utilities-2026-11-14/table.js",
-      "sha256": "c7bbf00e0f9f71fa168c5e18044a44cc59ea5d224b60ec41d926b917e1eb2977"
+      "sha256": "1bca3c7227215333088541322e213f5f0df36fcfff73f55d53d1dd2d8078bf0e"
     },
     {
       "path": "shared/artifact-bundle.mjs",
