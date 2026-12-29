@@ -258,7 +258,7 @@ export async function mount({container, search = '', state: saved = {}, route = 
     const names=rows.slice(waveOffset,waveOffset+6);
     $('wave-range').textContent=names.length ? `${waveOffset+1}–${waveOffset+names.length} / ${rows.length.toLocaleString()}` : 'No matching projects';
     $('wave-next').disabled=rows.length<=6;
-    $('wave-projects').replaceChildren(...names.map(app=>element('a',{href:recordRoute(app.id),'data-wave-app':app.id,onclick:e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button>0)return; e.preventDefault?.(); activeRecord=app.id; showDetails(app,e.currentTarget); navigate?.(recordRoute(app.id),{replace:true});}},'◆ '+app.name)));
+    $('wave-projects').replaceChildren(...names.map(app=>element('a',{href:recordRoute(app.id),'data-wave-app':app.id,onclick:e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button>0)return; e.preventDefault?.(); activeRecord=app.id; showDetails(app,e.currentTarget); navigate?.(recordRoute(app.id),{replace:true});}},app.name)));
   }
   function renderActiveFilters() {
     const labels={family:catalog.families.find(x=>x.id===state.family)?.name,category:byCategory.get(state.category)?.name,task:catalog.recipes.find(x=>x.id===state.task)?.title};

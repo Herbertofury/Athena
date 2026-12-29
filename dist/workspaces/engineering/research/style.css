@@ -55,3 +55,22 @@ main{padding-top:18px}.hero h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1p
 @media(prefers-reduced-motion:no-preference){.wave-link{transition:transform .14s,border-color .14s}.wave-link:hover{transform:translateY(-2px)}}
 @media(max-width:760px){main{padding-top:12px}.hero h1{font-size:24px}.hero-top{flex-direction:row;align-items:center;flex-wrap:wrap}.hero-bottom .text-link{margin-top:4px}.stats dd{font-size:20px}.discovery-head small{flex:1 0 45%}.card-main{padding:9px}.research-card{contain-intrinsic-size:auto 170px}.wave-link{font-size:10px}}
 @media print{.discovery-current{display:none}.research-card{content-visibility:visible;contain-intrinsic-size:none}}
+/* Midnight / graphite instrument research collection, local Athena host themes. */
+:host([data-theme="dark"]){--ink:#f4f1e8;--muted:#b7b2a4;--paper:#111110;--white:#191917;--line:#34332e;--teal:#ffad73;--teal-dark:#ffad73;--mint:#382c23;--orange:#f4cd78;--amber:#443520;--nav:#302820;--sidebar:#171714;--hover:#29251f;--accent-ink:#27170d;--note:#29251f;--note-ink:#e7dfcf;--badge:#24231f;font-family:"Segoe UI",system-ui,sans-serif}
+:host([data-theme="light"]){--ink:#25231e;--muted:#625e53;--paper:#f5f2ea;--white:#fffdf7;--line:#cfc8ba;--teal:#963c13;--teal-dark:#963c13;--mint:#f1e5d6;--orange:#825500;--amber:#f6e5c2;--nav:#e9e5db}
+:host([data-theme="light"]) .sidebar{background:var(--paper)}:host([data-theme="light"]) .research-card,:host([data-theme="light"]) .comparison-card{background:var(--white)}
+:host{--radius:5px}.shell{grid-template-columns:200px minmax(0,1fr)}.sidebar{padding-top:14px;gap:0}.nav-button{border-radius:4px}
+main{padding:14px 24px 0}.hero h1{font-size:clamp(26px,2.8vw,35px);font-weight:750;letter-spacing:-.045em}.hero-bottom p{font-size:12.5px;line-height:1.5}.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.stats dd{font-family:ui-monospace,Consolas,monospace;font-size:22px;letter-spacing:-.045em}
+:host([data-theme="dark"]) .stats dd{color:var(--teal)}.sidebar .eyebrow,.snapshot,.wave-link,.discovery-head{font-family:ui-monospace,Consolas,monospace}
+.research-card,.comparison-card,.layer-guide,.evidence-note,.plan-guide,.search-field,.filters select,.plan-control select,.cohort-control select,dialog,.discovery-current{border-radius:5px;box-shadow:none}
+.card-main{padding:9px 11px;gap:9px}.entry-icon{width:32px;height:32px;border-radius:3px}.research-card.current-record{box-shadow:inset 3px 0 var(--teal)}.research-card:hover{border-color:var(--teal)}
+:host([data-theme="dark"]) .button.primary:hover{background:#ffd0ae;color:var(--accent-ink)}
+.discovery-current{background:var(--white);padding:7px 9px}.wave-link{position:relative;display:inline-flex;gap:5px;align-items:center;border-radius:4px 4px 7px 7px;padding:5px 8px;color:var(--ink);background:var(--white);border:1px solid var(--line)}
+.wave-link::before{content:"";display:inline-block;width:7px;height:9px;background:var(--teal);border-radius:7px 7px 7px 1px;transform:rotate(-45deg);flex-shrink:0}
+.wave-link:hover{border-color:var(--teal);color:var(--teal)}.wave-link:focus-visible{outline-color:var(--teal)}
+.wave-link{animation:midnightDrop .43s cubic-bezier(.19,.86,.27,1.2) both}
+@keyframes midnightDrop{0%{opacity:.15;transform:translateY(-14px) scale(.94)}60%{opacity:1;transform:translateY(3px)}100%{opacity:1;transform:none}}
+@media(max-width:760px){.shell{display:block}.sidebar{padding:10px 14px}main{padding:12px 14px 0}.hero h1{font-size:25px}.card-main{padding:9px}.wave-link{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.wave-link{animation:none!important;transition:none!important}}
+
+.wave-link:nth-child(2n){animation-delay:35ms}.wave-link:nth-child(3n){animation-delay:65ms}.wave-links{border-bottom:1px solid var(--teal);background:linear-gradient(0deg,color-mix(in srgb,var(--teal) 10%,transparent),transparent 55%);padding-bottom:5px}

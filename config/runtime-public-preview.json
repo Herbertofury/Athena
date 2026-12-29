@@ -36,11 +36,11 @@
     },
     {
       "path": "research/windows-utilities-2026-11-14/index.html",
-      "sha256": "3881a054d44e99661f19c0e4fba6879f02eb8d0bab589f58f19115783c5a2c44"
+      "sha256": "fadf07f2156fe03b0a890312880b506dc3b5f9410dc180869f4b2185aaebc7f5"
     },
     {
       "path": "research/windows-utilities-2026-11-14/table.js",
-      "sha256": "1bca3c7227215333088541322e213f5f0df36fcfff73f55d53d1dd2d8078bf0e"
+      "sha256": "83a1cc968cb22c2a2dcd3cbd5ec36fcdc4a1e26d42cbc8b0f9c2982049bee756"
     },
     {
       "path": "shared/artifact-bundle.mjs",
@@ -376,7 +376,7 @@
     },
     {
       "path": "workspaces/engineering/research/style.css",
-      "sha256": "4ee230524ff8b05deccc602f29976b0d66b172f3ed5e168cb8dadf4a004df0b1"
+      "sha256": "50b8d7d3965dc9e7819e27409a6610fa258da0b01200617dc024625dad0483e3"
     },
     {
       "path": "workspaces/foundry/catalog.json",
@@ -524,7 +524,7 @@
     },
     {
       "path": "workspaces/software/index.mjs",
-      "sha256": "321d1e42cfee16646b304326fdb1dd09162de7bb8c6a2ca1d52e13df27ba3a67"
+      "sha256": "089064b8e739a56a802cc87dddecbe3d1a682eabed9ada0a554d4405b6703c74"
     },
     {
       "path": "workspaces/software/model.mjs",
@@ -532,7 +532,7 @@
     },
     {
       "path": "workspaces/software/style.css",
-      "sha256": "a5516846ddf341564b1357d863a64f61d814412fd0d91e330e1acdeeafe7e2b5"
+      "sha256": "8ea9c8f1dc3b6a5e3e416ea2fb65f9833697830bd6a292fcb87c241943674b8f"
     },
     {
       "path": "workspaces/storage/index.mjs",
