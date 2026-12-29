@@ -16,7 +16,7 @@ function setup(){
 test('Research mounts actual catalog, filters, shortlist and exports without global routing',async()=>{
  const env=setup();let controller;const routes=[];
  try{controller=await(await component('research')).mount({container:env.container,theme:'light',navigate:(...x)=>routes.push(x)});const root=env.container.shadowRoot;
- assert.equal(controller.ready,true,root.getElementById('results').textContent);assert.match(root.getElementById('result-count').textContent,/283/,root.getElementById('results').textContent);assert.equal(root.querySelector('iframe'),null);assert.equal(root.querySelector('.masthead'),null);
+ assert.equal(controller.ready,true,root.getElementById('results').textContent);assert.match(root.getElementById('result-count').textContent,/283/,root.getElementById('results').textContent);assert.equal(root.querySelectorAll('.research-card').length,283);assert.equal(root.querySelector('iframe'),null);assert.equal(root.querySelector('.masthead'),null);
  controller.setSearch('rust');assert.equal(controller.exportState().query,'q=rust');assert.match(routes.at(-1)[0],/^#research\?q=rust$/);
  controller.setRoute('#research?q=storage&sort=name');assert.equal(controller.exportState().query,'q=storage&sort=name');
  controller.setSearch('');const box=root.querySelector('input[type="checkbox"]');assert.ok(box);box.checked=true;box.dispatchEvent(new env.window.Event('change'));assert.equal(controller.exportState().shortlist.length,1);
@@ -52,8 +52,8 @@ test('Abort stops preview decoding and does not start queued provider requests',
  const loader=createPreviewLoader(images,{signal:abort.signal,concurrency:2});const work=loader.run();assert.equal(starts,2);abort.abort();await work;assert.equal(starts,2);assert.ok(images.every(x=>!x.loaded));assert.equal(loader.counts().unattempted,5);
 });
 
-test('Workspace output retains exact source algorithms and public fixture identity',()=>{
- const manifest=JSON.parse(fs.readFileSync(path.join(base,'manifest.json')));for(const relative of ['research/explorer-core.mjs','media/media-core.mjs','media/media-events.mjs','media/bilibili-player.mjs','media/public-fixtures.json']){const record=manifest.source_modules.find(x=>x.destination===relative);assert.ok(record);assert.equal(record.source_sha256,record.output_sha256);}for(const kind of ['research','media']){const code=fs.readFileSync(path.join(base,kind,'index.mjs'),'utf8');assert.doesNotMatch(code,/history\.replaceState|window\.addEventListener\('popstate'|\beval\(/);assert.match(code,/export async function mount/);}
+test('Workspace output retains exact source provenance, media algorithms and public fixture identity',()=>{
+ const manifest=JSON.parse(fs.readFileSync(path.join(base,'manifest.json')));for(const relative of ['media/media-core.mjs','media/media-events.mjs','media/bilibili-player.mjs','media/public-fixtures.json']){const record=manifest.source_modules.find(x=>x.destination===relative);assert.ok(record);assert.equal(record.source_sha256,record.output_sha256);}const research=manifest.source_modules.find(x=>x.destination==='research/explorer-core.mjs');assert.ok(research);const digest=p=>require('node:crypto').createHash('sha256').update(fs.readFileSync(p)).digest('hex');assert.equal(research.source_sha256,digest(path.resolve(__dirname,'..',research.source)));assert.equal(research.output_sha256,digest(path.join(base,research.destination)));for(const kind of ['research','media']){const code=fs.readFileSync(path.join(base,kind,'index.mjs'),'utf8');assert.doesNotMatch(code,/history\.replaceState|window\.addEventListener\('popstate'|\beval\(/);assert.match(code,/export async function mount/);}
 });
 
 
@@ -97,7 +97,7 @@ test('Research reference guides use existing search without changing ranked cand
   const initialRanked=ranked();
   const catalog=JSON.parse(fs.readFileSync(path.join(base,'research/catalog.json'),'utf8'));
   const {parseState,queryCatalog}=await import(pathToFileURL(path.join(base,'research/explorer-core.mjs')).href);
-  assert.deepEqual(initialRanked,queryCatalog(catalog,parseState('')).visible.map(card=>card.id));
+  assert.deepEqual(initialRanked,queryCatalog(catalog,parseState('')).entries.map(card=>card.id));
   assert.equal(panel.querySelector('summary').textContent,'Source reference guides');
   assert.equal(panel.querySelectorAll('li').length,2);
   const links=[...panel.querySelectorAll('a[href]')];
@@ -113,7 +113,7 @@ test('Research reference guides use existing search without changing ranked cand
   for(const [query,title] of searchCases){
    controller.setSearch(query);
    assert.deepEqual([...panel.querySelectorAll('h3')].map(el=>el.textContent),[title],query);
-   assert.deepEqual(ranked(),queryCatalog(catalog,parseState(controller.exportState().query)).visible.map(card=>card.id),query);
+   assert.deepEqual(ranked(),queryCatalog(catalog,parseState(controller.exportState().query)).entries.map(card=>card.id),query);
   }
   controller.setSearch('Cue Kit');
   assert.equal(panel.querySelectorAll('li').length,0,'separate MIT kit must not alias to paid Cue Design');
@@ -149,4 +149,21 @@ test('generated Media mounts manual mod cue review lazily without mixing it into
   controller.unmount();
   assert.equal(root.childNodes.length,0);
  }finally{controller?.unmount();env.restore();}
+});
+
+test('Indexed research is exactly equivalent to retained source query, export and plan contracts',async()=>{
+ const baseline=await import(pathToFileURL(path.resolve(__dirname,'../engineering/docs/explorer/explorer-core.mjs')).href);
+ const candidate=await import(pathToFileURL(path.join(base,'research/explorer-core.mjs')).href);
+ const catalog=JSON.parse(fs.readFileSync(path.join(base,'research/catalog.json'),'utf8')),original=structuredClone(catalog);
+ candidate.prepareCatalog(catalog);
+ const initial=baseline.parseState(''),cases=[initial];
+ for(const e of catalog.entries)cases.push({...initial,q:e.name},{...initial,q:e.name,sort:'recent'});
+ for(const [key,values] of [['category',catalog.categories],['layer',catalog.layers],['track',catalog.tracks],['plan',catalog.test_plans]])for(const item of values)cases.push({...initial,[key]:item.id});
+ for(const sort of baseline.SORTS)cases.push({...initial,sort});
+ for(const cohort of catalog.results.cohorts)cases.push({...initial,sort:cohort.evidence==='atlas_measured'?'measured':'external',cohort:cohort.id});
+ for(const track of catalog.tracks)cases.push({...initial,sort:'community',track:track.id});
+ for(const q of ['rust','GPU','compiler','café','no-match-zzzz','https://github.com',' '])for(const sort of ['priority','stars','recent','name'])cases.push({...initial,q,sort,page:2});
+ for(const state of cases){const expected=baseline.queryCatalog(original,state),actual=candidate.queryCatalog(catalog,state);assert.deepEqual(actual,expected);assert.equal(candidate.exportCSV(actual.entries,catalog,state),baseline.exportCSV(expected.entries,original,state));}
+ for(const plan of catalog.test_plans)assert.deepEqual(candidate.buildTestPlanProposal(catalog,plan.id,'fixed'),baseline.buildTestPlanProposal(original,plan.id,'fixed'));
+ assert.deepEqual(catalog,original);
 });

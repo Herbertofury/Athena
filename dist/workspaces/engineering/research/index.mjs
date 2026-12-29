@@ -1,6 +1,6 @@
 import {parseState, encodeState, queryCatalog, repositorySignal, communityScore, publishedDate,
   evidenceFor, cohortFor, measurement, exportCSV, safeURL, ratingURL, COMMUNITY_PRIOR, publicationYearMatches,
-  testPlanFor, plansForCandidate, buildTestPlanProposal} from './explorer-core.mjs';
+  testPlanFor, plansForCandidate, buildTestPlanProposal, prepareCatalog, publisherReportedFor, PAGE_SIZE} from './explorer-core.mjs';
 
 
 export async function mount({container,search,theme="dark",notify:hostNotify,navigate,state:initialState,route="",signal:outerSignal}={}){
@@ -18,8 +18,10 @@ export async function mount({container,search,theme="dark",notify:hostNotify,nav
   outerSignal?.addEventListener('abort',unmount,{once:true});
   if(outerSignal?.aborted){unmount();return {unmount,setTheme,setSearch(){},exportState(){return null;},ready:false};}
   root.innerHTML="\n  <a class=\"skip\" href=\"#catalog\">Skip to research catalog</a>\n  \n  <div class=\"shell\">\n    <aside class=\"sidebar\" aria-label=\"Research categories\">\n      <p class=\"eyebrow\">EXPLORE ATHENA</p>\n      <button class=\"nav-button active\" id=\"all-categories\" type=\"button\" aria-pressed=\"true\"><span>All research</span><span id=\"all-count\" class=\"nav-count\">\u2014</span></button>\n      <h2 class=\"sidebar-title\">FIELDS OF RESEARCH</h2>\n      <div id=\"category-list\" class=\"category-list\"></div>\n      <div class=\"sidebar-note\"><span class=\"status-dot\"></span><strong>Evidence before adoption.</strong><p>Discover a candidate. Define a fair test. Keep the result, including the failures.</p><a href=\"https://github.com/Herbertofury/Athena/blob/main/engineering/docs/research-explorer.md\">How this works <span aria-hidden=\"true\">\u2197</span></a></div>\n      <a class=\"sidebar-link\" href=\"https://github.com/Herbertofury/Athena/blob/main/engineering/docs/research-test-queue.md\">Open the test queue <span aria-hidden=\"true\">\u2197</span></a>\n    </aside>\n    <main id=\"app\" data-catalog=\"catalog.json\">\n      <section class=\"hero\" aria-labelledby=\"page-title\">\n        <div class=\"hero-top\"><p class=\"eyebrow\">CURATED DISCOVERY / REPRODUCIBLE DECISIONS</p><span class=\"snapshot\" id=\"snapshot\">Research snapshot</span></div>\n        <h1 id=\"page-title\">Find what\u2019s next.<br><span>Prove what\u2019s better.</span></h1>\n        <div class=\"hero-bottom\"><p>Explore tools, languages, papers and methods across the stack. Choose a layer for a focused shortlist and the test it must pass.</p><a class=\"text-link\" href=\"#methodology\">Read the ranking rules <span aria-hidden=\"true\">\u2193</span></a></div>\n        <dl class=\"stats\" id=\"stats\"><div><dt>Candidates</dt><dd>\u2014</dd></div><div><dt>Primary URLs</dt><dd>\u2014</dd></div><div><dt>2026 publications</dt><dd>\u2014</dd></div><div><dt>Measured candidates</dt><dd>\u2014</dd></div></dl>\n      </section>\n      <section id=\"catalog\" class=\"catalog\" aria-labelledby=\"catalog-heading\">\n        <div class=\"section-heading\"><div><p class=\"eyebrow\">THE RESEARCH INDEX</p><h2 id=\"catalog-heading\">Explore the catalog</h2></div><button type=\"button\" class=\"button secondary\" id=\"compare-open\">Compare shortlist <span id=\"shortlist-count\">0</span></button></div>\n        <div class=\"search-row\"><label class=\"search-field\" hidden><span aria-hidden=\"true\">\u2315</span><span class=\"sr-only\">Search research</span><input id=\"search\" type=\"search\" aria-label=\"Search research\" placeholder=\"Search projects, papers, techniques, source domains\u2026\" autocomplete=\"off\" maxlength=\"300\"></label><button type=\"button\" id=\"reset\" class=\"button secondary\">Reset filters</button></div>\n        <div class=\"filters\">\n          <label>Stack layer<select id=\"layer\"><option value=\"\">All stack layers</option></select></label>\n          <label>Type<select id=\"kind\"><option value=\"\">All types</option></select></label>\n          <label>Maturity<select id=\"maturity\"><option value=\"\">All stages</option><option value=\"established\">Established</option><option value=\"emerging\">Emerging</option><option value=\"experimental\">Experimental</option></select></label>\n          <label>Evidence<select id=\"evidence\"><option value=\"\">All evidence</option><option value=\"candidate\">Research candidate</option><option value=\"measured\">Atlas measurement</option></select></label>\n          <label>Publication<select id=\"year\"><option value=\"\">Any date / unknown</option><option value=\"2026\">Published in 2026</option></select></label>\n          <label>Evaluation track<select id=\"track\"><option value=\"\">All tracks</option></select></label>\n        </div>\n        <div class=\"plan-control\"><label for=\"plan\">Planned comparison<select id=\"plan\"><option value=\"\">All candidates / no plan selected</option></select></label><p id=\"plan-summary\">Browse the shared test queue.</p></div>\n        <section id=\"layer-guide\" class=\"layer-guide\" aria-label=\"Stack layer decision guide\" hidden></section>\n        <section id=\"plan-guide\" class=\"plan-guide\" aria-label=\"Planned comparison protocol\" hidden></section>\n        <div class=\"sort-row\"><span id=\"result-count\" role=\"status\" aria-live=\"polite\">Loading the source-backed catalog\u2026</span><div class=\"sort-actions\"><label class=\"sort-label\">Order by<select id=\"sort\"><option value=\"priority\">Test priority</option><option value=\"name\">Name A\u2013Z</option><option value=\"stars\">GitHub stars \u2193</option><option value=\"recent\">Publication date \u2193</option><option value=\"community\">Community rating \u2193</option><option value=\"external\">Published benchmark</option><option value=\"measured\">Atlas measurement</option></select></label><button type=\"button\" id=\"export\" class=\"button quiet\">Export CSV <span aria-hidden=\"true\">\u2193</span></button><button type=\"button\" id=\"share\" class=\"button quiet\">Copy view link</button></div></div>\n        <div id=\"cohort-control\" class=\"cohort-control\" hidden><label>Comparable benchmark cohort<select id=\"cohort\"><option value=\"\">Choose a cohort</option></select></label></div>\n        <div class=\"evidence-note\" id=\"ranking-note\"><span class=\"note-icon\" aria-hidden=\"true\">i</span><p>Test priority is an editorial queue. It is not a performance ranking.</p></div>\n        <div id=\"results\" class=\"results\" aria-live=\"off\"></div>\n        <nav class=\"pagination\" aria-label=\"Catalog pages\"><button type=\"button\" id=\"previous\" class=\"button secondary\">\u2190 Previous</button><span id=\"page-label\"></span><button type=\"button\" id=\"next\" class=\"button secondary\">Next \u2192</button></nav>\n        <noscript><p>This interactive explorer needs JavaScript. Read the <a href=\"https://github.com/Herbertofury/Athena/blob/main/engineering/docs/research-catalog.md\">complete research catalog in Markdown</a> instead.</p></noscript>\n      </section>\n      <section id=\"methodology\" class=\"methodology\" aria-labelledby=\"method-title\">\n        <p class=\"eyebrow\">HOW TO READ THE SIGNALS</p><h2 id=\"method-title\">A ranking is only as useful as its evidence.</h2>\n        <div class=\"method-grid\"><article><span class=\"method-number\">01</span><h3>Discover</h3><p>Stars show attention. Release notes show change. Papers propose ideas. These help decide what deserves a test.</p></article><article><span class=\"method-number\">02</span><h3>Compare fairly</h3><p>User reports stay within a track. Published results stay within a benchmark version and protocol. Missing evidence stays missing.</p></article><article><span class=\"method-number\">03</span><h3>Verify locally</h3><p>Keep the workload, complete outputs and constraints fixed. Retain raw results, regressions and failures before choosing a winner.</p></article></div>\n        <a class=\"text-link\" href=\"https://github.com/Herbertofury/Athena/blob/main/engineering/docs/research-explorer.md\">Full methodology, data contracts and contribution guide <span aria-hidden=\"true\">\u2197</span></a>\n      </section>\n      <footer><span>ATHENA / OPEN RESEARCH</span><p>Shortlists stay in this browser. Ratings are submitted through public GitHub issues for review. No account keys or private data are needed to browse.</p><a href=\"https://github.com/Herbertofury/Athena/blob/main/engineering/data/research-catalog.json\">Download source data \u2197</a></footer>\n    </main>\n  </div>\n  <dialog id=\"compare-dialog\" aria-labelledby=\"compare-title\"><div class=\"dialog-header\"><div><p class=\"eyebrow\">YOUR RESEARCH SHORTLIST</p><h2 id=\"compare-title\">Compare candidates</h2></div><button type=\"button\" id=\"compare-close\" class=\"button secondary\">Close \u2715</button></div><p id=\"comparison-note\"></p><div id=\"comparison-cards\" class=\"comparison-cards\"></div><div class=\"dialog-actions\"><button type=\"button\" id=\"shortlist-export\" class=\"button primary\">Export test plan</button><button type=\"button\" id=\"shortlist-clear\" class=\"button secondary\">Clear shortlist</button></div></dialog>\n  <div id=\"toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>\n  \n";const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href=new URL("./style.css",import.meta.url).href;root.prepend(sheet);setTheme(theme);
-  function shareURL(){const url=new URL(globalThis.location.href);url.hash="research?"+(encodeState(state)||"q=");return url.href;}
-  root.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a)return;const href=a.getAttribute("href");if(href.startsWith("?")){e.preventDefault();state=parseState(href.split("#")[0]);render();}else if(href.startsWith("#")){e.preventDefault();root.getElementById(href.slice(1))?.scrollIntoView?.({block:"start"});}});
+  function parseView(query=""){const view=parseState(query), params=new URLSearchParams(query);return {...view,batch:params.get("batch")==="1" || view.page>1,candidate:params.get("candidate")||""};}
+  function encodeView(view){const p=new URLSearchParams(encodeState(view));if(view.batch)p.set("batch","1");if(view.candidate)p.set("candidate",view.candidate);return p.toString();}
+  function shareURL(){const url=new URL(globalThis.location.href);url.hash="research?"+(encodeView(state)||"q=");return url.href;}
+  root.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a)return;const href=a.getAttribute("href");if(href.startsWith("?")){e.preventDefault();state=parseView(href.split("#")[0]);render();}else if(href.startsWith("#")){e.preventDefault();root.getElementById(href.slice(1))?.scrollIntoView?.({block:"start"});}},{signal:lifetime.signal});
 const $ = id => root.getElementById(id);
 const REPO = 'https://github.com/Herbertofury/Athena';
 const sourceGuides = [
@@ -78,11 +80,51 @@ function renderReferenceGuides(query) {
   }));
 }
 let catalog,loaded=false;
-let state = parseState(route.includes('?')?route.slice(route.indexOf('?')+1):typeof initialState==='string'?initialState:initialState?.query||'');
+let state = parseView(route.includes('?')?route.slice(route.indexOf('?')+1):typeof initialState==='string'?initialState:initialState?.query||'');
 if(search!==undefined)state.q=String(search).slice(0,300);
 renderReferenceGuides(state.q);
 let shortlist = [];
 let visibleQuery;
+let waveOffset=0, focusedCandidate='', cachedScope='';
+const cardCache=new Map();
+const discovery=element('section',{class:'discovery-current','aria-label':'Research discovery'},
+  element('div',{class:'discovery-head'},element('strong',{},'Discovery current'),element('small',{},'Real candidates · open evidence'),
+    element('button',{id:'wave-drop',class:'button secondary',type:'button'},'Drop ↻'),
+    element('button',{id:'pulse-toggle',class:'button secondary',type:'button','aria-expanded':'false','aria-controls':'pulse-fields'},'Pulse')),
+  element('div',{id:'wave-links',class:'wave-links','aria-live':'polite'}),
+  element('div',{id:'pulse-fields',class:'pulse-fields',hidden:''}),
+  element('div',{id:'filter-chips',class:'filter-chips','aria-label':'Active filters'}));
+$('catalog').querySelector('.search-row').after(discovery);
+$('catalog').querySelector('.pagination').prepend(element('button',{id:'batch-mode',class:'button secondary',type:'button','aria-pressed':'false'},'Browse 24 at a time'));
+function cachedCard(entry,index){
+  const scope=[state.sort,state.cohort,state.track].join('\0');
+  if(scope!==cachedScope){cardCache.clear();cachedScope=scope;focusedCandidate='';}
+  let node=cardCache.get(entry.id);
+  if(!node){node=card(entry,index);cardCache.set(entry.id,node);}
+  if(['measured','external'].includes(state.sort))node.querySelector('.entry-icon').textContent=String(index+1).padStart(2,'0');
+  node.querySelector('input[type=checkbox]').checked=shortlist.includes(entry.id);
+  node.classList.toggle('current-record',state.candidate===entry.id);
+  return node;
+}
+function renderDiscovery(){
+  const entries=visibleQuery.entries, links=$('wave-links');
+  const count=Math.min(6,entries.length);
+  links.replaceChildren(...Array.from({length:count},(_,i)=>{
+    const e=entries[(waveOffset+i)%entries.length];
+    const target={...state,candidate:e.id};
+    return element('a',{href:'#research?'+encodeView(target),class:'wave-link','data-wave-candidate':e.id,
+      onclick:event=>{event.preventDefault();event.stopPropagation();setState({candidate:e.id},false);}},e.name);
+  }));
+  $('wave-drop').disabled=entries.length<=6;
+  const pulse=$('pulse-fields');
+  if(!pulse.hidden){const counts=new Map();for(const e of entries)counts.set(e.category,(counts.get(e.category)||0)+1);
+    pulse.replaceChildren(...catalog.categories.filter(c=>counts.has(c.id)).map(c=>element('button',{type:'button',class:'pulse-tile','data-pulse-category':c.id,onclick:()=>setState({category:c.id})},
+      element('span',{},c.label),element('strong',{},String(counts.get(c.id))))));}
+  const fields=['q','category','layer','kind','maturity','evidence','year','track','plan','cohort'];
+  $('filter-chips').replaceChildren(...fields.filter(k=>state[k]).map(k=>element('button',{type:'button',class:'filter-chip','data-filter-chip':k,'aria-label':'Remove '+k+' filter',onclick:()=>setState({[k]:''})},
+    (k==='category'?categoryLabel(state[k]):k==='layer'?layerLabel(state[k]):k==='track'?trackLabel(state[k]):k==='plan'?testPlanFor(catalog,state[k])?.title||state[k]:k==='cohort'?cohortFor(catalog,state)?.label||state[k]:state[k])+' ×')));
+}
+
 let toastTimer;
 
 function element(tag, attributes = {}, ...children) {
@@ -112,13 +154,15 @@ function evidenceLink(label, record) {
 }
 
 
+const dateFormatter=new Intl.DateTimeFormat('en', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
 function dateLabel(date) {
   if (!date) return 'Date not reported';
   const d = new Date(date.length === 10 ? date + 'T12:00:00Z' : date);
-  return Number.isNaN(d.valueOf()) ? 'Date not reported' : new Intl.DateTimeFormat('en', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}).format(d);
+  return Number.isNaN(d.valueOf()) ? 'Date not reported' : dateFormatter.format(d);
 }
 
-function compact(number) { return new Intl.NumberFormat('en', {notation: 'compact', maximumFractionDigits: 1}).format(number); }
+const compactFormatter=new Intl.NumberFormat('en', {notation: 'compact', maximumFractionDigits: 1});
+function compact(number) { return compactFormatter.format(number); }
 function title(text) { return text.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase()); }
 function trackLabel(id) { return catalog.tracks.find(t => t.id === id)?.label || title(id); }
 function categoryLabel(id) { return catalog.categories.find(t => t.id === id)?.label || title(id); }
@@ -137,7 +181,7 @@ function notify(message) {
 }
 
 function setState(change, resetPage = true) {
-  state = {...state, ...change, ...(resetPage ? {page: 1} : {})};
+  state = {...state, ...change, ...(resetPage ? {page: 1, candidate: ''} : {})};
   render();
 }
 
@@ -297,8 +341,7 @@ function card(entry, index) {
   const isPaper = entry.kind === 'paper';
   const [value, label] = signal(entry);
   const measured = evidenceFor(entry, catalog) === 'measured';
-  const publisherReported = catalog.results.observations.some(o => o.candidate_id === entry.id &&
-    catalog.results.cohorts.some(c => c.id === o.cohort_id && c.evidence === 'external_reported'));
+  const publisherReported = publisherReportedFor(entry, catalog);
   const labelText = measured ? 'Atlas measured' : publisherReported ? 'Publisher reported' : 'Candidate';
   const check = element('input', {type: 'checkbox', 'aria-label': 'Shortlist ' + entry.name});
   check.checked = shortlist.includes(entry.id);
@@ -351,17 +394,24 @@ function render() {
     .map(c => ({id: c.id, label: c.label})));
   $('cohort').value = state.cohort;
   visibleQuery = queryCatalog(catalog, state);
-  state.page = visibleQuery.page;
-  const query = encodeState(state);
+  state.page = state.batch ? visibleQuery.page : 1;
+  if(state.candidate && !visibleQuery.entries.some(e=>e.id===state.candidate)) state.candidate='';
+  if(state.candidate && state.batch){state.page=Math.floor(visibleQuery.entries.findIndex(e=>e.id===state.candidate)/PAGE_SIZE)+1;visibleQuery=queryCatalog(catalog,state);}
+  const query = encodeView(state);
   navigate?.('#research?'+(query||'q='),{replace:true});
   $('result-count').textContent = visibleQuery.total + ' of ' + catalog.entries.length + ' candidates' +
     (state.layer ? ' · ' + layerLabel(state.layer) : '') + (state.category ? ' · ' + categoryLabel(state.category) : '') +
     (testPlanFor(catalog, state.plan) ? ' · ' + testPlanFor(catalog, state.plan).title : '');
   if (!visibleQuery.total) $('results').replaceChildren(element('div', {class: 'empty'}, element('h3', {}, visibleQuery.reason ? 'Choose a comparison scope' : 'No matching candidates'),
     element('p', {}, visibleQuery.reason || 'Try fewer filters or a broader search. Missing results are not evidence that a project is unsuitable.')));
-  else $('results').replaceChildren(...visibleQuery.visible.map((entry, index) => card(entry, (visibleQuery.page - 1) * 24 + index)));
+  else { const rows=state.batch?visibleQuery.visible:visibleQuery.entries; $('results').replaceChildren(...rows.map((entry,index)=>cachedCard(entry,(state.batch?(visibleQuery.page-1)*PAGE_SIZE:0)+index))); }
+  renderDiscovery();
+  if(state.candidate && state.candidate!==focusedCandidate){focusedCandidate=state.candidate;const target=cardCache.get(state.candidate);if(target?.isConnected){target.querySelector('details').open=true;target.classList.add('current-record');target.querySelector('summary').focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}}
+  if(!state.candidate)focusedCandidate='';
   $('previous').disabled = state.page <= 1; $('next').disabled = state.page >= visibleQuery.pages;
-  $('page-label').textContent = 'Page ' + state.page + ' of ' + visibleQuery.pages;
+  $('previous').hidden = $('next').hidden = !state.batch; $('batch-mode').setAttribute('aria-pressed',String(state.batch));
+  $('batch-mode').textContent=state.batch?'Show all results':'Browse 24 at a time';
+  $('page-label').textContent = state.batch ? 'Page ' + state.page + ' of ' + visibleQuery.pages : 'All '+visibleQuery.total+' results shown';
   renderRankingNote();
   renderLayerGuide();
   renderPlanGuide();
@@ -386,6 +436,11 @@ function showComparison() {
 }
 
 function bindEvents() {
+  $('search').parentElement.hidden=false;
+  $('batch-mode').addEventListener('click',()=>setState({batch:!state.batch,page:1,candidate:''},false));
+  $('wave-drop').addEventListener('click',()=>{waveOffset+=6;renderDiscovery();});
+  $('pulse-toggle').addEventListener('click',()=>{const panel=$('pulse-fields');panel.hidden=!panel.hidden;$('pulse-toggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)renderDiscovery();});
+  root.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('search').focus();}},{signal:lifetime.signal});
   $('search').addEventListener('input', e => setState({q: e.target.value}));
   for (const key of ['layer', 'kind', 'maturity', 'evidence', 'year', 'track', 'plan', 'cohort']) $(key).addEventListener('change', e => setState({[key]: e.target.value}));
   $('sort').addEventListener('change', e => {
@@ -395,7 +450,7 @@ function bindEvents() {
       ...(type ? {q: '', category: '', layer: '', plan: '', kind: '', maturity: '', evidence: '', year: '', track: ''} : {})});
   });
   $('all-categories').addEventListener('click', () => setState({category: ''}));
-  $('reset').addEventListener('click', () => { state = parseState(''); render(); });
+  $('reset').addEventListener('click', () => { state = parseView(''); render(); });
   for (const [id, change] of [['previous', -1], ['next', 1]]) $(id).addEventListener('click', () => { setState({page: state.page + change}, false); $('catalog').scrollIntoView({block: 'start'}); });
   $('export').addEventListener('click', () => download('athena-research-catalog.csv', exportCSV(visibleQuery.entries, catalog, state), 'text/csv;charset=utf-8'));
   $('share').addEventListener('click', async () => {
@@ -425,6 +480,7 @@ async function main() {
     if (!response.ok) throw new Error('Catalog request returned HTTP ' + response.status);
     catalog = await response.json(); if(disposed)return;
     if (catalog.schema_version !== 1 || !Array.isArray(catalog.entries)) throw new Error('Unsupported catalog format');
+    prepareCatalog(catalog);
     for (const key of ['category', 'track']) if (state[key] && !catalog[key === 'category' ? 'categories' : 'tracks'].some(x => x.id === state[key])) state[key] = '';
     populateSelect('kind', [...new Set(catalog.entries.map(e => e.kind))].sort().map(id => ({id, label: title(id)})));
     populateSelect('track', catalog.tracks);
@@ -446,5 +502,5 @@ async function main() {
 }
 await main();
 
-  return {unmount,setTheme,ready:loaded,setRoute(value){if(disposed||!catalog)return;const next=parseState(value.includes('?')?value.slice(value.indexOf('?')+1):'');if(encodeState(next)!==encodeState(state)){state=next;render();}},setSearch(q){if(disposed||!catalog)return;setState({q:String(q??'').slice(0,300)});},exportState(){return {query:encodeState(state),shortlist:[...shortlist],loaded};}};
+  return {unmount,setTheme,ready:loaded,setRoute(value){if(disposed||!catalog)return;const next=parseView(value.includes('?')?value.slice(value.indexOf('?')+1):'');if(encodeView(next)!==encodeView(state)){state=next;render();}},setSearch(q){if(disposed||!catalog)return;setState({q:String(q??'').slice(0,300)});},exportState(){return {query:encodeView(state),shortlist:[...shortlist],loaded};}};
 }

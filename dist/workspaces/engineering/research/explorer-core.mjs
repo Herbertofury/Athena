@@ -48,7 +48,8 @@ export function repositorySignal(entry, catalog) {
 export function communityScore(entry, catalog, track) {
   if (!track || entry.evaluation.track !== track) return null;
   // The ingestion step enforces one latest reviewed report per public account/candidate/track.
-  const votes = catalog.community.ratings.filter(r => r.candidate_id === entry.id && r.track === track);
+  const indexed = catalogIndexes.get(catalog);
+  const votes = indexed ? indexed.votes.get(entry.id + '\0' + track) || [] : catalog.community.ratings.filter(r => r.candidate_id === entry.id && r.track === track);
   if (!votes.length) return null;
   const total = votes.reduce((sum, r) => sum + r.score, 0);
   return {count: votes.length, mean: total / votes.length,
@@ -64,10 +65,13 @@ export function cohortFor(catalog, state) {
 export function measurement(entry, catalog, state) {
   const cohort = cohortFor(catalog, state);
   if (!cohort) return null;
-  return catalog.results.observations.find(o => o.candidate_id === entry.id && o.cohort_id === cohort.id) || null;
+  const indexed = catalogIndexes.get(catalog);
+  return (indexed ? indexed.observations.get(cohort.id + '\0' + entry.id) : catalog.results.observations.find(o => o.candidate_id === entry.id && o.cohort_id === cohort.id)) || null;
 }
 
 export function evidenceFor(entry, catalog) {
+  const indexed = catalogIndexes.get(catalog);
+  if (indexed) return indexed.measured.has(entry.id) ? 'measured' : 'candidate';
   return catalog.results.observations.some(o => o.candidate_id === entry.id &&
     catalog.results.cohorts.some(c => c.id === o.cohort_id && c.evidence === 'atlas_measured')) ? 'measured' : 'candidate';
 }
@@ -77,7 +81,8 @@ export function testPlanFor(catalog, id) {
 }
 
 export function plansForCandidate(entry, catalog) {
-  return (catalog.test_plans || []).filter(plan => plan.candidate_ids.includes(entry.id));
+  const indexed = catalogIndexes.get(catalog);
+  return indexed ? indexed.plansById.get(entry.id) || [] : (catalog.test_plans || []).filter(plan => plan.candidate_ids.includes(entry.id));
 }
 
 // Planning data never creates observations or supplies missing execution evidence.
@@ -104,7 +109,44 @@ export function buildTestPlanProposal(catalog, id, exportedAt = new Date().toISO
       minimum_useful_improvement: null, trial_design: null, raw_evidence: null}});
 }
 
+// An immutable loaded catalog is indexed once, preserving the original literal query semantics.
+const catalogIndexes = new WeakMap();
+export function prepareCatalog(catalog) {
+  const layerLabels = new Map((catalog.layers || []).map(l => [l.id, l.label]));
+  const plansById = new Map(), measured = new Set(), external = new Set(), observations = new Map(), votes = new Map();
+  const cohortTypes = new Map(catalog.results.cohorts.map(c => [c.id, c.evidence]));
+  for (const plan of catalog.test_plans || []) for (const id of plan.candidate_ids) {
+    if (!plansById.has(id)) plansById.set(id, []);
+    plansById.get(id).push(plan);
+  }
+  for (const o of catalog.results.observations) {
+    const key = o.cohort_id + '\0' + o.candidate_id;
+    if (!observations.has(key)) observations.set(key, o);
+    if (cohortTypes.get(o.cohort_id) === 'atlas_measured') measured.add(o.candidate_id);
+    if (cohortTypes.get(o.cohort_id) === 'external_reported') external.add(o.candidate_id);
+  }
+  for (const vote of catalog.community.ratings) {
+    const key = vote.candidate_id + '\0' + vote.track;
+    if (!votes.has(key)) votes.set(key, []);
+    votes.get(key).push(vote);
+  }
+  const records = new Map(catalog.entries.map(e => [e.id, {
+    text: [e.name, e.summary, e.category, e.kind, e.url, e.paper_url || '', e.repo || '', e.latest_signal || '', ...e.tags,
+      e.evaluation.track, ...(e.layers || []).map(id => layerLabels.get(id) || id),
+      ...e.sources.flatMap(s => [s.title, s.url]), ...(plansById.get(e.id) || []).map(p => p.title)].join(' ').toLocaleLowerCase(),
+    date: publishedDate(e), name: e.name.toLocaleLowerCase(),
+  }]));
+  catalogIndexes.set(catalog, {plansById, measured, external, observations, votes, records});
+  return catalog;
+}
+export function publisherReportedFor(entry, catalog) {
+  const index = catalogIndexes.get(catalog);
+  return index ? index.external.has(entry.id) : catalog.results.observations.some(o => o.candidate_id === entry.id &&
+    catalog.results.cohorts.some(c => c.id === o.cohort_id && c.evidence === 'external_reported'));
+}
+
 export function queryCatalog(catalog, state) {
+  const indexed = catalogIndexes.get(catalog);
   const terms = state.q.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
   const cohort = cohortFor(catalog, state);
   const needsCohort = ['external', 'measured'].includes(state.sort);
@@ -122,22 +164,24 @@ export function queryCatalog(catalog, state) {
     if (state.evidence && state.evidence !== evidenceFor(e, catalog)) return false;
     if (state.year && !publicationYearMatches(e, state.year)) return false;
     if (needsCohort && !measurement(e, catalog, state)) return false;
-    const text = [e.name, e.summary, e.category, e.kind, e.url, e.paper_url || '', e.repo || '', e.latest_signal || '', ...e.tags,
+    if (!terms.length) return true;
+    const text = indexed ? indexed.records.get(e.id).text : [e.name, e.summary, e.category, e.kind, e.url, e.paper_url || '', e.repo || '', e.latest_signal || '', ...e.tags,
       e.evaluation.track, ...(e.layers || []).map(id => (catalog.layers || []).find(l => l.id === id)?.label || id),
       ...e.sources.flatMap(s => [s.title, s.url]), ...plansForCandidate(e, catalog).map(p => p.title)].join(' ').toLocaleLowerCase();
     return terms.every(t => text.includes(t));
   });
   const value = e => {
     if (state.sort === 'stars') return repositorySignal(e, catalog)?.stars ?? null;
-    if (state.sort === 'recent') return publishedDate(e) || null;
+    if (state.sort === 'recent') return (indexed ? indexed.records.get(e.id).date : publishedDate(e)) || null;
     if (state.sort === 'community') { const c = communityScore(e, catalog, state.track); return c?.eligible ? c.adjusted : null; }
     if (needsCohort) return measurement(e, catalog, state)?.value ?? null;
     if (state.sort === 'priority') return e.priority;
-    return e.name.toLocaleLowerCase();
+    return indexed ? indexed.records.get(e.id).name : e.name.toLocaleLowerCase();
   };
   const ascending = ['priority', 'name'].includes(state.sort) || (cohort && cohort.direction === 'lower');
+  const values = new Map(entries.map(e => [e.id, value(e)]));
   entries.sort((a, b) => {
-    const av = value(a), bv = value(b);
+    const av = values.get(a.id), bv = values.get(b.id);
     if (av === null && bv !== null) return 1;
     if (bv === null && av !== null) return -1;
     if (av !== bv) return (av < bv ? -1 : 1) * (ascending ? 1 : -1);

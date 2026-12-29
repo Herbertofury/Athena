@@ -6,19 +6,19 @@
       "destination": "research/style.css",
       "source": "engineering/docs/explorer/explorer.css",
       "source_sha256": "3c4c931f11046f27ae45ba34b9d76a7c568379c73156f873224f8d49f3551250",
-      "output_sha256": "be0489093bebf2ea49801a71f5779364533e844918f05573bc4fc425b8aae744"
+      "output_sha256": "4ee230524ff8b05deccc602f29976b0d66b172f3ed5e168cb8dadf4a004df0b1"
     },
     {
       "destination": "research/index.mjs",
       "source": "engineering/docs/explorer/explorer.mjs",
       "source_sha256": "952e24d7da0a0606af3f4a3956218d0a1fac000c22bc576385b05940bce4d1bc",
-      "output_sha256": "b30873351ee94af0d24a37bb733db51638438243012e6613083524d61b211934"
+      "output_sha256": "56fe2181074b32a88c6d881bae7e6ee64ffa67440cee3df490e8ca7dde1f4c11"
     },
     {
       "destination": "research/explorer-core.mjs",
       "source": "engineering/docs/explorer/explorer-core.mjs",
       "source_sha256": "06f94ed2ef4259729f6fa956672095f8560b7e04289276c2601e0b24c7d62811",
-      "output_sha256": "06f94ed2ef4259729f6fa956672095f8560b7e04289276c2601e0b24c7d62811"
+      "output_sha256": "104a8aa588576e614041204e13656386debe9a81d87bfe830430280902217d78"
     },
     {
       "destination": "research/catalog.json",
@@ -132,7 +132,7 @@
   "boundaries": [
     "No iframe app wrapper or runtime eval",
     "No automatic provider requests or autoplay",
-    "Research pure query/comparison module copied unchanged",
+    "Research native collection adapts the retained immutable catalog with exact query semantics and optional full-list discovery",
     "Media lifecycle adds abort/cleanup; source player behavior and completeness states retained",
     "Rust local API workspace is not mounted by these static modules",
     "Real-browser visual/input and actual player acceptance remain separate gates"

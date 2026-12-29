@@ -5,6 +5,7 @@ The transforms are exact and fail closed when source structure changes.
 """
 from pathlib import Path
 import hashlib,json,re,shutil,argparse
+from engineering_research_collection_upgrade import upgrade_core, upgrade_index, upgrade_style
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'engineering/docs'
 DEST=ROOT/'dist/workspaces/engineering'
@@ -191,7 +192,7 @@ def build():
     html=body(r/'index.template.html').replace('__CATALOG__','catalog.json').replace('<label class="search-field">','<label class="search-field" hidden>')
     css=scoped_css(r/'explorer.css','research')
     pre=imports+'\nexport async function mount({container,search,theme="dark",notify:hostNotify,navigate,state:initialState,route="",signal:outerSignal}={}){\n'+LIFECYCLE
-    emit(Path('research/style.css'),css,r/'explorer.css')
+    emit(Path('research/style.css'),upgrade_style(css),r/'explorer.css')
     pre+='  root.innerHTML='+json.dumps(html)+';const sheet=document.createElement("link");sheet.rel="stylesheet";sheet.href=new URL("./style.css",import.meta.url).href;root.prepend(sheet);setTheme(theme);\n'
     pre+='  function shareURL(){const url=new URL(globalThis.location.href);url.hash="research?"+(encodeState(state)||"q=");return url.href;}\n'
     pre+='  root.addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a)return;const href=a.getAttribute("href");if(href.startsWith("?")){e.preventDefault();state=parseState(href.split("#")[0]);render();}else if(href.startsWith("#")){e.preventDefault();root.getElementById(href.slice(1))?.scrollIntoView?.({block:"start"});}});\n'
@@ -199,8 +200,8 @@ def build():
   return {unmount,setTheme,ready:loaded,setRoute(value){if(disposed||!catalog)return;const next=parseState(value.includes('?')?value.slice(value.indexOf('?')+1):'');if(encodeState(next)!==encodeState(state)){state=next;render();}},setSearch(q){if(disposed||!catalog)return;setState({q:String(q??'').slice(0,300)});},exportState(){return {query:encodeState(state),shortlist:[...shortlist],loaded};}};
 }
 '''
-    emit(Path('research/index.mjs'),pre+code+post,r/'explorer.mjs')
-    copy(Path('research/explorer-core.mjs'),r/'explorer-core.mjs')
+    emit(Path('research/index.mjs'),upgrade_index(pre+code+post),r/'explorer.mjs')
+    emit(Path('research/explorer-core.mjs'),upgrade_core((r/'explorer-core.mjs').read_text()),r/'explorer-core.mjs')
     manifest=json.loads((r/'build-manifest.json').read_text());catalog=next(p for p in manifest['files'] if re.fullmatch(r'docs/explorer/catalog\.[a-f0-9]+\.json',p))
     copy(Path('research/catalog.json'),ROOT/'engineering'/catalog)
     # Media reuses official players, complete receipts and the existing codec/player state machines.
@@ -273,7 +274,7 @@ def build():
     s=replace(s,'    timer=setTimer(()=>{',"    const onAbort=()=>{try{entry.image.removeAttribute('src');}catch{notify('image_abort_cleanup_failed',{source:entry.image.dataset.source,attempt:entry.attempts});}finish(false,Error('Workspace unloaded'));};\n    if(signal?.aborted){onAbort();return;}signal?.addEventListener('abort',onAbort,{once:true});\n    timer=setTimer(()=>{")
     s=replace(s,'while(next<work.length)','while(!signal?.aborted&&next<work.length)')
     emit(Path('media/preview-loader.mjs'),s,p)
-    emit(Path('manifest.json'),json.dumps({'schema_version':1,'kind':'native Athena workspace adapters','source_modules':origins,'boundaries':['No iframe app wrapper or runtime eval','No automatic provider requests or autoplay','Research pure query/comparison module copied unchanged','Media lifecycle adds abort/cleanup; source player behavior and completeness states retained','Rust local API workspace is not mounted by these static modules','Real-browser visual/input and actual player acceptance remain separate gates']},indent=2)+'\n')
+    emit(Path('manifest.json'),json.dumps({'schema_version':1,'kind':'native Athena workspace adapters','source_modules':origins,'boundaries':['No iframe app wrapper or runtime eval','No automatic provider requests or autoplay','Research native collection adapts the retained immutable catalog with exact query semantics and optional full-list discovery','Media lifecycle adds abort/cleanup; source player behavior and completeness states retained','Rust local API workspace is not mounted by these static modules','Real-browser visual/input and actual player acceptance remain separate gates']},indent=2)+'\n')
     return outputs
 
 
